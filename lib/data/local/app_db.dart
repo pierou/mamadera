@@ -385,7 +385,12 @@ class AppDatabase extends _$AppDatabase with _AppDatabaseMigration {
   @override
   int get schemaVersion => db_const.currentSchemaVersion;
 
-  Future<List<TrackingEvent>> getEvents() => select(trackingEvents).get();
+  /// Every **alive** event (D11): `getAllTrackingEvents` is the unfiltered
+  /// export/merge surface, this is the working set. Test-only in `lib/`, kept
+  /// because its callers are the raw-table assertions of `SYNC-AUDIT-v150.md`
+  /// §1.3.
+  Future<List<TrackingEvent>> getEvents() =>
+      (select(trackingEvents)..where((t) => t.deletedAt.isNull())).get();
 
   /// Inserts an event, minting its cross-device identity and its first write
   /// stamp on the way in (`row_stamp.dart`).
@@ -402,20 +407,25 @@ class AppDatabase extends _$AppDatabase with _AppDatabaseMigration {
   /// Only return events related to feeding (natural or artificial).
   Future<List<TrackingEvent>> getFeedingEvents() {
     return (select(trackingEvents)
-          ..where((t) => t.type.equals(db_const.typeMiam))
+          ..where((t) =>
+              t.type.equals(db_const.typeMiam) & t.deletedAt.isNull())
           ..orderBy([(t) => OrderingTerm.desc(t.timestamp)]))
         .get();
   }
 
+  /// Every alive event, newest first — the history "all" list and the home
+  /// timeline (D11: filtered read, the export has `getAllTrackingEvents`).
   Future<List<TrackingEvent>> getAllEventsOrdered() {
     return (select(trackingEvents)
+          ..where((t) => t.deletedAt.isNull())
           ..orderBy([(t) => OrderingTerm.desc(t.timestamp)]))
         .get();
   }
 
+  /// The alive events of one type, newest first (D11).
   Future<List<TrackingEvent>> getEventsByType(String type) {
     return (select(trackingEvents)
-          ..where((t) => t.type.equals(type))
+          ..where((t) => t.type.equals(type) & t.deletedAt.isNull())
           ..orderBy([(t) => OrderingTerm.desc(t.timestamp)]))
         .get();
   }
@@ -435,6 +445,7 @@ class AppDatabase extends _$AppDatabase with _AppDatabaseMigration {
     final query = select(trackingEvents)
       ..where((t) =>
           t.type.equals(type) &
+          t.deletedAt.isNull() &
           (babyId == null ? t.babyId.isNull() : t.babyId.equals(babyId)))
       ..orderBy([(t) => OrderingTerm.desc(t.timestamp)])
       ..limit(1);
@@ -448,14 +459,19 @@ class AppDatabase extends _$AppDatabase with _AppDatabaseMigration {
         .write(updatedTrackingEvent(companion));
   }
 
-  /// Deletes an event by its ID. Returns true if a row was deleted.
-  Future<bool> deleteEvent(int id) async {
-    final deleted =
-        await (delete(trackingEvents)..where((t) => t.id.equals(id))).go();
-    return deleted > 0;
+  /// Deletes an event by its ID: a stamped tombstone, not a physical delete
+  /// (D4), so the deletion is a fact with a time that travels — the other
+  /// phone deletes too at the next merge. The row stays in the table and
+  /// every filtered read skips it. Returns true if a row was tombstoned.
+  Future<bool> deleteEvent(int id) {
+    return (update(trackingEvents)..where((t) => t.id.equals(id)))
+        .write(deletedTrackingEvent())
+        .then((updated) => updated > 0);
   }
 
-  /// Returns all events without any specific sorting.
+  /// Every row of the `tracking_events` table, tombstones included — the
+  /// **export and merge surface** (D11). A backup that dropped deleted rows
+  /// could not tell the other phone what to delete; never add a filter here.
   Future<List<TrackingEvent>> getAllTrackingEvents() =>
       select(trackingEvents).get();
 
@@ -613,10 +629,10 @@ class AppDatabase extends _$AppDatabase with _AppDatabaseMigration {
   Future<int> deleteCustomRemindersByBabyId(String babyId) =>
       (delete(customReminders)..where((t) => t.babyId.equals(babyId))).go();
 
-  /// Returns the events for a specific baby.
+  /// The alive events of one baby, newest first (D11).
   Future<List<TrackingEvent>> getEventsByBabyId(String babyId) {
     return (select(trackingEvents)
-          ..where((t) => t.babyId.equals(babyId))
+          ..where((t) => t.babyId.equals(babyId) & t.deletedAt.isNull())
           ..orderBy([(t) => OrderingTerm.desc(t.timestamp)]))
         .get();
   }
@@ -631,13 +647,21 @@ class AppDatabase extends _$AppDatabase with _AppDatabaseMigration {
   Future<List<ReminderDismissal>> getAllReminderDismissals() =>
       select(reminderDismissals).get();
 
-  /// Returns all personalized reminders, in the order they were created.
+  /// Every row of the `custom_reminders` table, tombstones included, in
+  /// creation order — the **export surface and the profile-delete cascade**
+  /// (D11). The cascade must still see a tombstoned reminder to collect its
+  /// `custom_<id>` satellites; never add a filter here.
   Future<List<CustomReminder>> getAllCustomReminders() =>
       (select(customReminders)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
 
-  /// Returns every row of the `measurements` table (unfiltered — used by the
-  /// export).
+  /// Every row of the `measurements` table, tombstones included — the
+  /// **export and merge surface** (D11); never add a filter here.
   Future<List<Measurement>> getAllMeasurements() => select(measurements).get();
+
+  /// The `measurements` rows the growth UI may show: [getAllMeasurements] minus
+  /// tombstones (D11).
+  Future<List<Measurement>> getAliveMeasurements() =>
+      (select(measurements)..where((t) => t.deletedAt.isNull())).get();
 
   /// Returns every row of the `reminder_completions` table (unfiltered — used
   /// by the export).

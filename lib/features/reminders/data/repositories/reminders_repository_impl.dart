@@ -66,6 +66,10 @@ class RemindersRepositoryImpl implements RemindersRepository {
         ..where((t) {
           final exp = t.type.equals(item.trackingType.name) &
               t.subtype.equals(subtypeValue) &
+              // A deleted event must not settle a reminder: it would arm the
+              // "already done" state forever, and the parent can't undo it
+              // (SYNC-AUDIT-v150.md §2, read #2).
+              t.deletedAt.isNull() &
               (scope == db_const.sharedBabyId
                   ? t.babyId.isNull()
                   : t.babyId.equals(scope));
@@ -635,7 +639,8 @@ class RemindersRepositoryImpl implements RemindersRepository {
       // without a profile.
       final scopes = _visibleScopes(babyId);
       final rows = await (database.select(database.customReminders)
-            ..where((t) => t.babyId.isIn(scopes))
+            // A tombstoned reminder keeps no slot and renders nowhere (audit §2, #7).
+            ..where((t) => t.babyId.isIn(scopes) & t.deletedAt.isNull())
             ..orderBy([(t) => OrderingTerm.asc(t.id)]))
           .get();
       return [for (final row in rows) _toDomain(row)];
@@ -755,9 +760,13 @@ class RemindersRepositoryImpl implements RemindersRepository {
       // It would leave an orphaned setting in each backup, and that's...
       // That is precisely what this method is designed to prevent.
       await database.transaction(() async {
-        await (database.delete(database.customReminders)
+        // The reminder row itself is a tombstone (D4): the deletion is a
+        // stamped fact, and the next merge deletes it on the other side too.
+        // The satellites stay hard (plan §6.1): they are bookkeeping for a
+        // reminder that no longer exists, and they do not travel.
+        await (database.update(database.customReminders)
               ..where((t) => t.id.equals(id)))
-            .go();
+            .write(deletedCustomReminder());
         // The settings, ignoring them, and the final touches are all being handled by **all the babies**.
         // The `custom_<id>` key is unique to each row; it is deleted when the row is deleted, and...
         // A single, orphaned line of code, imported through a different mechanism, would survive the export process.

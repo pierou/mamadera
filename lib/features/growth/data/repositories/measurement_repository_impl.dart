@@ -62,11 +62,12 @@ class MeasurementRepositoryImpl implements MeasurementRepository {
   /// Baby lines (and potentially just one [kind]), sorted from the longest to the shortest.
   /// Most recent to oldest (equal: then decreasing).
   ///
-  /// Unfiltered reading, followed by processing in Dart: `app_db.dart` is the source.
-  /// The validity of the schema is not affected by version 1.2.
+  /// UI read, filtered: a tombstoned measurement is not a number a parent can
+  /// act on, so `latestOfKind` and `allForBaby` build on `getAliveMeasurements`
+  /// (D11) — the export keeps the row, the screen drops it.
   Future<List<db_app.Measurement>> _rows(
       String? babyId, MeasureKind? kind) async {
-    final rows = await _database.getAllMeasurements();
+    final rows = await _database.getAliveMeasurements();
     // `babyId == null` = "all babies" - same meaning as the...
     // Event repository: a strict filter will show you nothing.
     final scoped = [
@@ -152,9 +153,12 @@ class MeasurementRepositoryImpl implements MeasurementRepository {
 
   @override
   Future<bool> deleteById(int id) async {
-    final deleted = await (_database.delete(_database.measurements)
+    // Tombstone, not a physical delete (D4): the row travels and is deleted on
+    // the other side at the next merge; [getAllMeasurements] (export) still
+    // sees it, [_rows] (UI) no longer does.
+    final deleted = await (_database.update(_database.measurements)
           ..where((t) => t.id.equals(id)))
-        .go();
+        .write(deletedMeasurement());
     if (deleted > 0) _logger.d('mesure supprimée id=$id');
     return deleted > 0;
   }

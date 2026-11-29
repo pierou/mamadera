@@ -838,6 +838,17 @@ class MockAppDatabase extends _i1.Mock implements _i2.AppDatabase {
       ) as _i5.Future<List<_i2.Measurement>>);
 
   @override
+  _i5.Future<List<_i2.Measurement>> getAliveMeasurements() =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getAliveMeasurements,
+          [],
+        ),
+        returnValue:
+            _i5.Future<List<_i2.Measurement>>.value(<_i2.Measurement>[]),
+      ) as _i5.Future<List<_i2.Measurement>>);
+
+  @override
   _i5.Future<List<_i2.ReminderCompletion>> getAllReminderCompletions() =>
       (super.noSuchMethod(
         Invocation.method(
