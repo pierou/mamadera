@@ -4,6 +4,8 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/db_constants.dart' as db_const;
+import 'user_version.dart';
 
 /// Empty [GeneratedDatabase] shell used solely for executing raw SQL on a
 /// file, without any tables defined by Drift.
@@ -157,7 +159,7 @@ void main() {
     final db = AppDatabase(LazyDatabase(() => NativeDatabase(dbFile)));
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 14);
+    expect(await userVersionOf(db), db_const.currentSchemaVersion);
 
     // The new table exists, is empty, and has the expected shape.
     final info =
@@ -208,7 +210,7 @@ void main() {
     final db = AppDatabase(LazyDatabase(() => NativeDatabase(freshFile)));
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 14);
+    expect(await userVersionOf(db), db_const.currentSchemaVersion);
     expect((await db.select(db.appSettings).get()), isEmpty);
   });
 }

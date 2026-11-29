@@ -1,9 +1,11 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mamadera/core/services/uuid.dart';
 // The "Drift" line type is also known as `CustomReminder`: it is hidden by default.
 // profit of the entity within the domain, which is the only one named in this file.
 import 'package:mamadera/data/local/app_db.dart' hide CustomReminder;
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/reminders/data/repositories/reminders_repository_impl.dart';
 import 'package:mamadera/features/reminders/domain/entities/custom_reminder.dart';
 import 'package:mamadera/features/reminders/domain/entities/reminder_frequency.dart';
@@ -82,6 +84,8 @@ void main() {
                 subtype: const Value('solid'),
                 quantity: const Value(40.0),
                 timestamp: DateTime.now(),
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
 
@@ -101,6 +105,8 @@ void main() {
                 type: vitaminDItem.trackingType.name,
                 subtype: Value(vitaminDItem.subtypeValue),
                 timestamp: yesterday,
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
 
@@ -117,6 +123,8 @@ void main() {
                 type: vitaminDItem.trackingType.name,
                 subtype: Value(vitaminDItem.subtypeValue),
                 timestamp: now,
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
 
@@ -138,6 +146,8 @@ void main() {
                 type: vitaminDItem.trackingType.name,
                 subtype: Value(vitaminDItem.subtypeValue),
                 timestamp: weekAgo,
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
         await database.into(database.trackingEvents).insert(
@@ -146,6 +156,8 @@ void main() {
                 type: vitaminDItem.trackingType.name,
                 subtype: Value(vitaminDItem.subtypeValue),
                 timestamp: yesterday,
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
 
@@ -163,6 +175,8 @@ void main() {
                 type: vitaminDItem.trackingType.name,
                 wasteType: Value(vitaminDItem.subtypeValue),
                 timestamp: DateTime.now(),
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
 
@@ -181,6 +195,8 @@ void main() {
                 subtype: Value(vitaminDItem.subtypeValue),
                 timestamp: babyAEvent,
                 babyId: const Value('baby_a'),
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
         await database.into(database.trackingEvents).insert(
@@ -190,6 +206,8 @@ void main() {
                 subtype: Value(vitaminDItem.subtypeValue),
                 timestamp: babyBEvent,
                 babyId: const Value('baby_b'),
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
 
@@ -217,6 +235,8 @@ void main() {
                 subtype: Value(vitaminDItem.subtypeValue),
                 timestamp: older,
                 babyId: const Value('baby_a'),
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
         await database.into(database.trackingEvents).insert(
@@ -225,6 +245,8 @@ void main() {
                 type: vitaminDItem.trackingType.name,
                 subtype: Value(vitaminDItem.subtypeValue),
                 timestamp: recent,
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
 
@@ -433,6 +455,8 @@ void main() {
                   frequency: frequency,
                   intervalDays: Value(intervalDays),
                   frequencyDate: Value(frequencyDate),
+                  uuid: newUuid(),
+                  updatedAt: rowStamp(),
                 ),
               );
 
@@ -693,6 +717,7 @@ void main() {
               ReminderDismissalsCompanion.insert(
                 itemId: key,
                 dismissedAt: DateTime.now(),
+                updatedAt: rowStamp(),
               ),
             );
         expect(await enabledOf(), contains(key));
@@ -804,6 +829,8 @@ void main() {
                 type: 'sante',
                 subtype: const Value('vitamine_d'),
                 timestamp: DateTime.now(),
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
 

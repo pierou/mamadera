@@ -16,6 +16,7 @@ Future<void> _insertReminderCompletions(
   for (final completion in completions) {
     await database.into(database.reminderCompletions).insert(
           db_app.ReminderCompletionsCompanion.insert(
+            uuid: newUuid(),
             babyId: Value(completion.babyId),
             itemId: completion.itemId,
             completedAt: completion.completedAt,
@@ -47,9 +48,10 @@ Future<void> _insertAppSettings(
 /// In the pre-5 vocabulary an absent vitamin D row meant "on", and a restore
 /// deletes every row before inserting. Replaying such a file without the seed
 /// would therefore switch the reminder off on a parent who never turned it off —
-/// the one outcome PLAN-v1.4.0 D-R1 forbids — so the statement is the very one
-/// the v14 migration runs (`db_const.vitaminDSeedInsert`): INSERT-only,
-/// `NOT EXISTS`-guarded, never an UPDATE, idempotent.
+/// the one outcome PLAN-v1.4.0 D-R1 forbids — so the statement is the v14
+/// migration's own (`db_const.vitaminDSeedInsert`), here with the v15 write stamp
+/// named (`db_const.vitaminDSeedInsertStamped`): INSERT-only, `NOT EXISTS`-
+/// guarded, never an UPDATE, idempotent.
 ///
 /// Format 5 and above needs nothing: that export writes every row that exists,
 /// so an absent row genuinely means "new scope, item default".
@@ -61,6 +63,7 @@ Future<void> _insertReminderSettings(
   for (final setting in settings) {
     await database.into(database.reminderSettings).insert(
           db_app.ReminderSettingsCompanion.insert(
+            updatedAt: rowStamp(),
             // The `babyId` column has a default value defined: the parameter.
             // The `insertion` option is optional, so we enclose it in parentheses.
             babyId: Value(setting.babyId),
@@ -87,6 +90,9 @@ Future<void> _insertReminderSettings(
   }
 
   if (formatVersion < 5) {
-    await database.customStatement(db_const.vitaminDSeedInsert);
+    // The stamped variant: at this point the column exists and carries no Dart
+    // default (D12), so SQLite refuses the plain v14 statement outright.
+    await database
+        .customStatement(db_const.vitaminDSeedInsertStamped, [rowStamp()]);
   }
 }

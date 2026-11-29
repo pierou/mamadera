@@ -4,7 +4,10 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mamadera/core/services/encryption_service.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/db_constants.dart' as db_const;
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/export/data/repositories/export_repository_impl.dart';
 import 'package:mamadera/features/import/data/repositories/import_repository_impl.dart';
 import 'package:mamadera/features/import/domain/repositories/import_repository.dart';
@@ -950,7 +953,7 @@ void main() {
       expect(counts.measurements, 2);
       expect(counts.reminderCompletions, 3);
 
-      // Same rows, same ids, same instants.
+      // Same rows, same ids, same event timestamps.
       final restoredEvents = await database.getAllTrackingEvents();
       final sourceEvents = await source.getAllTrackingEvents();
       expect(
@@ -959,10 +962,22 @@ void main() {
         _sortedById(sourceEvents)
             .map((row) => (row.id, row.type, row.timestamp, row.babyId)),
       );
+      // Identity travels; the stamp does not: a format-5 document carries no
+      // `updated_at`, so the restore mints its own (D15). Format 6 is what will
+      // replay the document's stamp instead, and this line is where that change
+      // will have to be decided rather than noticed.
       expect(
-        await database.getAllBabyProfiles(),
-        await source.getAllBabyProfiles(),
+        (await database.getAllBabyProfiles())
+            .map((p) => (p.id, p.name, p.birthDate, p.isActive)),
+        (await source.getAllBabyProfiles())
+            .map((p) => (p.id, p.name, p.birthDate, p.isActive)),
       );
+      for (final profile in await database.getAllBabyProfiles()) {
+        expect(profile.updatedAt, greaterThan(db_const.phaseAStampSentinel),
+            reason: 'a restored profile without a stamp cannot take part in a '
+                'merge — it would lose every conflict to the phone it came '
+                'from (D15)');
+      }
       final restoredReminders = await database.getAllCustomReminders();
       final linked = restoredReminders.firstWhere((r) => r.id == 4);
       expect(linked.frequency, 'every_n_days');
@@ -1061,6 +1076,8 @@ void main() {
         subtype: const Value('solid'),
         quantity: const Value(40.0),
         timestamp: DateTime.utc(2024, 3, 1, 12),
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       ));
       final first =
           await ExportRepositoryImpl(database: source, encryption: encryption)
@@ -1106,6 +1123,14 @@ void main() {
       expect(settings.where((s) => s.itemId != 'vitamine_d').single.babyId, '');
       expect(settings.where((s) => s.itemId == 'vitamine_d'), hasLength(2),
           reason: 'the sentinel scope and the file profile are both seeded');
+      for (final seeded in settings.where((s) => s.itemId == 'vitamine_d')) {
+        expect(seeded.updatedAt, greaterThan(db_const.phaseAStampSentinel),
+            reason: 'the seed writes a row the parent never typed, but it is '
+                'still a row a merge has to rank: the v15 column carries no '
+                'Dart default (D12), so a seed statement that does not name it '
+                'either fails the restore or leaves the row at 0, where it '
+                'loses every conflict it ever meets');
+      }
       expect((await database.getAllReminderDismissals()).single.babyId, '');
       expect(await database.getAllMeasurements(), isEmpty);
       expect(await database.getAllReminderCompletions(), isEmpty);
@@ -1145,6 +1170,8 @@ void main() {
         unit: 'min',
         type: 'dodo',
         timestamp: DateTime.utc(2024, 1, 1),
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       ));
       expect((await database.getAllTrackingEvents()).length, 4);
 
@@ -1389,6 +1416,8 @@ void main() {
         unit: 'ml',
         type: 'caca',
         timestamp: DateTime.utc(2024, 2, 2),
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       ));
 
       expect(nextId, 43);
@@ -1402,6 +1431,8 @@ void main() {
         id: const Value(900),
         type: 'miam',
         timestamp: DateTime.utc(2024, 1, 1),
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       ));
       final parsed = await repository.parseExport(_jsonOf(validDocument(
         trackingEvents: [
@@ -1418,6 +1449,8 @@ void main() {
         unit: 'ml',
         type: 'caca',
         timestamp: DateTime.utc(2024, 2, 2),
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       ));
 
       // DELETE FROM does not reset sqlite_sequence, so the counter keeps the
@@ -1753,12 +1786,14 @@ Future<void> _seedRichDatabase(
     name: 'Bébé Test',
     birthDate: birth,
     isActive: const Value(true),
+    updatedAt: rowStamp(),
   ));
   await database.insertBabyProfile(BabyProfilesCompanion.insert(
     id: 'baby_2',
     name: 'Deuxième',
     birthDate: birth + 1000,
     isActive: const Value(false),
+    updatedAt: rowStamp(),
   ));
   await database.insertEvent(TrackingEventsCompanion.insert(
     unit: 'ml',
@@ -1769,6 +1804,8 @@ Future<void> _seedRichDatabase(
     notes: Value(encryption.encrypt('100 ml vers 8h')),
     babyId: const Value('baby_1'),
     quantity: const Value(100),
+    uuid: newUuid(),
+    updatedAt: rowStamp(),
   ));
   await database.insertEvent(TrackingEventsCompanion.insert(
     unit: 'ml',
@@ -1779,6 +1816,8 @@ Future<void> _seedRichDatabase(
     color: const Value('meconium'),
     texture: const Value('pateuse'),
     babyId: const Value('baby_2'),
+    uuid: newUuid(),
+    updatedAt: rowStamp(),
   ));
   await database.insertEvent(TrackingEventsCompanion.insert(
     unit: 'min',
@@ -1787,6 +1826,8 @@ Future<void> _seedRichDatabase(
     timestamp: timestamp,
     duration: const Value(50),
     babyId: const Value('baby_ghost'),
+    uuid: newUuid(),
+    updatedAt: rowStamp(),
   ));
   await database.into(database.customReminders).insert(
         CustomRemindersCompanion.insert(
@@ -1796,6 +1837,8 @@ Future<void> _seedRichDatabase(
           frequency: 'every_n_days',
           intervalDays: const Value(2),
           frequencyDate: const Value(null),
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
   // Recall notice for a detached scope (M4): the scope needs to be re-mounted.
@@ -1808,25 +1851,31 @@ Future<void> _seedRichDatabase(
           subtypeValue: const Value(null),
           completionSource: const Value('manual'),
           frequency: 'weekly',
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
   await database.into(database.reminderSettings).insert(
-        ReminderSettingsCompanion.insert(itemId: 'custom_4', enabled: true),
+        ReminderSettingsCompanion.insert(
+            itemId: 'custom_4', enabled: true, updatedAt: rowStamp()),
       );
   await database.into(database.reminderSettings).insert(
-        ReminderSettingsCompanion.insert(itemId: 'vitamine_k', enabled: false),
+        ReminderSettingsCompanion.insert(
+            itemId: 'vitamine_k', enabled: false, updatedAt: rowStamp()),
       );
   await database.into(database.reminderSettings).insert(
         ReminderSettingsCompanion.insert(
           babyId: const Value('baby_1'),
           itemId: 'custom_5',
           enabled: true,
+          updatedAt: rowStamp(),
         ),
       );
   await database.into(database.reminderDismissals).insert(
         ReminderDismissalsCompanion.insert(
           itemId: 'vitamine_d',
           dismissedAt: timestamp,
+          updatedAt: rowStamp(),
         ),
       );
   await database.into(database.measurements).insert(
@@ -1838,6 +1887,8 @@ Future<void> _seedRichDatabase(
           unit: 'g',
           recordedAt: timestamp,
           notes: Value(encryption.encrypt('Première pesée')),
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
   await database.into(database.measurements).insert(
@@ -1848,12 +1899,15 @@ Future<void> _seedRichDatabase(
           value: encryption.encrypt('48'),
           unit: 'cm',
           recordedAt: timestamp,
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
   await database.into(database.reminderCompletions).insert(
         ReminderCompletionsCompanion.insert(
           itemId: 'custom_4',
           completedAt: timestamp,
+          uuid: newUuid(),
         ),
       );
   await database.into(database.reminderCompletions).insert(
@@ -1861,6 +1915,7 @@ Future<void> _seedRichDatabase(
           babyId: const Value('baby_1'),
           itemId: 'custom_5',
           completedAt: timestamp,
+          uuid: newUuid(),
         ),
       );
   // The second tap on the same item, one day later — the append-only journal
@@ -1871,6 +1926,7 @@ Future<void> _seedRichDatabase(
           babyId: const Value('baby_1'),
           itemId: 'custom_5',
           completedAt: timestamp.add(const Duration(days: 1)),
+          uuid: newUuid(),
         ),
       );
   // The notification preferences (format 4, item 12): exported plaintext,

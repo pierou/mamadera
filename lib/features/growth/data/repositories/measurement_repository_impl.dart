@@ -3,7 +3,9 @@ import 'package:logger/logger.dart';
 
 import '../../../../core/services/app_logger.dart';
 import '../../../../core/services/encryption_service.dart';
+import '../../../../core/services/uuid.dart';
 import '../../../../data/local/app_db.dart' as db_app;
+import '../../../../data/local/row_stamp.dart';
 import '../../domain/entities/growth_measurement.dart';
 import '../../domain/entities/measure_kind.dart';
 import '../../domain/repositories/measurement_repository.dart';
@@ -43,6 +45,8 @@ class MeasurementRepositoryImpl implements MeasurementRepository {
     // Encryption before insertion: the column never contains the unencrypted data.
     await _database.into(_database.measurements).insert(
           db_app.MeasurementsCompanion.insert(
+            uuid: newUuid(),
+            updatedAt: rowStamp(),
             babyId: Value(babyId),
             kind: kind.dbValue,
             value: _encryption.encrypt(value.toString()),
@@ -135,13 +139,13 @@ class MeasurementRepositoryImpl implements MeasurementRepository {
     }
     await (_database.update(_database.measurements)
           ..where((t) => t.id.equals(id)))
-        .write(db_app.MeasurementsCompanion(
+        .write(updatedMeasurement(db_app.MeasurementsCompanion(
       value: Value(_encryption.encrypt(value.toString())),
       recordedAt: Value(measurement.recordedAt),
       notes: Value(measurement.notes == null
           ? null
           : _encryption.encrypt(measurement.notes!)),
-    ));
+    )));
     // Kind and ID only – never the value (health data).
     _logger.d('mesure mise à jour id=$id kind=${measurement.kind.dbValue}');
   }

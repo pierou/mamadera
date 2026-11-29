@@ -2,7 +2,9 @@ import 'package:drift/drift.dart' show LazyDatabase, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mamadera/core/services/encryption_service.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/growth/data/repositories/measurement_repository_impl.dart';
 import 'package:mamadera/features/growth/domain/entities/measure_kind.dart';
 
@@ -56,6 +58,8 @@ void main() {
                 unit: unit,
                 recordedAt: recordedAt ?? DateTime.utc(2025, 6, 1),
                 notes: Value(notes),
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
 

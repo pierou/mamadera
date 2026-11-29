@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'phase_a_columns.dart';
 
 /// Empty [GeneratedDatabase] shell: raw SQL code written to a file, without any...
 /// Table defined by the drift framework. It has the same structure as `migration_v10_to_v11_test.dart`.
@@ -206,10 +207,69 @@ void main() {
 
     for (final table in _v11Tables) {
       expect(
-        freshSchema[table]!.columns,
-        equals(migratedSchema[table]!.columns),
+        _identityOf(freshSchema[table]!.columns),
+        equals(_identityOf(migratedSchema[table]!.columns)),
         reason: 'colonnes différentes pour `$table` entre neuf et migré',
       );
+      _expectDefaultsTolerable(table,
+          fresh: freshSchema[table]!.columns,
+          migrated: migratedSchema[table]!.columns);
+    }
+  });
+
+  /// v15: the Phase A columns and their UNIQUE indexes, on **all** seven tables
+  /// and on **both** paths.
+  ///
+  /// The `_v11Tables` loop above deliberately skips `baby_profiles` and
+  /// `tracking_events` (a pre-existing `TIMESTAMP`/`INTEGER` naming difference
+  /// would drown the signal there), but the v15 columns are new on every table,
+  /// so they can be compared without that noise — and D13 makes them the exact
+  /// thing the v11 incident was about: an index that only migrated databases
+  /// have is invisible until it is a full table scan on someone's phone.
+  test(
+      'the v15 Phase A columns and their UNIQUE indexes exist on both paths — '
+      'D13', () async {
+    final fresh = await freshDatabase();
+    final migrated = await migratedDatabase();
+    addTearDown(fresh.close);
+    addTearDown(migrated.close);
+
+    final freshSchema = await structureOf(fresh);
+    final migratedSchema = await structureOf(migrated);
+
+    for (final entry in phaseAColumnsByTable.entries) {
+      final table = entry.key;
+      for (final column in entry.value) {
+        for (final side in {'fresh', 'migrated'}) {
+          final columns =
+              (side == 'fresh' ? freshSchema : migratedSchema)[table]!.columns;
+          expect(
+            columns.map(_columnOf),
+            contains(column),
+            reason: '$table.$column missing on the $side path — a table '
+                'created by an earlier onUpgrade step is built from the '
+                'current definition, an ALTERed one is not',
+          );
+        }
+      }
+      _expectDefaultsTolerable(table,
+          fresh: freshSchema[table]!.columns,
+          migrated: migratedSchema[table]!.columns);
+    }
+
+    for (final side in {'fresh', 'migrated'}) {
+      final all = <String>{
+        for (final structure
+            in (side == 'fresh' ? freshSchema : migratedSchema).values)
+          ...structure.indexes,
+      };
+      for (final index in phaseAUuidIndexes) {
+        expect(
+          all.any((i) => i.startsWith('$index(')),
+          isTrue,
+          reason: '$index missing on the $side path (the v11 gap, D13)',
+        );
+      }
     }
   });
 
@@ -255,6 +315,78 @@ void main() {
       );
     }
   });
+}
+
+/// One `PRAGMA table_info` row, encoded as `name|type|nullability|pk|default`.
+String _columnOf(String encoded) => encoded.split('|').first;
+
+/// The same row without its `dflt_value` field — the part of a column that is
+/// structure, not migration scaffolding.
+String _identityOfOne(String encoded) =>
+    encoded.substring(0, encoded.lastIndexOf('|'));
+
+List<String> _identityOf(List<String> columns) =>
+    columns.map(_identityOfOne).toList();
+
+/// The normalised `dflt_value` of one encoded column row.
+String _defaultOf(String encoded) =>
+    encoded.substring(encoded.lastIndexOf('|') + 1);
+
+/// A fresh install must carry **no** default on a scaffolding column, and a
+/// migrated file may carry only the documented one.
+///
+/// This is **D18**, and the direction is the whole point.
+///
+/// `ALTER TABLE … ADD COLUMN … NOT NULL DEFAULT <sentinel>` writes that default
+/// into `sqlite_schema` permanently — SQLite has no way to remove it short of
+/// rebuilding the table, and a table rebuild is the irreversible B31-class move
+/// this release rules out. So a migrated file reports `updated_at` with
+/// `dflt_value 0` forever while a fresh install reports none, and comparing the
+/// encoded column strings literally is not possible. Ignoring the difference
+/// everywhere would be worse than the bug it hides.
+///
+/// What is guaranteed instead, and asserted here:
+///
+/// * the **fresh** side has no default on any column of [scaffoldingDefaults] —
+///   D12's poison-value guard: with no Dart default, `Companion.insert` cannot
+///   compile unless it names the column, so no application write path can produce
+///   the sentinel; and
+/// * every **migrated** difference is a value named in [scaffoldingDefaults],
+///   never one a later write could inherit silently as real data.
+///
+/// That the sentinel reaches no *row* is not this test's job: the migration
+/// throws rather than report success if a backfilled row still carries it, and
+/// `migration_v14_to_v15_test.dart` proves that guard fires.
+void _expectDefaultsTolerable(
+  String table, {
+  required List<String> fresh,
+  required List<String> migrated,
+}) {
+  final freshDefaults = {for (final c in fresh) _columnOf(c): _defaultOf(c)};
+  final migratedDefaults = {
+    for (final c in migrated) _columnOf(c): _defaultOf(c)
+  };
+
+  for (final entry in scaffoldingDefaults.entries) {
+    final parts = entry.key.split('.');
+    if (parts.first != table) continue;
+    final column = parts.last;
+    expect(freshDefaults[column] ?? '', '',
+        reason: 'a fresh install must not carry a default on $table.$column '
+            '(D12): an absent value has to be a compile error, never a '
+            'sentinel a merge cannot read');
+  }
+
+  for (final entry in migratedDefaults.entries) {
+    final fresh = freshDefaults[entry.key] ?? '';
+    if (entry.value == fresh) continue;
+    // The only difference this test accepts: the scaffolding default SQLite had
+    // to write for that exact table and column.
+    expect(entry.value, scaffoldingDefaults['$table.${entry.key}'] ?? fresh,
+        reason: 'unexpected default on migrated $table.${entry.key}: only a '
+            'documented ALTER scaffolding default may survive in the schema '
+            '(D18)');
+  }
 }
 
 /// SQLite storage affinity, not the declared name: `TIMESTAMP` (the name).

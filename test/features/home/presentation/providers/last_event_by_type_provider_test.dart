@@ -14,6 +14,7 @@ import 'package:mamadera/core/providers/database_provider.dart';
 import 'package:mamadera/core/providers/encryption_provider.dart';
 import 'package:mamadera/core/services/encryption_service.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/home/presentation/providers/last_event_by_type_provider.dart';
 import 'package:mamadera/features/home/presentation/providers/track_notifier.dart';
 import 'package:mamadera/shared/domain/entities/quantity_unit.dart';
@@ -42,6 +43,7 @@ void main() {
           id: id,
           name: id,
           birthDate: DateTime(2026, 6, 1).millisecondsSinceEpoch,
+          updatedAt: rowStamp(),
         ));
   }
 

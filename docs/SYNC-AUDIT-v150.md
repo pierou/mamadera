@@ -89,7 +89,7 @@ Export is read-only. No `writeBatch` / `rawInsert` / `insertAll` anywhere in `li
 | `app_db.dart:286,289,299,301` | v4→5, v6→7 subtype rewrites | historical |
 | `app_db.dart:356,371,389,397` | v10→v11 table rebuilds + `sqlite_sequence` | historical |
 | `app_db.dart:432,439,441,467-468` | v12 `unit` column + backfills + `baby_id` reassignment | historical |
-| `app_db.dart:533` | v14 `vitaminDSeedInsert` (`db_constants.dart:151`) | historical — a **settings** row insert, no uuid needed |
+| `app_db.dart:533` | v14 `vitaminDSeedInsert` (`db_constants.dart:151`) | **not purely historical**: the restore re-runs this statement for documents older than export format 5, so it is a live *settings row insert* — and v15 made naming `updated_at` mandatory there. Fixed by `vitaminDSeedInsertStamped` (`import_repository_restore_inserts.dart`); the migration keeps the unstamped form because at `from < 14` the column does not exist yet. Caught by 67 red tests, not by this audit — a row this file's §1 should have carried. |
 
 ### 1.3 Tests that assert a row is physically gone
 
@@ -161,7 +161,7 @@ not "add a WHERE to eight methods"; the convention chosen is **D11**:
 | ☐ | 26 | `app_db.dart:770-771` | `getAllAppSettings()` | export + settings | excluded **D5** | — |
 | ☐ | 27 | `export_repository_impl.dart:68-75` + `:187-194` | `buildExportJson` + `counts` (8 unfiltered reads, `.length`) | export + the "nothing to export" gate (`export_providers.dart:86-87`) | **NO — explicit** (`:65-66` comment) | counts exceed visible rows; accepted (plan §4). The gate staying open on an all-tombstone DB is **wanted**: those tombstones must propagate |
 | ☐ | 28 | `app_db.dart:453,458,357,372,390,397` | migration `COUNT(*)` / rebuild `SELECT`s / `MAX(id)` | migration | **stay unfiltered** | one-shot, pre-tombstone-world |
-| ☐ | 29 | `db_constants.dart:41-45` | `vitaminDSeedInsert`'s `SELECT … NOT EXISTS` | migration seed | no | — |
+| ☐ | 29 | `db_constants.dart:41-45` | `vitaminDSeedInsert`'s `SELECT … NOT EXISTS` | migration seed | no filter — but **it inserts**, see §1.2 | the read verdict stands; the insert side needed `updated_at` |
 | ☐ | 30 | `import_repository_impl.dart:697-711` | `_promoteActiveProfile` | import | no DB read (document rows only) | the merge must **call** this, not copy it (plan rule 5) |
 | ☐ | 31 | `import_repository_impl.dart:238-258` | counts validator | import validation | n/a | document-vs-document, self-consistent with tombstones |
 

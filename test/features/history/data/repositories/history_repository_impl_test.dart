@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mamadera/core/services/encryption_service.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart' as drift;
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/history/data/repositories/history_repository_impl.dart';
 import 'package:mamadera/shared/domain/entities/tracking_enums.dart';
 import 'package:mamadera/shared/domain/entities/tracking_event.dart' as entity;
@@ -49,6 +51,8 @@ void main() {
           timestamp: DateTime(2023, 10, 1),
           duration: 30,
           notes: null,
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         );
         final dbEvent2 = drift.TrackingEvent(
           unit: 'ml',
@@ -57,6 +61,8 @@ void main() {
           timestamp: DateTime(2023, 10, 2),
           duration: 15,
           notes: 'encrypted_notes_data',
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         );
 
         when(mockAppDatabase.getAllEventsOrdered())
@@ -102,6 +108,8 @@ void main() {
           timestamp: DateTime.now(),
           duration: 12,
           notes: null,
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         );
 
         when(mockAppDatabase.getEventsByType(typeMiam))

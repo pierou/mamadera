@@ -4,8 +4,11 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart';
 import 'package:mamadera/data/local/db_constants.dart' as db_const;
+import 'package:mamadera/data/local/row_stamp.dart';
+import 'user_version.dart';
 
 /// Empty [GeneratedDatabase] shell used solely for executing raw SQL queries.
 /// on a file, without any tables defined by Drift.
@@ -120,7 +123,7 @@ void main() {
     addTearDown(db.close);
 
     // The file has been updated to the latest version.
-    expect(db.schemaVersion, equals(14));
+    expect(await userVersionOf(db), equals(db_const.currentSchemaVersion));
 
     await db.into(db.measurements).insert(
           MeasurementsCompanion.insert(
@@ -128,6 +131,8 @@ void main() {
             value: 'iv:ciphertext',
             unit: db_const.unitG,
             recordedAt: DateTime.utc(2026, 1, 1),
+            uuid: newUuid(),
+            updatedAt: rowStamp(),
           ),
         );
     await db.into(db.reminderCompletions).insert(
@@ -135,6 +140,7 @@ void main() {
             babyId: const Value(db_const.sharedBabyId),
             itemId: 'vitamine_k',
             completedAt: DateTime.utc(2026, 1, 1),
+            uuid: newUuid(),
           ),
         );
 
@@ -182,6 +188,8 @@ void main() {
             label: 'Gouttes pour le nez',
             frequency: db_const.freqDaily,
             completionSource: const Value(db_const.completionManual),
+            uuid: newUuid(),
+            updatedAt: rowStamp(),
           ),
         );
     expect(newId, greaterThan(7));
@@ -215,6 +223,7 @@ void main() {
               babyId: const Value(db_const.sharedBabyId),
               itemId: 'vitamine_k',
               enabled: true,
+              updatedAt: rowStamp(),
             ),
           ),
       throwsA(anything),
@@ -227,6 +236,7 @@ void main() {
             babyId: const Value('baby_2'),
             itemId: 'vitamine_k',
             enabled: true,
+            updatedAt: rowStamp(),
           ),
         );
     expect(await db.getAllReminderSettings(), hasLength(6));
@@ -242,6 +252,7 @@ void main() {
             babyId: const Value('baby_1'),
             itemId: 'vitamine_k',
             enabled: true,
+            updatedAt: rowStamp(),
           ),
         );
     await db.into(db.reminderSettings).insert(
@@ -249,6 +260,7 @@ void main() {
             babyId: const Value('baby_2'),
             itemId: 'vitamine_k',
             enabled: true,
+            updatedAt: rowStamp(),
           ),
         );
 
@@ -346,6 +358,8 @@ void main() {
                 frequency: row['frequency'] as String,
                 intervalDays: Value(row['intervalDays'] as int?),
                 completionSource: const Value(db_const.completionFromEvents),
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
       }
@@ -357,6 +371,7 @@ void main() {
                 babyId: const Value(db_const.sharedBabyId),
                 itemId: row['itemId'] as String,
                 enabled: row['enabled'] as bool,
+                updatedAt: rowStamp(),
               ),
             );
       }
@@ -371,6 +386,7 @@ void main() {
                   (row['dismissedAtEpochSeconds'] as int) * 1000,
                   isUtc: true,
                 ),
+                updatedAt: rowStamp(),
               ),
             );
       }

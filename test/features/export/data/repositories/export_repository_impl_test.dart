@@ -4,7 +4,9 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mamadera/core/services/encryption_service.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/export/data/repositories/export_repository_impl.dart';
 
 /// Deterministic encryption spoof: `enc:<text>` → `<text>`.
@@ -48,6 +50,7 @@ void main() {
           id: 'baby_1',
           name: 'Bébé Test',
           birthDate: 1700000000000, // millisecondes — nombre rond de l'audit
+          updatedAt: rowStamp(),
         ),
       );
       // timestamp stored in seconds → 1700000000000 ms = 1700000000 s.
@@ -62,6 +65,8 @@ void main() {
           notes: Value(encryption.encrypt('100 ml vers 8h')),
           babyId: const Value('baby_1'),
           quantity: const Value(100),
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
       await database.insertEvent(
@@ -74,6 +79,8 @@ void main() {
           color: const Value('meconium'),
           texture: const Value('pateuse'),
           babyId: const Value(null), // orphan row: must be exported.
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
       await database.insertEvent(
@@ -84,11 +91,14 @@ void main() {
           duration: const Value(60),
           notes: const Value('BAD:rotated-key-ciphertext'),
           babyId: const Value('baby_1'),
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
       await database.customStatement(
-        'INSERT INTO reminder_settings (item_id, enabled) VALUES (?, ?)',
-        ['vitaminD', 1],
+        'INSERT INTO reminder_settings (item_id, enabled, updated_at) '
+        'VALUES (?, ?, ?)',
+        ['vitaminD', 1, rowStamp()],
       );
       await database.into(database.customReminders).insert(
             CustomRemindersCompanion.insert(
@@ -97,6 +107,8 @@ void main() {
               subtypeValue: const Value('nettoyage_nez'),
               frequency: 'every_n_days',
               intervalDays: const Value(3),
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           );
       // Notification preferences (item 12): plaintext key/value, no mapper,
@@ -121,24 +133,29 @@ void main() {
               subtypeValue: const Value(null),
               completionSource: const Value('manual'),
               frequency: 'weekly',
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           );
       // The reminder itself holds the key to this personalized reminder: it is the...
       // A couple should be presented as a single entity, not as two separate lists.
       await database.customStatement(
-        'INSERT INTO reminder_settings (item_id, enabled) VALUES (?, ?)',
-        ['custom_1', 0],
+        'INSERT INTO reminder_settings (item_id, enabled, updated_at) '
+        'VALUES (?, ?, ?)',
+        ['custom_1', 0, rowStamp()],
       );
       // Scoped setting for baby (M4): The `baby_id` column must be preserved.
       // Instead of focusing on internal collaboration, prioritize export activities.
       await database.customStatement(
-        'INSERT INTO reminder_settings (baby_id, item_id, enabled) VALUES (?, ?, ?)',
-        ['baby_1', 'vitamine_d', 1],
+        'INSERT INTO reminder_settings (baby_id, item_id, enabled, updated_at) '
+        'VALUES (?, ?, ?, ?)',
+        ['baby_1', 'vitamine_d', 1, rowStamp()],
       );
       await database.into(database.reminderDismissals).insert(
             ReminderDismissalsCompanion.insert(
               itemId: 'vitaminK',
               dismissedAt: timestamp,
+              updatedAt: rowStamp(),
             ),
           );
       await database.into(database.reminderDismissals).insert(
@@ -146,6 +163,7 @@ void main() {
               babyId: const Value('baby_1'),
               itemId: 'vitamine_d',
               dismissedAt: timestamp,
+              updatedAt: rowStamp(),
             ),
           );
       await database.into(database.measurements).insert(
@@ -158,6 +176,8 @@ void main() {
               recordedAt: timestamp,
               notes: Value(encryption
                   .encrypt('Première pesée')), // nombre rond de l'audit
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           );
       // Orphaned measure: the export function never filters.
@@ -168,6 +188,8 @@ void main() {
               value: encryption.encrypt('48'),
               unit: 'cm',
               recordedAt: timestamp,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           );
       // Key turned: the counter starts at zero, as indicated by the flag.
@@ -179,12 +201,15 @@ void main() {
               value: 'BAD:rotated-key-ciphertext',
               unit: 'degC',
               recordedAt: timestamp,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           );
       await database.into(database.reminderCompletions).insert(
             ReminderCompletionsCompanion.insert(
               itemId: 'custom_1',
               completedAt: timestamp,
+              uuid: newUuid(),
             ),
           );
       await database.into(database.reminderCompletions).insert(
@@ -192,6 +217,7 @@ void main() {
               babyId: const Value('baby_1'),
               itemId: 'custom_2',
               completedAt: timestamp,
+              uuid: newUuid(),
             ),
           );
     }
@@ -379,8 +405,9 @@ void main() {
         // From the Settings screen, specifically the Reminders section, if the line `enabled = 0` is present, it means that reminders are disabled.
         // Currently: SQLite stores it as 0, so a restore operation should return "false".
         await database.customStatement(
-          'INSERT INTO reminder_settings (item_id, enabled) VALUES (?, ?)',
-          ['vitamine_d', 0],
+          'INSERT INTO reminder_settings (item_id, enabled, updated_at) '
+          'VALUES (?, ?, ?)',
+          ['vitamine_d', 0, rowStamp()],
         );
 
         final doc = jsonDecode(await repository.buildExportJson())
@@ -399,12 +426,14 @@ void main() {
         // spellings of one field is the importer footgun the plan names, so the
         // exported name is pinned here as well as in the importer's tests.
         await database.customStatement(
-          'INSERT INTO reminder_settings (item_id, enabled, time) VALUES (?, ?, ?)',
-          ['eye_cleaning', 1, '21:05'],
+          'INSERT INTO reminder_settings (item_id, enabled, time, updated_at) '
+          'VALUES (?, ?, ?, ?)',
+          ['eye_cleaning', 1, '21:05', rowStamp()],
         );
         await database.customStatement(
-          'INSERT INTO reminder_settings (item_id, enabled) VALUES (?, ?)',
-          ['vitamine_k', 1],
+          'INSERT INTO reminder_settings (item_id, enabled, updated_at) '
+          'VALUES (?, ?, ?)',
+          ['vitamine_k', 1, rowStamp()],
         );
 
         final doc = jsonDecode(await repository.buildExportJson())
@@ -495,6 +524,8 @@ void main() {
                 label: 'Crème des pieds',
                 subtypeValue: const Value('autre'),
                 frequency: 'monthly',
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
 

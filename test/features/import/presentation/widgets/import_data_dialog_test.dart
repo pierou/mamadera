@@ -13,7 +13,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mamadera/core/providers/database_provider.dart';
 import 'package:mamadera/core/providers/encryption_provider.dart';
 import 'package:mamadera/core/services/encryption_service.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/import/data/repositories/import_repository_impl.dart';
 import 'package:mamadera/features/import/domain/repositories/import_repository.dart';
 import 'package:mamadera/features/import/presentation/providers/import_providers.dart';
@@ -531,6 +533,8 @@ void main() {
         unit: 'min',
         type: 'dodo',
         timestamp: DateTime.utc(2024, 1, 1),
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       ));
 
       await _chooseFile(tester);

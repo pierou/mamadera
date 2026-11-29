@@ -47,6 +47,7 @@ import 'package:mamadera/core/providers/encryption_provider.dart';
 import 'package:mamadera/core/providers/locale_provider.dart';
 import 'package:mamadera/core/services/encryption_service.dart';
 import 'package:mamadera/data/local/app_db.dart' hide TrackingEvent;
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/export/data/repositories/export_repository_impl.dart';
 import 'package:mamadera/features/growth/data/repositories/measurement_repository_impl.dart';
 import 'package:mamadera/features/growth/domain/entities/measure_kind.dart';
@@ -85,6 +86,7 @@ Future<(AppDatabase, EncryptionService)> _seededEnv() async {
       name: 'Léa',
       birthDate: now.subtract(const Duration(days: 87)).millisecondsSinceEpoch,
       isActive: const Value(true),
+      updatedAt: rowStamp(),
     ),
   );
 

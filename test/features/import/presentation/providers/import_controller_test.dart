@@ -12,7 +12,9 @@ import 'package:mamadera/core/providers/active_baby_provider.dart';
 import 'package:mamadera/core/providers/database_provider.dart';
 import 'package:mamadera/core/providers/encryption_provider.dart';
 import 'package:mamadera/core/services/encryption_service.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/history/domain/history_row.dart';
 import 'package:mamadera/features/history/presentation/providers/history_notifier.dart';
 import 'package:mamadera/shared/domain/entities/tracking_event.dart';
@@ -388,6 +390,8 @@ void main() {
         unit: 'min',
         type: 'dodo',
         timestamp: DateTime.utc(2024, 1, 1),
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       ));
 
       final before = await container.read(databaseProvider.future);

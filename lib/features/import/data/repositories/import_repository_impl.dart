@@ -6,9 +6,11 @@ import 'package:logger/logger.dart';
 
 import '../../../../core/services/app_logger.dart';
 import '../../../../core/services/encryption_service.dart';
+import '../../../../core/services/uuid.dart';
 import '../../../../core/utils/calendar_date.dart';
 import '../../../../data/local/app_db.dart' as db_app;
 import '../../../../data/local/db_constants.dart' as db_const;
+import '../../../../data/local/row_stamp.dart';
 import '../../../../shared/domain/entities/quantity_unit.dart';
 import '../../../../shared/domain/entities/tracking_enums.dart';
 // The reminders feature owns these settings; the importer validates them with
@@ -575,6 +577,7 @@ class ImportRepositoryImpl implements ImportRepository {
 
       for (final profile in parsed.babyProfiles) {
         await database.insertBabyProfile(db_app.BabyProfilesCompanion.insert(
+          updatedAt: rowStamp(),
           id: profile.id,
           name: profile.name,
           birthDate: profile.birthDateEpochMs,
@@ -584,6 +587,8 @@ class ImportRepositoryImpl implements ImportRepository {
 
       for (final event in parsed.trackingEvents) {
         await database.insertEvent(db_app.TrackingEventsCompanion.insert(
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
           // Explicit rowid: the autoincrement column is a plain `Value<int>`
           // in the companion, so the id survives without raw SQL.
           id: Value(event.id),
@@ -613,6 +618,8 @@ class ImportRepositoryImpl implements ImportRepository {
       for (final reminder in parsed.customReminders) {
         await database.into(database.customReminders).insert(
               db_app.CustomRemindersCompanion.insert(
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
                 id: Value(reminder.id),
                 label: reminder.label,
                 subtypeValue: Value(reminder.subtypeValue),
@@ -643,6 +650,7 @@ class ImportRepositoryImpl implements ImportRepository {
       for (final dismissal in parsed.reminderDismissals) {
         await database.into(database.reminderDismissals).insert(
               db_app.ReminderDismissalsCompanion.insert(
+                updatedAt: rowStamp(),
                 babyId: Value(dismissal.babyId),
                 itemId: dismissal.itemId,
                 dismissedAt: dismissal.dismissedAt,
@@ -653,6 +661,8 @@ class ImportRepositoryImpl implements ImportRepository {
       for (final measurement in parsed.measurements) {
         await database.into(database.measurements).insert(
               db_app.MeasurementsCompanion.insert(
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
                 // Explicit rowid, similar to events: the file ID is...
                 // l'id de la table.
                 id: Value(measurement.id),

@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mamadera/core/services/encryption_service.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart' as drift;
 import 'package:mamadera/data/local/db_constants.dart' as db_const;
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/data/local/tracking_event_mapper.dart';
 import 'package:mamadera/shared/domain/entities/tracking_enums.dart';
 import 'package:mamadera/shared/domain/entities/tracking_event.dart';
@@ -33,6 +35,8 @@ void main() {
         wasteType: WasteType.lesDeux.dbValue,
         color: 'meconium',
         notes: null,
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       );
 
       final event = mapToEntity(row, encryption);
@@ -53,6 +57,8 @@ void main() {
         wasteType: WasteType.lesDeux.dbValue,
         color: 'rose_urates',
         notes: null,
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       );
 
       final event = mapToEntity(row, encryption);
@@ -75,6 +81,8 @@ void main() {
         color: 'vert_olive',
         texture: 'pateuse',
         notes: null,
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       );
 
       final diaper = mapToEntity(row, encryption) as DiaperEvent;
@@ -94,6 +102,8 @@ void main() {
         wasteType: WasteType.caca.dbValue,
         texture: 'en_rations',
         notes: null,
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       );
 
       final diaper = mapToEntity(row, encryption) as DiaperEvent;
@@ -112,6 +122,8 @@ void main() {
         wasteType: WasteType.caca.dbValue,
         color: 'jaune_moutarde',
         notes: null,
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       );
 
       final diaper = mapToEntity(row, encryption) as DiaperEvent;

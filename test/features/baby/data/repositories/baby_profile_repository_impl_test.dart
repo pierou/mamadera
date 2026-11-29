@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart' hide Column, isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart' as db_app;
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/baby/data/repositories/baby_profile_repository_impl.dart';
 import 'package:mamadera/shared/domain/entities/baby_profile.dart';
 
@@ -330,6 +332,8 @@ void main() {
                 label: 'Vitamine D',
                 subtypeValue: const Value('vitamine_d'),
                 frequency: 'daily',
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
         await database.into(database.customReminders).insert(
@@ -339,6 +343,8 @@ void main() {
                 label: 'Crème du soir',
                 subtypeValue: const Value('nettoyage_nez'),
                 frequency: 'weekly',
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
         await database.into(database.customReminders).insert(
@@ -349,6 +355,8 @@ void main() {
                 subtypeValue: const Value(null),
                 completionSource: const Value('manual'),
                 frequency: 'weekly',
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
 
@@ -357,6 +365,7 @@ void main() {
                 babyId: const Value('baby-001'),
                 itemId: 'custom_1',
                 enabled: true,
+                updatedAt: rowStamp(),
               ),
             );
         // The same warning light illuminated for the other baby: the key touch sensor was malfunctioning.
@@ -366,6 +375,7 @@ void main() {
                 babyId: const Value('baby-002'),
                 itemId: 'custom_1',
                 enabled: true,
+                updatedAt: rowStamp(),
               ),
             );
         await database.into(database.reminderSettings).insert(
@@ -373,6 +383,7 @@ void main() {
                 babyId: const Value('baby-001'),
                 itemId: 'miam',
                 enabled: false,
+                updatedAt: rowStamp(),
               ),
             );
         await database.into(database.reminderSettings).insert(
@@ -380,6 +391,7 @@ void main() {
                 babyId: const Value('baby-002'),
                 itemId: 'miam',
                 enabled: true,
+                updatedAt: rowStamp(),
               ),
             );
         // Shared sentinelle: it must never die with a baby.
@@ -387,6 +399,7 @@ void main() {
               db_app.ReminderSettingsCompanion.insert(
                 itemId: 'vitamine_k',
                 enabled: true,
+                updatedAt: rowStamp(),
               ),
             );
 
@@ -395,12 +408,14 @@ void main() {
                 babyId: const Value('baby-001'),
                 itemId: 'custom_3',
                 dismissedAt: DateTime(2026, 9, 1),
+                updatedAt: rowStamp(),
               ),
             );
         await database.into(database.reminderDismissals).insert(
               db_app.ReminderDismissalsCompanion.insert(
                 itemId: 'custom_3',
                 dismissedAt: DateTime(2026, 9, 2),
+                updatedAt: rowStamp(),
               ),
             );
         await database.into(database.reminderDismissals).insert(
@@ -408,6 +423,7 @@ void main() {
                 babyId: const Value('baby-002'),
                 itemId: 'vitamine_d',
                 dismissedAt: DateTime(2026, 9, 3),
+                updatedAt: rowStamp(),
               ),
             );
 
@@ -416,12 +432,14 @@ void main() {
                 babyId: const Value('baby-001'),
                 itemId: 'custom_3',
                 completedAt: DateTime(2026, 9, 1, 12),
+                uuid: newUuid(),
               ),
             );
         await database.into(database.reminderCompletions).insert(
               db_app.ReminderCompletionsCompanion.insert(
                 itemId: 'custom_1',
                 completedAt: DateTime(2026, 9, 2, 12),
+                uuid: newUuid(),
               ),
             );
         await database.into(database.reminderCompletions).insert(
@@ -429,6 +447,7 @@ void main() {
                 babyId: const Value('baby-002'),
                 itemId: 'custom_2',
                 completedAt: DateTime(2026, 9, 3, 12),
+                uuid: newUuid(),
               ),
             );
 
@@ -440,6 +459,8 @@ void main() {
                 value: '3400',
                 unit: 'g',
                 recordedAt: DateTime(2026, 9, 1),
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
         await database.into(database.measurements).insert(
@@ -450,6 +471,8 @@ void main() {
                 value: '48',
                 unit: 'cm',
                 recordedAt: DateTime(2026, 9, 1),
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
         // Orphaned record (babyId is null): This record is not associated with any profile.
@@ -460,6 +483,8 @@ void main() {
                 value: '37.1',
                 unit: 'degC',
                 recordedAt: DateTime(2026, 9, 1),
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
 

@@ -49,7 +49,9 @@ import 'package:mamadera/core/providers/database_provider.dart';
 import 'package:mamadera/core/providers/encryption_provider.dart';
 import 'package:mamadera/core/providers/locale_provider.dart';
 import 'package:mamadera/core/services/encryption_service.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/growth/data/repositories/measurement_repository_impl.dart';
 import 'package:mamadera/features/growth/domain/entities/measure_kind.dart';
 import 'package:mamadera/l10n/app_localizations.dart';
@@ -75,6 +77,7 @@ Future<(AppDatabase, EncryptionService)> _seededEnv() async {
       name: 'Léa',
       birthDate: birth.millisecondsSinceEpoch,
       isActive: const Value(true),
+      updatedAt: rowStamp(),
     ),
   );
 
@@ -86,6 +89,8 @@ Future<(AppDatabase, EncryptionService)> _seededEnv() async {
           duration: Value(minutes),
           quantity: Value(minutes),
           babyId: const Value(_babyId),
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
 
@@ -98,6 +103,8 @@ Future<(AppDatabase, EncryptionService)> _seededEnv() async {
           subtype: Value(artificial ? 'artificial' : 'natural'),
           quantity: Value(ml),
           babyId: const Value(_babyId),
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
 
@@ -116,6 +123,8 @@ Future<(AppDatabase, EncryptionService)> _seededEnv() async {
           color: Value(color),
           texture: Value(texture),
           babyId: const Value(_babyId),
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
 
@@ -126,6 +135,8 @@ Future<(AppDatabase, EncryptionService)> _seededEnv() async {
           timestamp: at,
           subtype: Value(subtype),
           babyId: const Value(_babyId),
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
 

@@ -22,7 +22,12 @@ the same: D7 builds UUIDs in-house), **one schema step and one export format** (
 no column deferred to a "1.5.1"), `make ci` green at the last milestone, and the AGENTS.md emulator
 gate before the PR. `scripts/check_architecture.py` caps a file at **800 lines** (`MAX_FILE_LINES`) —
 the importer is already at 712, so its Phase A additions are `part` files and the merge core is its
-own new file.
+own new file. **`app_db.dart` needed the same treatment** (M2, 2026-11-29): it stood at 788 lines,
+twelve under the cap, and the Phase A step is ~530 lines of migration and guard. The migration ladder,
+the five v15 steps and the no-sentinel assertion now live in
+`lib/data/local/app_db_migration.dart` (`part of app_db.dart`, applied through a private mixin on
+`_$AppDatabase`), which keeps `app_db.dart` at 671 lines and the oversized-file ratchet at zero
+instead of widening `scripts/architecture_baseline.json` to admit one.
 
 `lib/data/local/schema.sql` is a **hand-maintained** reference (BACKLOG B26; its own "do not edit"
 header is a lie guarded only by `schema_sql_replay_test.dart`). Every column added in `app_db.dart`
@@ -44,6 +49,38 @@ Order is `PLAN-sync-phase-a.md` §11. Each milestone ends green and is committed
 | M7 | 7 | merge transaction + `profile_aliases` + the **called-not-copied** active-profile repair + D17 re-keying | M |
 | M8 | 8 | UI: mode choice, profile-mapping step, result screen, l10n fr/en/es | M |
 | M9 | 9 | the AGENTS.md gate: v14→v15 on seeded data, the two-emulator merge round trip, the third-import-zero-writes idempotency proof, `make ci`, store package | M wall-clock |
+
+**Status (2026-11-29, this branch).** M1 and M2 are landed and green: `make ci` subset run in full
+(analyze clean, 1747 tests, coverage 86 %, architecture clean with the oversized-file ratchet at zero,
+store-check OK), and `migration_v14_to_v15_test.dart` is the assert-no-sentinel proof M2 asked for —
+including one test that poisons a row and expects the migration's own guard to throw, because an
+assertion nobody has seen fire is a comment with a query attached. M2 also forced **D18** and the
+`app_db_migration.dart` split above.
+
+M3 is **half converted, and the half that is missing is the half that loses data**. Done: every insert
+and update of the seven tables, the restore path and the D14 dev driver route through
+`lib/data/local/row_stamp.dart` (that is what forced the compile-level changes across the repositories,
+the importer and the gate scripts), and D10's non-stamping `setActiveProfileFlag` exists so a picker tap
+cannot outrank a rename. **Not done: the tombstones.** `deleteEvent` (`app_db.dart:452`),
+`MeasurementRepositoryImpl.deleteById:154` and `deleteCustomReminder:750` are still hard `delete … .go()`
+statements, so audit sites **4, 7 and 10** stand; `deletedTrackingEvent`, `deletedMeasurement` and
+`deletedCustomReminder` exist in `row_stamp.dart` with **zero callers**, which is precisely the shape of
+a tombstone that cannot propagate — a delete that leaves no row is invisible to the other phone, and the
+next merge re-imports what the parent deleted. `SYNC-AUDIT-v150.md` §1's boxes are therefore **not
+ticked**: ticking them would claim the audit was walked site by site, and it was not. M3 owes the three
+tombstone conversions, the `MeasurementRepository.update/deleteById` tests, the site-by-site tick, and
+the `row_stamp_guard_test.dart` its own file header promises.
+
+**And the plan's M3→M4 order is wrong on that detail.** A tombstone may not be written before its
+filter exists: `getEvents()`, `getAllMeasurements()` and `getAllCustomReminders()` are unfiltered
+`select()`s, so converting `deleteEvent` today would leave a deleted event **rendering in the history
+screen** — a worse defect than the one the tombstone fixes. Sites 4, 7 and 10 therefore move to M4 and
+land together with the `getAll*`/`getAlive*` split (D11), not before it.
+
+One deviation from "committed separately", recorded rather than hidden: M2 and the M3 conversion are in
+**one commit**. They cannot be split without inventing intermediate states that never existed — with
+D12's no-Dart-default rule in place, the schema step does not compile until every insert names the new
+columns, so a commit containing only one of the two is a commit that does not build.
 
 ## 2. Decisions D10–D17 (forced by the audits, resolved here)
 
@@ -146,6 +183,33 @@ table, then re-key every `custom_<fileId>` item_id in `reminderSettings`, `remin
 `reminderCompletions` to `custom_<localId>` before applying. A satellite whose reminder is absent from
 the file has no mapping and is **skipped** (it is inert, D16). The re-key map is part of the merge plan
 and is asserted in the domain tests: this is the one rule whose failure looks like "the merge worked".
+
+### D18 — a migrated file keeps its `ALTER TABLE` default forever; parity tolerates **that value, on that column, in that direction only**
+
+`schema_parity_test` compares a fresh install against a migrated one, encoded column by column,
+`dflt_value` included. v15 made that comparison unsatisfiable: `ALTER TABLE … ADD COLUMN … NOT NULL
+DEFAULT <sentinel>` is the only form SQLite accepts on a populated table, and it writes that default
+into `sqlite_schema` **permanently** — removing it means rebuilding the table, the irreversible
+B31-class move this release rules out. So a migrated file reports `updated_at … DEFAULT 0` forever
+while a fresh install reports no default at all.
+
+The resolution is not to stop comparing defaults (that is how the v11 index gap reached phones) but to
+name the one difference that is scaffolding rather than structure:
+
+* the **fresh** side carries **no** default on any column of `scaffoldingDefaults` — D12's
+  poison-value guard, and the side a future change must never move;
+* the **migrated** side may differ *only* by the value listed for that exact `table.column`, never by
+  one a later write could silently inherit as data.
+
+**What it surfaced on its first run:** `tracking_events.unit` has reported `DEFAULT 'ML'` on migrated
+files and no default on fresh ones since **v12** — four releases, unnoticed, because `_v11Tables`
+deliberately excluded `tracking_events` (a pre-existing `TIMESTAMP`/`INTEGER` naming difference there
+would drown the signal). Same origin, same inertness, never compared. It is in the allowlist with its
+provenance, and the comparison now covers all seven tables.
+
+**Consequence for M6+:** a later schema step must add its `ALTER`-scaffolded columns to
+`test/data/local/phase_a_columns.dart`, or parity fails — intended: the alternative is a tolerance
+nobody has to think about.
 
 ## 3. What is deliberately not in this release
 

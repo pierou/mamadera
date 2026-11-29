@@ -32,7 +32,9 @@ import 'core/providers/locale_provider.dart';
 import 'core/services/app_preferences_service.dart';
 import 'core/services/encryption_service.dart';
 import 'core/services/locale_service.dart';
+import 'core/services/uuid.dart';
 import 'data/local/app_db.dart';
+import 'data/local/row_stamp.dart';
 import 'features/growth/data/repositories/measurement_repository_impl.dart';
 import 'features/growth/domain/entities/measure_kind.dart';
 import 'main.dart' as app;
@@ -90,6 +92,7 @@ Future<AppDatabase> _seededDb() async {
 
   await db.insertBabyProfile(
     BabyProfilesCompanion.insert(
+      updatedAt: rowStamp(),
       id: _babyId,
       name: 'Léa',
       birthDate: birth.millisecondsSinceEpoch,
@@ -99,6 +102,8 @@ Future<AppDatabase> _seededDb() async {
 
   Future<void> dodo(DateTime start, double minutes) => db.insertEvent(
         TrackingEventsCompanion.insert(
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
           unit: 'min',
           type: 'dodo',
           timestamp: start,
@@ -111,6 +116,8 @@ Future<AppDatabase> _seededDb() async {
   Future<void> miam(DateTime at, {bool artificial = false, double? ml}) =>
       db.insertEvent(
         TrackingEventsCompanion.insert(
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
           unit: 'ml',
           type: 'miam',
           timestamp: at,
@@ -128,6 +135,8 @@ Future<AppDatabase> _seededDb() async {
   }) =>
       db.insertEvent(
         TrackingEventsCompanion.insert(
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
           unit: 'ml',
           type: 'caca',
           timestamp: at,
@@ -140,6 +149,8 @@ Future<AppDatabase> _seededDb() async {
 
   Future<void> sante(DateTime at, String subtype) => db.insertEvent(
         TrackingEventsCompanion.insert(
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
           unit: 'ml',
           type: 'sante',
           timestamp: at,

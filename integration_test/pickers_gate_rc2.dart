@@ -57,7 +57,9 @@ import 'package:mamadera/core/providers/database_provider.dart';
 import 'package:mamadera/core/providers/encryption_provider.dart';
 import 'package:mamadera/core/providers/locale_provider.dart';
 import 'package:mamadera/core/services/encryption_service.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart' hide TrackingEvent;
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/export/data/repositories/export_repository_impl.dart';
 import 'package:mamadera/features/growth/data/repositories/measurement_repository_impl.dart';
 import 'package:mamadera/features/growth/domain/entities/measure_kind.dart';
@@ -93,6 +95,7 @@ Future<(AppDatabase, EncryptionService)> _seededEnv() async {
       name: 'Léa',
       birthDate: now.subtract(const Duration(days: 87)).millisecondsSinceEpoch,
       isActive: const Value(true),
+      updatedAt: rowStamp(),
     ),
   );
 
@@ -104,6 +107,8 @@ Future<(AppDatabase, EncryptionService)> _seededEnv() async {
       duration: const Value(95),
       quantity: const Value(95),
       babyId: const Value(_babyId),
+      uuid: newUuid(),
+      updatedAt: rowStamp(),
     ),
   );
   await db.insertEvent(
@@ -114,6 +119,8 @@ Future<(AppDatabase, EncryptionService)> _seededEnv() async {
       timestamp: now.subtract(const Duration(hours: 4)),
       quantity: const Value(110),
       babyId: const Value(_babyId),
+      uuid: newUuid(),
+      updatedAt: rowStamp(),
     ),
   );
   await db.insertEvent(
@@ -124,6 +131,8 @@ Future<(AppDatabase, EncryptionService)> _seededEnv() async {
       wasteType: const Value('pipi'),
       color: const Value('jaune_clair'),
       babyId: const Value(_babyId),
+      uuid: newUuid(),
+      updatedAt: rowStamp(),
     ),
   );
   await db.insertEvent(
@@ -133,6 +142,8 @@ Future<(AppDatabase, EncryptionService)> _seededEnv() async {
       subtype: const Value('nettoyage_nez'),
       timestamp: now.subtract(const Duration(hours: 6)),
       babyId: const Value(_babyId),
+      uuid: newUuid(),
+      updatedAt: rowStamp(),
     ),
   );
 
