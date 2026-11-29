@@ -441,11 +441,11 @@ void main() {
 
     testWidgets('exportFormatVersion plus récente : message dédié',
         (tester) async {
-      // Format 4 (v1.3.0, `appSettings`) is this build's own format: 5 is the
-      // unknown of the future.
+      // Format 6 (v1.5.0, row identity and merge state) is this build's own
+      // format: 7 is the unknown of the future.
       await _pumpDialog(
         tester,
-        readBackup: () async => _jsonOf(validDocument(formatVersion: 6)),
+        readBackup: () async => _jsonOf(validDocument(formatVersion: 7)),
       );
 
       await expectResult(tester, find.textContaining('version plus récente'));

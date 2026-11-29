@@ -35,10 +35,17 @@ part 'import_repository_restore_inserts.dart';
 /// `reminderSettings` rows (B30); M4 extends the same format with the preset
 /// overrides, the end and the removal state — one bump per release, not per field.
 ///
+/// 6 (v1.5.0, schema v15, PLAN-sync-phase-a.md §4) adds row identity and
+/// merge state: `uuid` on the four tables whose rows can exist on two phones,
+/// `updatedAtEpochMillis` on every stamped table, `deletedAtEpochMillis` on
+/// the three tombstonable sections. Rows without a `uuid` (any format ≤ 5)
+/// take one generated at insert (D9); a `uuid` that is present but malformed
+/// rejects the file (strict gate, `core/services/uuid.dart`).
+///
 /// Bumped in the same change as `ExportRepositoryImpl._exportFormatVersion`:
 /// an importer that lags its own exporter refuses the backups this very build
 /// writes.
-const int _supportedFormatVersion = 5;
+const int _supportedFormatVersion = 6;
 
 /// Oldest document format this build can still restore.
 ///
@@ -280,6 +287,8 @@ ImportedBabyProfile _parseProfile(
         _milliseconds(row, 'birthDateEpochMs', 'birthDateUtc', section),
     // Absent means "true" — the same default as the table column.
     isActive: _boolWithTrueDefault(row, 'isActive', section),
+    // Format 6: the rename/birth-date edit stamp.
+    updatedAt: _optionalEpochMillis(row, 'updatedAtEpochMillis', section),
   );
 }
 
@@ -332,6 +341,11 @@ ImportedTrackingEvent _parseEvent(Map<String, dynamic> row, Set<int> seenIds) {
     // would rewrite history.
     babyId: _optionalString(row, 'babyId', section),
     quantity: _optionalFiniteDouble(row, 'quantity', section),
+    // Format 6: identity, LWW stamp, tombstone. Absent uuid is the legacy
+    // path (D9) — generated at insert; present-but-malformed rejects (strict).
+    uuid: _optionalUuid(row, 'uuid', section),
+    updatedAt: _optionalEpochMillis(row, 'updatedAtEpochMillis', section),
+    deletedAt: _optionalEpochMillis(row, 'deletedAtEpochMillis', section),
   );
 }
 
@@ -389,6 +403,10 @@ ImportedCustomReminder _parseCustomReminder(
     // Absent (format 1): A shared memory accessible to all babies.
     babyId: _optionalString(row, 'babyId', section) ?? db_const.sharedBabyId,
     completionSource: completionSource,
+    // Format 6: identity, stamp, tombstone (same legacy/strict rules as events).
+    uuid: _optionalUuid(row, 'uuid', section),
+    updatedAt: _optionalEpochMillis(row, 'updatedAtEpochMillis', section),
+    deletedAt: _optionalEpochMillis(row, 'deletedAtEpochMillis', section),
   );
 }
 
@@ -430,6 +448,10 @@ ImportedMeasurement _parseMeasurement(
     recordedAt:
         _seconds(row, 'recordedAtEpochSeconds', 'recordedAtUtc', section),
     notes: _optionalString(row, 'notes', section),
+    // Format 6: identity, stamp, tombstone (same legacy/strict rules as events).
+    uuid: _optionalUuid(row, 'uuid', section),
+    updatedAt: _optionalEpochMillis(row, 'updatedAtEpochMillis', section),
+    deletedAt: _optionalEpochMillis(row, 'deletedAtEpochMillis', section),
   );
 }
 
@@ -455,6 +477,9 @@ ImportedReminderCompletion _parseCompletion(Map<String, dynamic> row) {
     itemId: itemId,
     completedAt:
         _seconds(row, 'completedAtEpochSeconds', 'completedAtUtc', section),
+    // Format 6: the journal's one row identity. The auto-increment `id` is
+    // never in the document; only this travels, and absent means legacy.
+    uuid: _optionalUuid(row, 'uuid', section),
   );
 }
 
@@ -577,7 +602,9 @@ class ImportRepositoryImpl implements ImportRepository {
 
       for (final profile in parsed.babyProfiles) {
         await database.insertBabyProfile(db_app.BabyProfilesCompanion.insert(
-          updatedAt: rowStamp(),
+          // Format 6: the document's stamp travels with the row (LWW for
+          // rename/birth-date edits); every older format mints its own.
+          updatedAt: profile.updatedAt ?? rowStamp(),
           id: profile.id,
           name: profile.name,
           birthDate: profile.birthDateEpochMs,
@@ -587,8 +614,17 @@ class ImportRepositoryImpl implements ImportRepository {
 
       for (final event in parsed.trackingEvents) {
         await database.insertEvent(db_app.TrackingEventsCompanion.insert(
-          uuid: newUuid(),
-          updatedAt: rowStamp(),
+          // Format 6: the document's identity travels with the row; a null is
+          // the legacy path (D9) and takes a freshly generated one, which is
+          // this row's identity from now on, for this phone and every merge
+          // after it. A non-null already passed the strict gate in the parser.
+          uuid: event.uuid ?? newUuid(),
+          updatedAt: event.updatedAt ?? rowStamp(),
+          // Format 6: a tombstone is replayed as a tombstone. Dropping it
+          // here would resurrect a row the source phone deliberately deleted —
+          // restore is a whole-database replacement, not a union, so there is
+          // no "keep the live local copy" question to ask.
+          deletedAt: Value(event.deletedAt),
           // Explicit rowid: the autoincrement column is a plain `Value<int>`
           // in the companion, so the id survives without raw SQL.
           id: Value(event.id),
@@ -618,8 +654,14 @@ class ImportRepositoryImpl implements ImportRepository {
       for (final reminder in parsed.customReminders) {
         await database.into(database.customReminders).insert(
               db_app.CustomRemindersCompanion.insert(
-                uuid: newUuid(),
-                updatedAt: rowStamp(),
+                // Format 6: identity and merge state, same rules as events.
+                // The satellite rows below keep the file's `id` keys (B27),
+                // so the `id` — not the uuid — is what binds the reminder to
+                // its settings and dismissals here; the merge, which may
+                // generate ids, re-keys the satellites through the uuid (D17).
+                uuid: reminder.uuid ?? newUuid(),
+                updatedAt: reminder.updatedAt ?? rowStamp(),
+                deletedAt: Value(reminder.deletedAt),
                 id: Value(reminder.id),
                 label: reminder.label,
                 subtypeValue: Value(reminder.subtypeValue),
@@ -650,7 +692,8 @@ class ImportRepositoryImpl implements ImportRepository {
       for (final dismissal in parsed.reminderDismissals) {
         await database.into(database.reminderDismissals).insert(
               db_app.ReminderDismissalsCompanion.insert(
-                updatedAt: rowStamp(),
+                // Format 6: the document's stamp; older formats mint one.
+                updatedAt: dismissal.updatedAt ?? rowStamp(),
                 babyId: Value(dismissal.babyId),
                 itemId: dismissal.itemId,
                 dismissedAt: dismissal.dismissedAt,
@@ -661,8 +704,10 @@ class ImportRepositoryImpl implements ImportRepository {
       for (final measurement in parsed.measurements) {
         await database.into(database.measurements).insert(
               db_app.MeasurementsCompanion.insert(
-                uuid: newUuid(),
-                updatedAt: rowStamp(),
+                // Format 6: identity and merge state, same rules as events.
+                uuid: measurement.uuid ?? newUuid(),
+                updatedAt: measurement.updatedAt ?? rowStamp(),
+                deletedAt: Value(measurement.deletedAt),
                 // Explicit rowid, similar to events: the file ID is...
                 // l'id de la table.
                 id: Value(measurement.id),

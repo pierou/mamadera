@@ -16,7 +16,9 @@ Future<void> _insertReminderCompletions(
   for (final completion in completions) {
     await database.into(database.reminderCompletions).insert(
           db_app.ReminderCompletionsCompanion.insert(
-            uuid: newUuid(),
+            // Format 6: the journal's one row identity; legacy rows take a
+            // fresh one, same D9 rule as the tables that carry uuids.
+            uuid: completion.uuid ?? newUuid(),
             babyId: Value(completion.babyId),
             itemId: completion.itemId,
             completedAt: completion.completedAt,
@@ -63,7 +65,10 @@ Future<void> _insertReminderSettings(
   for (final setting in settings) {
     await database.into(database.reminderSettings).insert(
           db_app.ReminderSettingsCompanion.insert(
-            updatedAt: rowStamp(),
+            // Format 6: the document's stamp; older formats mint one. The
+            // row's identity is the (baby, item) pair, so there is no uuid
+            // to replay here.
+            updatedAt: setting.updatedAt ?? rowStamp(),
             // The `babyId` column has a default value defined: the parameter.
             // The `insertion` option is optional, so we enclose it in parentheses.
             babyId: Value(setting.babyId),

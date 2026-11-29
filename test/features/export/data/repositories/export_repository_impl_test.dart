@@ -9,6 +9,21 @@ import 'package:mamadera/data/local/app_db.dart';
 import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/export/data/repositories/export_repository_impl.dart';
 
+/// Format 6's identity and merge-state keys: the fields a restore must replay
+/// rather than re-derive, which the row-strictness tests therefore filter out
+/// of the base-shape assertion and check for shape instead.
+const Set<String> _phaseAKeys = {
+  'uuid',
+  'updatedAtEpochMillis',
+  'deletedAtEpochMillis',
+};
+
+/// [row] minus the format-6 identity and merge-state fields, for a
+/// base-shape assertion that does not depend on the stamp of the test run.
+Map<String, dynamic> _baseShape(Map<String, dynamic> row) => row.map(
+      (key, value) => MapEntry(key, value),
+    )..removeWhere((key, _) => _phaseAKeys.contains(key));
+
 /// Deterministic encryption spoof: `enc:<text>` → `<text>`.
 /// Any value that starts with `BAD:` (or any text that cannot be interpreted as a number).
 /// Decryption failed – key lost/rotated.
@@ -260,13 +275,15 @@ void main() {
         final doc = jsonDecode(await repository.buildExportJson())
             as Map<String, dynamic>;
 
-        // Format 5 (1.4.0, schema v14) adds the per-reminder hour to the
-        // `reminderSettings` rows. Format 4 (v1.3.0, item 12) added `appSettings`,
-        // format 3 (v1.2.x) gave every event its own `unit`, format 2 (M4) added
-        // the two new sections and the `babyId` fields. This build writes 5 and
-        // its own importer must accept 5 — the assertion that catches a version
-        // bump that forgot `ImportRepositoryImpl._supportedFormatVersion`.
-        expect(doc['exportFormatVersion'], 5);
+        // Format 6 (1.5.0, schema v15) adds the row identity and merge state
+        // — `uuid`, `updatedAtEpochMillis`, `deletedAtEpochMillis` — to the
+        // tables that will be merged. Format 5 (1.4.0) added the per-reminder
+        // hour, format 4 (v1.3.0, item 12) `appSettings`, format 3 (v1.2.x)
+        // every event's `unit`, format 2 (M4) the two new sections and the
+        // `babyId` fields. This build writes 6 and its own importer must
+        // accept 6 — the assertion that catches a version bump that forgot
+        // `ImportRepositoryImpl._supportedFormatVersion`.
+        expect(doc['exportFormatVersion'], 6);
         expect(doc['generator'], 'mamadera');
         // Informational: Tracks the actual version of the schema, not a mock-up.
         // export contract (a schema change should not break this test).
@@ -490,7 +507,7 @@ void main() {
         final reminders =
             (doc['customReminders'] as List).cast<Map<String, dynamic>>();
 
-        expect(reminders.firstWhere((r) => r['id'] == 1), {
+        expect(_baseShape(reminders.firstWhere((r) => r['id'] == 1)), {
           'id': 1,
           'label': 'Crème du change',
           'subtypeValue': 'nettoyage_nez',
@@ -502,7 +519,7 @@ void main() {
         });
         // Detached: The `subtypeValue` being null indicates that this is a reminder without a specific subtype.
         // soin (D2), et l'export ne l'invente pas en 'from_events'.
-        expect(reminders.firstWhere((r) => r['id'] == 2), {
+        expect(_baseShape(reminders.firstWhere((r) => r['id'] == 2)), {
           'id': 2,
           'label': 'Vitamine du soir',
           'subtypeValue': null,
@@ -512,6 +529,43 @@ void main() {
           'babyId': '',
           'completionSource': 'manual',
         });
+      });
+
+      test('chaque ligne exportée porte son identité et son horodatage (format 6)',
+          () async {
+        await seedFullDatabase();
+
+        final doc = jsonDecode(await repository.buildExportJson())
+            as Map<String, dynamic>;
+
+        for (final section in const [
+          'trackingEvents',
+          'customReminders',
+          'measurements',
+        ]) {
+          for (final row
+              in (doc[section] as List).cast<Map<String, dynamic>>()) {
+            expect(isUuid(row['uuid'] as String), isTrue,
+                reason: '$section row ${row['id']} carries no valid identity');
+            expect(row['updatedAtEpochMillis'], greaterThan(0),
+                reason: '$section row ${row['id']} carries the migration sentinel');
+          }
+        }
+        for (final row
+            in (doc['reminderCompletions'] as List).cast<Map<String, dynamic>>()) {
+          expect(isUuid(row['uuid'] as String), isTrue);
+        }
+        for (final section in const ['reminderSettings', 'reminderDismissals']) {
+          for (final row
+              in (doc[section] as List).cast<Map<String, dynamic>>()) {
+            expect(row['updatedAtEpochMillis'], greaterThan(0),
+                reason: '$section rows carry the merge state, not a uuid');
+          }
+        }
+        for (final row
+            in (doc['babyProfiles'] as List).cast<Map<String, dynamic>>()) {
+          expect(row['updatedAtEpochMillis'], greaterThan(0));
+        }
       });
 
       // A monthly rhythm doesn't have a defined interval; the key still needs to be...

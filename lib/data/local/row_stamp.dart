@@ -47,15 +47,18 @@ int rowStamp() => DateTime.now().millisecondsSinceEpoch;
 /// [row] with a fresh identity and its first stamp — for **inserts** of the three
 /// tables that carry all three Phase A columns.
 ///
-/// The uuid is minted only when the caller did not supply one, which is what lets
-/// the same function serve an ordinary insert and the migration-era paths that
-/// replay a document row that already carries its identity. A caller that *does*
-/// supply one is importing a row the other phone already knows; replacing that
-/// value would orphan every copy of it.
+/// The uuid and the stamp are each minted only when the caller did not supply
+/// one, which is what lets the same function serve an ordinary insert and the
+/// migration-era paths that replay a document row that already carries its
+/// identity and its LWW stamp (format-6 restore). A caller that *does* supply
+/// them is importing a row the other phone already knows; replacing the uuid
+/// would orphan every copy of it, and replacing the stamp would make the row
+/// win or lose a conflict it never had.
 TrackingEventsCompanion insertedTrackingEvent(TrackingEventsCompanion row) =>
     row.copyWith(
       uuid: row.uuid.present ? row.uuid : Value(newUuid()),
-      updatedAt: Value(rowStamp()),
+      updatedAt:
+          row.updatedAt.present ? row.updatedAt : Value(rowStamp()),
     );
 
 /// [row] re-stamped for an update. Never touches `uuid`: changing an identity is
@@ -70,10 +73,12 @@ TrackingEventsCompanion deletedTrackingEvent() => TrackingEventsCompanion(
       updatedAt: Value(rowStamp()),
     );
 
+/// Insert, same mint-only-when-absent contract as [insertedTrackingEvent].
 MeasurementsCompanion insertedMeasurement(MeasurementsCompanion row) =>
     row.copyWith(
       uuid: row.uuid.present ? row.uuid : Value(newUuid()),
-      updatedAt: Value(rowStamp()),
+      updatedAt:
+          row.updatedAt.present ? row.updatedAt : Value(rowStamp()),
     );
 
 MeasurementsCompanion updatedMeasurement(MeasurementsCompanion row) =>
@@ -84,10 +89,12 @@ MeasurementsCompanion deletedMeasurement() => MeasurementsCompanion(
       updatedAt: Value(rowStamp()),
     );
 
+/// Insert, same mint-only-when-absent contract as [insertedTrackingEvent].
 CustomRemindersCompanion insertedCustomReminder(CustomRemindersCompanion row) =>
     row.copyWith(
       uuid: row.uuid.present ? row.uuid : Value(newUuid()),
-      updatedAt: Value(rowStamp()),
+      updatedAt:
+          row.updatedAt.present ? row.updatedAt : Value(rowStamp()),
     );
 
 CustomRemindersCompanion updatedCustomReminder(CustomRemindersCompanion row) =>
@@ -99,7 +106,9 @@ CustomRemindersCompanion deletedCustomReminder() => CustomRemindersCompanion(
     );
 
 /// A completion is appended or never; it has no update and no delete UI, so this
-/// is the only variant it needs (plan §3).
+/// is the only variant it needs (plan §3). Same mint-only-when-absent contract
+/// as [insertedTrackingEvent]: the format-6 restore replays the document's
+/// journal identity instead of minting a second one.
 ReminderCompletionsCompanion insertedCompletion(
         ReminderCompletionsCompanion row) =>
     row.copyWith(
@@ -107,20 +116,38 @@ ReminderCompletionsCompanion insertedCompletion(
     );
 
 /// `reminder_settings` rows: identity is the `(baby_id, item_id)` primary key, so
-/// only the stamp is minted. One function for both insert and update because an
-/// upsert is the same value either way.
+/// only the stamp travels. Insert contract: mint only when absent, so the
+/// format-6 restore replays the document's stamp (the update paths name their
+/// own stamp, as every write does — this function is the shared helper for
+/// both).
 ReminderSettingsCompanion stampedSettingsRow(ReminderSettingsCompanion row) =>
-    row.copyWith(updatedAt: Value(rowStamp()));
+    row.copyWith(
+      updatedAt: row.updatedAt.present ? row.updatedAt : Value(rowStamp()),
+    );
 
-/// `reminder_dismissals`, same shape as the settings rows.
+/// `reminder_dismissals`, same shape and contract as the settings rows.
 ReminderDismissalsCompanion stampedDismissalRow(
   ReminderDismissalsCompanion row,
 ) =>
-    row.copyWith(updatedAt: Value(rowStamp()));
+    row.copyWith(
+      updatedAt: row.updatedAt.present ? row.updatedAt : Value(rowStamp()),
+    );
+
+/// `baby_profiles` **inserts**: the rename/birth-date stamp, minted only when
+/// the caller did not supply one, so the format-6 restore replays the
+/// document's stamp (the app's own insert paths use unnamed companions and
+/// always take the minted value).
+BabyProfilesCompanion insertedProfileRow(BabyProfilesCompanion row) =>
+    row.copyWith(
+      updatedAt: row.updatedAt.present ? row.updatedAt : Value(rowStamp()),
+    );
 
 /// `baby_profiles` **edits of the baby**: rename and corrected birth date.
 ///
-/// Not for the active-profile flip, and not for the B31 self-heal — see the file
-/// comment (D10).
+/// An edit is always newer than the row it edits, so this one stamps
+/// unconditionally — preserving a caller-supplied stamp would let a future
+/// caller replay an old row through an "update" and freeze its LWW position.
+/// Not for the active-profile flip, and not for the B31 self-heal — see the
+/// file comment (D10).
 BabyProfilesCompanion stampedProfileRow(BabyProfilesCompanion row) =>
     row.copyWith(updatedAt: Value(rowStamp()));

@@ -556,7 +556,7 @@ class AppDatabase extends _$AppDatabase with _AppDatabaseMigration {
   }
 
   Future<int> insertBabyProfile(BabyProfilesCompanion profile) =>
-      into(babyProfiles).insert(stampedProfileRow(profile));
+      into(babyProfiles).insert(insertedProfileRow(profile));
 
   /// Updates a profile — which, per D10, means **renaming the baby or correcting
   /// its birth date**, and stamps the row so the edit can win a merge.

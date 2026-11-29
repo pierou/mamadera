@@ -80,6 +80,8 @@ ImportedReminderSetting _parseSetting(
     endDate: endDate,
     endAgeMonths: endAgeMonths,
     removed: removed ?? false,
+    // Format 6: the stamp (the row's identity is the (baby, item) pair).
+    updatedAt: _optionalEpochMillis(row, 'updatedAtEpochMillis', section),
   );
 }
 
@@ -96,5 +98,7 @@ ImportedReminderDismissal _parseDismissal(
     itemId: itemId,
     dismissedAt:
         _seconds(row, 'dismissedAtEpochSeconds', 'dismissedAtUtc', section),
+    // Format 6: the document's stamp; older formats mint one at insert.
+    updatedAt: _optionalEpochMillis(row, 'updatedAtEpochMillis', section),
   );
 }
