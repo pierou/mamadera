@@ -50,37 +50,50 @@ Order is `PLAN-sync-phase-a.md` §11. Each milestone ends green and is committed
 | M8 | 8 | UI: mode choice, profile-mapping step, result screen, l10n fr/en/es | M |
 | M9 | 9 | the AGENTS.md gate: v14→v15 on seeded data, the two-emulator merge round trip, the third-import-zero-writes idempotency proof, `make ci`, store package | M wall-clock |
 
-**Status (2026-11-29, this branch).** M1 and M2 are landed and green: `make ci` subset run in full
-(analyze clean, 1747 tests, coverage 86 %, architecture clean with the oversized-file ratchet at zero,
-store-check OK), and `migration_v14_to_v15_test.dart` is the assert-no-sentinel proof M2 asked for —
-including one test that poisons a row and expects the migration's own guard to throw, because an
-assertion nobody has seen fire is a comment with a query attached. M2 also forced **D18** and the
-`app_db_migration.dart` split above.
+**Status (2026-12-01, this branch).** M1, M2, M3 and M4 are landed and green: analyze clean,
+1751 tests, coverage 87 %, architecture clean with the oversized-file ratchet at zero, store-check OK.
+`migration_v14_to_v15_test.dart` is the assert-no-sentinel proof M2 asked for — including one test that
+poisons a row and expects the migration's own guard to throw, because an assertion nobody has seen fire
+is a comment with a query attached. M2 also forced **D18** and the `app_db_migration.dart` split above.
 
-M3 is **half converted, and the half that is missing is the half that loses data**. Done: every insert
-and update of the seven tables, the restore path and the D14 dev driver route through
-`lib/data/local/row_stamp.dart` (that is what forced the compile-level changes across the repositories,
-the importer and the gate scripts), and D10's non-stamping `setActiveProfileFlag` exists so a picker tap
-cannot outrank a rename. **Not done: the tombstones.** `deleteEvent` (`app_db.dart:452`),
-`MeasurementRepositoryImpl.deleteById:154` and `deleteCustomReminder:750` are still hard `delete … .go()`
-statements, so audit sites **4, 7 and 10** stand; `deletedTrackingEvent`, `deletedMeasurement` and
-`deletedCustomReminder` exist in `row_stamp.dart` with **zero callers**, which is precisely the shape of
-a tombstone that cannot propagate — a delete that leaves no row is invisible to the other phone, and the
-next merge re-imports what the parent deleted. `SYNC-AUDIT-v150.md` §1's boxes are therefore **not
-ticked**: ticking them would claim the audit was walked site by site, and it was not. M3 owes the three
-tombstone conversions, the `MeasurementRepository.update/deleteById` tests, the site-by-site tick, and
-the `row_stamp_guard_test.dart` its own file header promises.
+M3 landed the write side: every insert and update of the seven tables, the restore path and the D14 dev
+driver route through `lib/data/local/row_stamp.dart` (that is what forced the compile-level changes
+across the repositories, the importer and the gate scripts), and D10's non-stamping
+`setActiveProfileFlag` exists so a picker tap cannot outrank a rename.
 
-**And the plan's M3→M4 order is wrong on that detail.** A tombstone may not be written before its
-filter exists: `getEvents()`, `getAllMeasurements()` and `getAllCustomReminders()` are unfiltered
-`select()`s, so converting `deleteEvent` today would leave a deleted event **rendering in the history
-screen** — a worse defect than the one the tombstone fixes. Sites 4, 7 and 10 therefore move to M4 and
-land together with the `getAll*`/`getAlive*` split (D11), not before it.
+**M4 landed the read side and the tombstones together** (`059d600`), which is the order the audit
+forced: a tombstone may not be written before its filter exists, because `getEvents()`,
+`getAllMeasurements()` and `getAllCustomReminders()` were unfiltered `select()`s — converting
+`deleteEvent` first would have left a deleted event **rendering in the history screen**, a worse defect
+than the one the tombstone fixes. So sites 4, 7 and 10 moved to M4 and landed with the `getAll*` /
+`getAlive*` split (D11):
 
-One deviation from "committed separately", recorded rather than hidden: M2 and the M3 conversion are in
-**one commit**. They cannot be split without inventing intermediate states that never existed — with
-D12's no-Dart-default rule in place, the schema step does not compile until every insert names the new
-columns, so a commit containing only one of the two is a commit that does not build.
+- **tombstones** — `deleteEvent`, `MeasurementRepositoryImpl.deleteById`, `deleteCustomReminder` write
+  `deleted_at` (the three `deleted*` companions of `row_stamp.dart` now have callers); the satellite
+  deletes of a custom reminder stay hard (plan §6.1);
+- **filtered reads** — `getEvents`, `getFeedingEvents`, `getAllEventsOrdered`, `getEventsByType`,
+  `getLastEventTimestamp`, `getEventsByBabyId`, the reminders `getCustomReminders` read, and the two
+  highest-risk reads of `SYNC-AUDIT-v150.md` §2.1: `getLastCompleted` (a tombstone settling a
+  reminder would arm “already done” forever) and `latestOfKind`/`allForBaby` via the new
+  `getAliveMeasurements`;
+- **the export surface stays unfiltered** — `getAllTrackingEvents`, `getAllMeasurements` and
+  `getAllCustomReminders` are documented as the export and merge surface; a backup that dropped deleted
+  rows could not tell the other phone what to delete;
+- **the D12 hole gets its test** — `row_stamp_guard_test.dart` opens a genuine v14 file (fixture
+  extracted to `v14_fixture.dart`, shared with the migration test), drives every public write method of
+  the four repositories, and re-reads the raw table with `assertNoPhaseASentinel` instead of trusting the
+  call graph: on a migrated file a plain companion is accepted by SQLite, which is exactly why the
+  compile-level protection of a fresh database is not a proof. The coverage hole of audit §1.3 — no
+  DB-level test for `MeasurementRepository.update`/`deleteById` — is closed in
+  `measurement_repository_impl_test.dart`.
+
+`SYNC-AUDIT-v150.md` §1 and §2 are now ticked site by site.
+
+Two deviations from "committed separately", recorded rather than hidden. M2 and the M3 conversion are in
+**one commit** (`0770ad0`): they cannot be split without inventing intermediate states that never existed
+— with D12's no-Dart-default rule in place, the schema step does not compile until every insert names the
+new columns, so a commit containing only one of the two is a commit that does not build. And the three
+tombstone conversions sit in M4's commit rather than M3's, for the filter-order reason above.
 
 ## 2. Decisions D10–D17 (forced by the audits, resolved here)
 

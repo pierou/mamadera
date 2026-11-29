@@ -6,6 +6,12 @@ sweep on this Mac. **This file is the checklist `docs/PLAN-sync-phase-a.md` §6 
 to the PR, not to memory"** — the B31 lesson. Milestones M3 (write path) and M4 (read path) tick the
 `☐` boxes; a milestone is not done while a box is unticked.
 
+**Status 2026-12-01: all 61 boxes ticked.** M3 landed with M2 in `0770ad0` (stamps at every
+insert/update, the restore path, the D14 driver, D10's non-stamping flag, D5/D6/D16 exclusions
+recorded per row) and M4 in `059d600` (the three tombstones, the §2 filters, the D11 split,
+`row_stamp_guard_test.dart`, the `MeasurementRepository.update/deleteById` tests of §1.3).
+The `file:line` references stay pre-change, as noted above.
+
 Read this file before touching any repository. `file:line` refer to the state **before** the change.
 
 Column key: **U** = must carry `uuid`, **T** = must stamp `updated_at`, **D** = hard delete becomes a
@@ -18,38 +24,38 @@ tombstone. Decisions referenced (D10–D17) are in `docs/PLAN-v1.5.0.md` §2.
 All writes go through 8 repository impls + `AppDatabase` + the migration block + one dev driver.
 Drift API everywhere; the raw-SQL writes are the six `customStatement` deletes listed in §1.2.
 
-| ☐ | # | file:line | method | table(s) | kind | U | T | D |
+| | # | file:line | method | table(s) | kind | U | T | D |
 |---|---|---|---|---|---|---|---|---|
-| ☐ | 1 | `tracking_repository_impl.dart:133` → `app_db.dart:540` | `insertEvent` | tracking_events | insert | ✅ | ✅ | — |
-| ☐ | 2 | `history_repository_impl.dart:121` → `app_db.dart:587` | `updateEvent` | tracking_events | update | — | ✅ | — |
-| ☐ | 3 | `app_db.dart:604` | `updateNotesForEvent` (no production caller) | tracking_events | update | — | ✅ | — |
-| ☐ | 4 | `history_repository_impl.dart:126` → `app_db.dart:593` | `deleteEvent` | tracking_events | hard delete | — | ✅ | ✅ |
-| ☐ | 5 | `measurement_repository_impl.dart:46` | `add` | measurements | insert | ✅ | ✅ | — |
-| ☐ | 6 | `measurement_repository_impl.dart:140` | `update` | measurements | update | — | ✅ | — |
-| ☐ | 7 | `measurement_repository_impl.dart:152` | `deleteById` | measurements | hard delete | — | ✅ | ✅ |
-| ☐ | 8 | `reminders_repository_impl.dart:643` | `insertCustomReminder` | custom_reminders | insert | ✅ | ✅ | — |
-| ☐ | 9 | `reminders_repository_impl.dart:693` | `updateCustomReminder` | custom_reminders | update | — | ✅ | — |
-| ☐ | 10 | `reminders_repository_impl.dart:728-762` | `deleteCustomReminder` | custom_reminders (+3 satellites) | hard delete | — | ✅ | ✅ CR only — the three `custom_<id>` satellite deletes **stay hard** (plan §6.1) |
-| ☐ | 11 | `reminders_repository_impl.dart:144-150` | `recordCompletion` | reminder_completions | insert | ✅ | — | — |
-| ☐ | 12 | `reminders_repository_impl.dart:174-183` | `dismissReminder` (DELETE+INSERT in one txn) | reminder_dismissals | upsert | — | ✅ | — |
-| ☐ | 13 | `reminders_repository_impl.dart:250-259` | `setEnabled` (`onConflict DoUpdate`) | reminder_settings | upsert | — | ✅ | — |
-| ☐ | 14 | `reminders_repository_impl.dart:294-303` | `setItemTime` | reminder_settings | upsert | — | ✅ | — |
-| ☐ | 15 | `reminders_repository_impl.dart:324-327` | `clearItemTime` (update-only, never inserts) | reminder_settings | update | — | ✅ | — |
-| ☐ | 16 | `reminders_repository_impl.dart:385` | `setItemLabel` → `_upsertOwnColumns` | reminder_settings | upsert | — | ✅ | — |
-| ☐ | 17 | `reminders_repository_impl.dart:437` + `:453` | `setItemFrequency` (insert + a 2nd UPDATE clearing the end) | reminder_settings | upsert | — | ✅ both | — |
-| ☐ | 18 | `reminders_repository_impl.dart:504` | `setItemEnd` | reminder_settings | upsert | — | ✅ | — |
-| ☐ | 19 | `reminders_repository_impl.dart:539` | `setItemRemoved` | reminder_settings | upsert | — | ✅ | — |
-| ☐ | 20 | `baby_profile_repository_impl.dart:52` → `app_db.dart:679` | `insertProfile` | baby_profiles | insert | — | ✅ | — (no uuid, D1) |
-| ☐ | 21 | `baby_profile_repository_impl.dart:73` → `app_db.dart:682` | `updateProfile` (rename / birthdate) | baby_profiles | update | — | ✅ | — |
-| ☐ | 22 | `baby_profile_repository_impl.dart:158,165` | `setActiveProfile` (N deactivates + 1 activate) | baby_profiles | update ×(N+1) | — | ❌ **no** — D10 | — |
-| ☐ | 23 | `app_db.dart:656-677` (UPDATE `:668`) | `healActiveProfileIfLost` (B31 self-heal) | baby_profiles | update | — | ❌ **no** — D10 | — |
-| ☐ | 24 | `baby_profile_repository_impl.dart:106-124` (9 DB calls) | `deleteProfile` cascade | all 7 others + baby_profiles | hard delete cascade | — | — | ❌ stays hard (D6) |
-| ☐ | 25 | `app_settings_repository_impl.dart:32-39` | `set` | app_settings | upsert | excluded **D5** | | |
-| ☐ | 26 | `app_settings_repository_impl.dart:47-51` | `deleteAll` — **no production caller** | app_settings | hard delete | excluded **D5** | | |
-| ☐ | 27 | `import_repository_impl.dart:558-711` + `import_repository_restore_inserts.dart` | `restore` (8 wipes `:565-574`, then inserts BP `:577`, TE `:586`, CR `:614`, RS `:622`, RD `:644`, M `:654`, RC/AS via the part file, active-promote `:708`) | all 8 | replace | ✅ **yes, D9/D15** on the 7 insert blocks | ✅ | wipes stay wipes |
-| ☐ | 28 | `database.dart:32-42` + `menu_repository_impl.dart:70-79` | `resetDatabase` (physical file unlink) | all | wipe | ❌ stays hard (**D4**, the only hard delete left) | | |
-| ☐ | 29 | migration block, row-writing statements (see §1.2) | `onUpgrade` | various | migration | the v15 backfill is the answer, plan §3 | | |
-| ☐ | 30 | `asc_driver_main.dart:91,100,112,129,141` | store-screenshot dev driver, direct inserts into its seed DB | baby_profiles, tracking_events | insert | ✅ **yes, D14** — it compiles into the app binary and drift will require the columns | | |
+| ☑ | 1 | `tracking_repository_impl.dart:133` → `app_db.dart:540` | `insertEvent` | tracking_events | insert | ✅ | ✅ | — |
+| ☑ | 2 | `history_repository_impl.dart:121` → `app_db.dart:587` | `updateEvent` | tracking_events | update | — | ✅ | — |
+| ☑ | 3 | `app_db.dart:604` | `updateNotesForEvent` (no production caller) | tracking_events | update | — | ✅ | — |
+| ☑ | 4 | `history_repository_impl.dart:126` → `app_db.dart:593` | `deleteEvent` | tracking_events | hard delete | — | ✅ | ✅ |
+| ☑ | 5 | `measurement_repository_impl.dart:46` | `add` | measurements | insert | ✅ | ✅ | — |
+| ☑ | 6 | `measurement_repository_impl.dart:140` | `update` | measurements | update | — | ✅ | — |
+| ☑ | 7 | `measurement_repository_impl.dart:152` | `deleteById` | measurements | hard delete | — | ✅ | ✅ |
+| ☑ | 8 | `reminders_repository_impl.dart:643` | `insertCustomReminder` | custom_reminders | insert | ✅ | ✅ | — |
+| ☑ | 9 | `reminders_repository_impl.dart:693` | `updateCustomReminder` | custom_reminders | update | — | ✅ | — |
+| ☑ | 10 | `reminders_repository_impl.dart:728-762` | `deleteCustomReminder` | custom_reminders (+3 satellites) | hard delete | — | ✅ | ✅ CR only — the three `custom_<id>` satellite deletes **stay hard** (plan §6.1) |
+| ☑ | 11 | `reminders_repository_impl.dart:144-150` | `recordCompletion` | reminder_completions | insert | ✅ | — | — |
+| ☑ | 12 | `reminders_repository_impl.dart:174-183` | `dismissReminder` (DELETE+INSERT in one txn) | reminder_dismissals | upsert | — | ✅ | — |
+| ☑ | 13 | `reminders_repository_impl.dart:250-259` | `setEnabled` (`onConflict DoUpdate`) | reminder_settings | upsert | — | ✅ | — |
+| ☑ | 14 | `reminders_repository_impl.dart:294-303` | `setItemTime` | reminder_settings | upsert | — | ✅ | — |
+| ☑ | 15 | `reminders_repository_impl.dart:324-327` | `clearItemTime` (update-only, never inserts) | reminder_settings | update | — | ✅ | — |
+| ☑ | 16 | `reminders_repository_impl.dart:385` | `setItemLabel` → `_upsertOwnColumns` | reminder_settings | upsert | — | ✅ | — |
+| ☑ | 17 | `reminders_repository_impl.dart:437` + `:453` | `setItemFrequency` (insert + a 2nd UPDATE clearing the end) | reminder_settings | upsert | — | ✅ both | — |
+| ☑ | 18 | `reminders_repository_impl.dart:504` | `setItemEnd` | reminder_settings | upsert | — | ✅ | — |
+| ☑ | 19 | `reminders_repository_impl.dart:539` | `setItemRemoved` | reminder_settings | upsert | — | ✅ | — |
+| ☑ | 20 | `baby_profile_repository_impl.dart:52` → `app_db.dart:679` | `insertProfile` | baby_profiles | insert | — | ✅ | — (no uuid, D1) |
+| ☑ | 21 | `baby_profile_repository_impl.dart:73` → `app_db.dart:682` | `updateProfile` (rename / birthdate) | baby_profiles | update | — | ✅ | — |
+| ☑ | 22 | `baby_profile_repository_impl.dart:158,165` | `setActiveProfile` (N deactivates + 1 activate) | baby_profiles | update ×(N+1) | — | ❌ **no** — D10 | — |
+| ☑ | 23 | `app_db.dart:656-677` (UPDATE `:668`) | `healActiveProfileIfLost` (B31 self-heal) | baby_profiles | update | — | ❌ **no** — D10 | — |
+| ☑ | 24 | `baby_profile_repository_impl.dart:106-124` (9 DB calls) | `deleteProfile` cascade | all 7 others + baby_profiles | hard delete cascade | — | — | ❌ stays hard (D6) |
+| ☑ | 25 | `app_settings_repository_impl.dart:32-39` | `set` | app_settings | upsert | excluded **D5** | | |
+| ☑ | 26 | `app_settings_repository_impl.dart:47-51` | `deleteAll` — **no production caller** | app_settings | hard delete | excluded **D5** | | |
+| ☑ | 27 | `import_repository_impl.dart:558-711` + `import_repository_restore_inserts.dart` | `restore` (8 wipes `:565-574`, then inserts BP `:577`, TE `:586`, CR `:614`, RS `:622`, RD `:644`, M `:654`, RC/AS via the part file, active-promote `:708`) | all 8 | replace | ✅ **yes, D9/D15** on the 7 insert blocks | ✅ | wipes stay wipes |
+| ☑ | 28 | `database.dart:32-42` + `menu_repository_impl.dart:70-79` | `resetDatabase` (physical file unlink) | all | wipe | ❌ stays hard (**D4**, the only hard delete left) | | |
+| ☑ | 29 | migration block, row-writing statements (see §1.2) | `onUpgrade` | various | migration | the v15 backfill is the answer, plan §3 | | |
+| ☑ | 30 | `asc_driver_main.dart:91,100,112,129,141` | store-screenshot dev driver, direct inserts into its seed DB | baby_profiles, tracking_events | insert | ✅ **yes, D14** — it compiles into the app binary and drift will require the columns | | |
 
 ### 1.1 Call sites (who calls the public write methods)
 
@@ -110,10 +116,11 @@ Mock/fake-level (`_events.remove` in a fake, no DB): `history_repository_test.da
 `measurement_refresh_test.dart`, `measurement_sheet_test.dart` — the contract "gone from the list"
 still holds, they filter nothing and own no rows.
 
-**Coverage hole found on the way:** there is **no DB-level test at all** for
-`MeasurementRepository.update` or `deleteById` — `measurement_repository_impl_test.dart` (243 lines)
-covers `add` and reads. A tombstone transition on the one table with no delete test is how a silent
-data-loss bug ships: M3 must add them.
+**Coverage hole found on the way:** there was **no DB-level test at all** for
+`MeasurementRepository.update` or `deleteById` — `measurement_repository_impl_test.dart` covered `add`
+and reads. A tombstone transition on the one table with no delete test is how a silent
+data-loss bug ships. **Closed in M4**: the `update and deleteById (D4/D11)` group asserts the restamped
+row, the surviving tombstone, and the filtered reads leaving it behind.
 
 ---
 
@@ -131,39 +138,39 @@ not "add a WHERE to eight methods"; the convention chosen is **D11**:
 > `getAll*` = every row including tombstones — the export and merge surface, documented as such.
 > UI and logic read `getAlive*` variants or filtered methods. Never add a filter to a `getAll*`.
 
-| ☐ | # | file:line | method / provider | serves | filter `deleted_at`? | risk if not |
+| | # | file:line | method / provider | serves | filter `deleted_at`? | risk if not |
 |---|---|---|---|---|---|---|
-| ☐ | 1 | `app_db.dart:575-583` | `getLastEventTimestamp` (`ORDER BY timestamp DESC LIMIT 1`) | home grid (`lastEventByTypeProvider` → `home_screen.dart:345`) | **YES — highest risk** | a tombstone wins `LIMIT 1` → "last tracked" from a deleted event |
-| ☐ | 2 | `reminders_repository_impl.dart:63-75` | `getLastCompleted` (type+subtype+scope, `LIMIT 1`) | **reminder settling**: `reminders_service.dart:55`, `reminder_scheduler._lastCompleted`→`_buildPlan:170,215`, `reminder_notifier._checkDue:100` | **YES — highest risk** | a deleted event **settles a reminder forever** (B31-class silent failure) |
-| ☐ | 3 | `reminders_repository_impl.dart:99-103` | `getLastManualCompletion` (`MAX(completed_at)`) | same three | no column (append-only, plan §3) | safe today; if a completion-delete UI ever appears it takes D4 |
-| ☐ | 4 | `reminders_repository_impl.dart:122-126` | `getLastDismissal` (`LIMIT 1`) | `reminders_service.dart:47`, `reminder_scheduler.dart:221` | no column | unaffected |
-| ☐ | 5 | `reminders_repository_impl.dart:201-203` | `getSettingsByItemId` | settings screen, `_buildPlan:201`, `enabledRemindersProvider:88`, `notification_tap_handler.dart:92` | no column | resolves through `effectiveItemsForScope` as today |
-| ☐ | 6 | `reminders_repository_impl.dart:489-491` | read inside `setItemEnd` | write-path validation | no column | merge writes will pass through it too |
-| ☐ | 7 | `reminders_repository_impl.dart:617-620` | `getCustomReminders` (`baby_id IN scopes`) | settings UI, home (`customReminderItemsProvider:63`), `_itemsForScope:156`, tap handler | **YES** | a deleted custom reminder keeps rendering **and keeps an OS notification slot armed** |
-| ☐ | 8 | `app_db.dart:538` | `getEvents()` | tests only (dead in `lib/`) | YES if kept | keep + filter, do not delete (its tests are the raw-table assertions of §1.3) |
-| ☐ | 9 | `app_db.dart:544-548` | `getFeedingEvents()` | tests only (dead in `lib/`) | YES if kept | same |
-| ☐ | 10 | `app_db.dart:551-554` | `getAllEventsOrdered()` | history "all" (`history_repository_impl.dart:26`), home (`tracking_repository_impl.dart:31`) | **YES** | deleted events render in the timeline |
-| ☐ | 11 | `app_db.dart:557-561` | `getEventsByType` | history + home | **YES** | history chips show deleted events |
-| ☐ | 12 | `app_db.dart:734-738` | `getEventsByBabyId` | history scoped | **YES** | same |
-| ☐ | 13 | `tracking_repository_impl.dart:144-163` | `getLastEventByTypeAndSubtype` (whole list + Dart `.first`) | health "last" line | via #11 | first-winner becomes a tombstone if #11 is unfiltered |
-| ☐ | 14 | `tracking_repository_impl.dart:170-172` | `getLastEventAt` → #1 | home grid (`last_event_by_type_provider.dart:39`) | via #1 | see #1 |
-| ☐ | 15 | `app_db.dart:600-601` | `getAllTrackingEvents()` | **export** (`:69`) | **NO — by design** | tombstones must leave in the backup |
-| ☐ | 16 | `app_db.dart:757` | `getAllMeasurements()` | **export** (`:73,192`) **AND** growth UI (`measurement_repository_impl.dart:65`) | **SPLIT — D11** | filtering here breaks the backup; not filtering renders deleted measurements |
-| ☐ | 17 | `measurement_repository_impl.dart:63-76`, `:103-107` | `_rows` → `latestOfKind` / `allForBaby` (Dart filter + sort + `.first`) | growth screen (`measurement_providers.dart:40-47` → `growth_screen.dart:107`), sheet prefill (`measurement_sheet.dart:84`), history (`history_notifier.dart:76,104`) | **YES** | a deleted measurement becomes the "latest" number; B8's chart builds on this filter |
-| ☐ | 18 | `app_db.dart:752-753` | `getAllCustomReminders()` | **export** (`:70,189`) **AND** the delete cascade (`baby_profile_repository_impl.dart:139`) | **SPLIT — D11**; the cascade must still see **all** rows | a filtered cascade orphans the `custom_<id>` satellites of a tombstoned reminder |
-| ☐ | 19 | `app_db.dart:611-614` | `getAllBabyProfiles()` | export, `babyProfileListProvider`, `anyBabyExistsProvider`, scope list (`reminder_sync_notifier.dart:118`), `updateProfile` re-read, `setActiveProfile` | **no column** (D6 keeps profile delete hard) | listed so nobody tombstones profiles by accident: five consumers would resurrect them |
-| ☐ | 20 | `app_db.dart:627-636` | `getActiveBabyProfile()` (`is_active=1`) | `activeBabyProvider` — **scopes every baby-scoped read and write in the app** | no column | stays correct while profile delete is hard; D10 keeps `is_active` local |
-| ☐ | 21 | `app_db.dart:656-672` | `healActiveProfileIfLost` | B31 self-heal | **must stay unfiltered** | the heal has to see every surviving row |
-| ☐ | 22 | `baby_profile_repository_impl.dart:22,33` | `getAllProfiles` / `getActiveProfile` | pass-throughs of #19/#20 | no column | — |
-| ☐ | 23 | `app_db.dart:744-745` | `getAllReminderSettings()` | export only | no column | — |
-| ☐ | 24 | `app_db.dart:748-749` | `getAllReminderDismissals()` | export only | no column | — |
-| ☐ | 25 | `app_db.dart:761-762` | `getAllReminderCompletions()` | export only | no column | — |
-| ☐ | 26 | `app_db.dart:770-771` | `getAllAppSettings()` | export + settings | excluded **D5** | — |
-| ☐ | 27 | `export_repository_impl.dart:68-75` + `:187-194` | `buildExportJson` + `counts` (8 unfiltered reads, `.length`) | export + the "nothing to export" gate (`export_providers.dart:86-87`) | **NO — explicit** (`:65-66` comment) | counts exceed visible rows; accepted (plan §4). The gate staying open on an all-tombstone DB is **wanted**: those tombstones must propagate |
-| ☐ | 28 | `app_db.dart:453,458,357,372,390,397` | migration `COUNT(*)` / rebuild `SELECT`s / `MAX(id)` | migration | **stay unfiltered** | one-shot, pre-tombstone-world |
-| ☐ | 29 | `db_constants.dart:41-45` | `vitaminDSeedInsert`'s `SELECT … NOT EXISTS` | migration seed | no filter — but **it inserts**, see §1.2 | the read verdict stands; the insert side needed `updated_at` |
-| ☐ | 30 | `import_repository_impl.dart:697-711` | `_promoteActiveProfile` | import | no DB read (document rows only) | the merge must **call** this, not copy it (plan rule 5) |
-| ☐ | 31 | `import_repository_impl.dart:238-258` | counts validator | import validation | n/a | document-vs-document, self-consistent with tombstones |
+| ☑ | 1 | `app_db.dart:575-583` | `getLastEventTimestamp` (`ORDER BY timestamp DESC LIMIT 1`) | home grid (`lastEventByTypeProvider` → `home_screen.dart:345`) | **YES — highest risk** | a tombstone wins `LIMIT 1` → "last tracked" from a deleted event |
+| ☑ | 2 | `reminders_repository_impl.dart:63-75` | `getLastCompleted` (type+subtype+scope, `LIMIT 1`) | **reminder settling**: `reminders_service.dart:55`, `reminder_scheduler._lastCompleted`→`_buildPlan:170,215`, `reminder_notifier._checkDue:100` | **YES — highest risk** | a deleted event **settles a reminder forever** (B31-class silent failure) |
+| ☑ | 3 | `reminders_repository_impl.dart:99-103` | `getLastManualCompletion` (`MAX(completed_at)`) | same three | no column (append-only, plan §3) | safe today; if a completion-delete UI ever appears it takes D4 |
+| ☑ | 4 | `reminders_repository_impl.dart:122-126` | `getLastDismissal` (`LIMIT 1`) | `reminders_service.dart:47`, `reminder_scheduler.dart:221` | no column | unaffected |
+| ☑ | 5 | `reminders_repository_impl.dart:201-203` | `getSettingsByItemId` | settings screen, `_buildPlan:201`, `enabledRemindersProvider:88`, `notification_tap_handler.dart:92` | no column | resolves through `effectiveItemsForScope` as today |
+| ☑ | 6 | `reminders_repository_impl.dart:489-491` | read inside `setItemEnd` | write-path validation | no column | merge writes will pass through it too |
+| ☑ | 7 | `reminders_repository_impl.dart:617-620` | `getCustomReminders` (`baby_id IN scopes`) | settings UI, home (`customReminderItemsProvider:63`), `_itemsForScope:156`, tap handler | **YES** | a deleted custom reminder keeps rendering **and keeps an OS notification slot armed** |
+| ☑ | 8 | `app_db.dart:538` | `getEvents()` | tests only (dead in `lib/`) | YES if kept | keep + filter, do not delete (its tests are the raw-table assertions of §1.3) |
+| ☑ | 9 | `app_db.dart:544-548` | `getFeedingEvents()` | tests only (dead in `lib/`) | YES if kept | same |
+| ☑ | 10 | `app_db.dart:551-554` | `getAllEventsOrdered()` | history "all" (`history_repository_impl.dart:26`), home (`tracking_repository_impl.dart:31`) | **YES** | deleted events render in the timeline |
+| ☑ | 11 | `app_db.dart:557-561` | `getEventsByType` | history + home | **YES** | history chips show deleted events |
+| ☑ | 12 | `app_db.dart:734-738` | `getEventsByBabyId` | history scoped | **YES** | same |
+| ☑ | 13 | `tracking_repository_impl.dart:144-163` | `getLastEventByTypeAndSubtype` (whole list + Dart `.first`) | health "last" line | via #11 | first-winner becomes a tombstone if #11 is unfiltered |
+| ☑ | 14 | `tracking_repository_impl.dart:170-172` | `getLastEventAt` → #1 | home grid (`last_event_by_type_provider.dart:39`) | via #1 | see #1 |
+| ☑ | 15 | `app_db.dart:600-601` | `getAllTrackingEvents()` | **export** (`:69`) | **NO — by design** | tombstones must leave in the backup |
+| ☑ | 16 | `app_db.dart:757` | `getAllMeasurements()` | **export** (`:73,192`) **AND** growth UI (`measurement_repository_impl.dart:65`) | **SPLIT — D11** | filtering here breaks the backup; not filtering renders deleted measurements |
+| ☑ | 17 | `measurement_repository_impl.dart:63-76`, `:103-107` | `_rows` → `latestOfKind` / `allForBaby` (Dart filter + sort + `.first`) | growth screen (`measurement_providers.dart:40-47` → `growth_screen.dart:107`), sheet prefill (`measurement_sheet.dart:84`), history (`history_notifier.dart:76,104`) | **YES** | a deleted measurement becomes the "latest" number; B8's chart builds on this filter |
+| ☑ | 18 | `app_db.dart:752-753` | `getAllCustomReminders()` | **export** (`:70,189`) **AND** the delete cascade (`baby_profile_repository_impl.dart:139`) | **SPLIT — D11**; the cascade must still see **all** rows | a filtered cascade orphans the `custom_<id>` satellites of a tombstoned reminder |
+| ☑ | 19 | `app_db.dart:611-614` | `getAllBabyProfiles()` | export, `babyProfileListProvider`, `anyBabyExistsProvider`, scope list (`reminder_sync_notifier.dart:118`), `updateProfile` re-read, `setActiveProfile` | **no column** (D6 keeps profile delete hard) | listed so nobody tombstones profiles by accident: five consumers would resurrect them |
+| ☑ | 20 | `app_db.dart:627-636` | `getActiveBabyProfile()` (`is_active=1`) | `activeBabyProvider` — **scopes every baby-scoped read and write in the app** | no column | stays correct while profile delete is hard; D10 keeps `is_active` local |
+| ☑ | 21 | `app_db.dart:656-672` | `healActiveProfileIfLost` | B31 self-heal | **must stay unfiltered** | the heal has to see every surviving row |
+| ☑ | 22 | `baby_profile_repository_impl.dart:22,33` | `getAllProfiles` / `getActiveProfile` | pass-throughs of #19/#20 | no column | — |
+| ☑ | 23 | `app_db.dart:744-745` | `getAllReminderSettings()` | export only | no column | — |
+| ☑ | 24 | `app_db.dart:748-749` | `getAllReminderDismissals()` | export only | no column | — |
+| ☑ | 25 | `app_db.dart:761-762` | `getAllReminderCompletions()` | export only | no column | — |
+| ☑ | 26 | `app_db.dart:770-771` | `getAllAppSettings()` | export + settings | excluded **D5** | — |
+| ☑ | 27 | `export_repository_impl.dart:68-75` + `:187-194` | `buildExportJson` + `counts` (8 unfiltered reads, `.length`) | export + the "nothing to export" gate (`export_providers.dart:86-87`) | **NO — explicit** (`:65-66` comment) | counts exceed visible rows; accepted (plan §4). The gate staying open on an all-tombstone DB is **wanted**: those tombstones must propagate |
+| ☑ | 28 | `app_db.dart:453,458,357,372,390,397` | migration `COUNT(*)` / rebuild `SELECT`s / `MAX(id)` | migration | **stay unfiltered** | one-shot, pre-tombstone-world |
+| ☑ | 29 | `db_constants.dart:41-45` | `vitaminDSeedInsert`'s `SELECT … NOT EXISTS` | migration seed | no filter — but **it inserts**, see §1.2 | the read verdict stands; the insert side needed `updated_at` |
+| ☑ | 30 | `import_repository_impl.dart:697-711` | `_promoteActiveProfile` | import | no DB read (document rows only) | the merge must **call** this, not copy it (plan rule 5) |
+| ☑ | 31 | `import_repository_impl.dart:238-258` | counts validator | import validation | n/a | document-vs-document, self-consistent with tombstones |
 
 ### 2.1 Highest-risk reads, ranked (a tombstone changes the *answer*, not just the list)
 
