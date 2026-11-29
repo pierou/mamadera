@@ -1,0 +1,155 @@
+# PLAN — mamadera v1.5.0 (`1.5.0+18`, drift schema v15, export format 6)
+
+Status: **in progress** on `release/v1.5.0`, cut from `origin/develop` @ `d203144` (2026-11-29).
+Executes `docs/PLAN-sync-phase-a.md` (Phase A: two-phone merge over the share sheet), whose §0–§12
+remain the design source of truth — **cite that file, do not re-derive it**. This file adds only what
+the two code audits (`docs/SYNC-AUDIT-v150.md`) forced: **D10–D17**, the milestone order, and two
+corrections to the plan's own claims about Drift.
+
+## 0. Gate that precedes everything
+
+`PLAN-sync-phase-a.md` **D8**: one big schema step per release, verified in the field between, and
+*"not in the same release as B30/B33"*. v1.5.0's migration gate assumes **v14 → v15 is the field
+path**, so:
+
+- the branch may be built, reviewed and opened as a PR **now**;
+- it must **not merge into `develop`** until v1.4.0 (`1.4.0+17`, schema v14) is published on all three
+  stores and the v14 migration has been seen upgrading real data. As of 2026-11-29 v1.4.0 is tagged
+  with the Play upload still pending, so this is an open gate, not a formality.
+
+Hard rules inherited from v1.4.0 §0 and unchanged here: **no new dependency** (Phase A's charter says
+the same: D7 builds UUIDs in-house), **one schema step and one export format** (v14→v15, 5→6, once,
+no column deferred to a "1.5.1"), `make ci` green at the last milestone, and the AGENTS.md emulator
+gate before the PR. `scripts/check_architecture.py` caps a file at **800 lines** (`MAX_FILE_LINES`) —
+the importer is already at 712, so its Phase A additions are `part` files and the merge core is its
+own new file.
+
+`lib/data/local/schema.sql` is a **hand-maintained** reference (BACKLOG B26; its own "do not edit"
+header is a lie guarded only by `schema_sql_replay_test.dart`). Every column added in `app_db.dart`
+gets its line in `schema.sql` **in the same commit**, and the replay test gains the new tables in its
+parity list.
+
+## 1. Milestones
+
+Order is `PLAN-sync-phase-a.md` §11. Each milestone ends green and is committed separately.
+
+| M | WBS | Deliverable | Size |
+|---|---|---|---|
+| M1 | 1 | `lib/core/services/uuid.dart` — RFC 4122 v4 from `Random.secure()`, + format/version/variant/collision tests | S |
+| M2 | 2 | schema **v15**: 3 columns ×3 tables, 1 ×3 tables, `profile_aliases`, backfill, **assert-no-sentinel** migration test, `schema.sql`, indexes on both paths | M |
+| M3 | 3 | write path: stamp + tombstone at all 30 sites of `SYNC-AUDIT-v150.md` §1, + the missing `MeasurementRepository.update/deleteById` tests | M |
+| M4 | 4 | read path: the `getAll*` / `getAlive*` split and every filter of §2 — **the long pole** | L |
+| M5 | 5 | export **format 6** + importer acceptance of 1…6 with uuid-on-insert (D9/D15), strict uuid-shape refusal | M |
+| M6 | 6 | `computeMerge` pure plan + its test matrix (§8 domain row) | M |
+| M7 | 7 | merge transaction + `profile_aliases` + the **called-not-copied** active-profile repair + D17 re-keying | M |
+| M8 | 8 | UI: mode choice, profile-mapping step, result screen, l10n fr/en/es | M |
+| M9 | 9 | the AGENTS.md gate: v14→v15 on seeded data, the two-emulator merge round trip, the third-import-zero-writes idempotency proof, `make ci`, store package | M wall-clock |
+
+## 2. Decisions D10–D17 (forced by the audits, resolved here)
+
+### D10 — `is_active` is device-local: never stamped, never merged
+
+`baby_profiles.is_active` says *which baby this phone is showing*. Every baby-scoped read and write in
+the app is scoped by it (`getActiveBabyProfile` → `activeBabyProvider`), which makes it installation
+state of exactly the class D5 excludes from the merge — not baby data.
+
+Merging it is not merely impolite, it loses data. If `is_active` rode the LWW row update and
+`setActiveProfile` stamped `updated_at`, then: parent renames the baby on phone A at 10:00, parent
+taps the other baby's name on phone B at 11:00 → B's row is "newer" → the merge overwrites **A's new
+name** with B's old one. A tap on the baby picker would silently undo a rename on the other phone.
+
+Therefore: `setActiveProfile` (`baby_profile_repository_impl.dart:158,165`) and
+`healActiveProfileIfLost` (`app_db.dart:668`) **do not stamp** `updated_at`; the merge updates only
+`name` and `birth_date` on a mapped profile and **leaves the local `is_active` alone**; a profile
+inserted from a file arrives `is_active = 0`, and the existing repair (D-plan rule 5,
+`_promoteActiveProfile` logic *called*) guarantees a device never ends up without an active baby.
+
+### D11 — `getAll*` is the raw surface; UI/logic read filtered reads
+
+Three reads are dual-use: `getAllMeasurements`, `getAllCustomReminders`, `getAllBabyProfiles` each
+serve export (which must keep returning tombstoned rows — a tombstone that cannot be exported cannot
+propagate) and a UI or cascade path (which must not). Editing those method bodies would break the
+backup, so the convention is written down:
+
+> `getAll*` returns **every row including tombstones** — the export and merge surface. UI and logic
+> read `getAlive*` variants or methods that filter. Never add a `deleted_at` filter to a `getAll*`.
+
+`getAllCustomReminders` keeps its second consumer as a hard consumer: the baby-delete cascade must see
+tombstoned reminders too, or their `custom_<id>` satellite rows outlive the baby (audit §2 row 18).
+
+### D12 — Sentinel columns carry **no Drift-side default**; the correction to `PLAN-sync-phase-a.md` §3
+
+The plan says the Dart declarations must carry `.withDefault(const Constant(''))` "or drift's own
+schema verification disagrees with the SQL above". **That claim is wrong and the default is actively
+harmful**: with a Dart default, `Companion.insert` makes `uuid` optional, so a caller that forgets it
+compiles and writes the poison value — the exact failure the plan spends a paragraph on.
+
+Verified on drift 2.33.0: the runtime compares no column defaults (`dflt_value` appears nowhere in
+`drift/lib/src/runtime/`), this repo declares no custom `SchemaManager`, and `unit` already ships
+this shape — `text()()` with no Dart default against `ALTER TABLE … ADD COLUMN unit TEXT NOT NULL
+DEFAULT 'ml'` (`app_db.dart:432`), through three releases. `schema_parity_test` compares "name, type,
+NOT NULL, primary key" and says out loud that `BOOLEAN DEFAULT 1 NOT NULL` and `BOOLEAN NOT NULL
+DEFAULT 1` are the same structure.
+
+So: `uuid`/`updatedAt` are `NOT NULL` with **no Dart default** (the compiler then forces every insert
+to name them — the guard is the type system, not a test), and the `DEFAULT ''` / `DEFAULT 0` exists
+only in the `ALTER TABLE` statements, where SQLite requires it to touch a populated table at all. The
+migration backfill removes every sentinel and the migration test asserts that none survives.
+
+### D13 — the new UNIQUE indexes are declared **twice**
+
+The file's own v11 comment records the trap: indexes created only in `onUpgrade` leave fresh
+installs without them, "a barely perceptible gap in the test, but visible when scrolling on a phone".
+So each UNIQUE index on `uuid` is declared on the table class (`customIndexes`, so `createAll()`
+makes it on a fresh install) **and** created in `onUpgrade` **after** the backfill — before it, two
+un-backfilled `''` rows make the index creation itself fail (plan §3 step 3).
+
+### D14 — the store-screenshot dev driver stamps too
+
+`lib/asc_driver_main.dart:91,100,112,129,141` inserts profiles and events directly into its seed
+database and lives under `lib/` (it is compiled into the app binary). With D12 its inserts stop
+compiling until they name the new columns — which is the point; it gets stamped like any other writer
+rather than being exempted.
+
+### D15 — restore (replace mode) generates uuids at insert; its wipes stay wipes
+
+D9 says uuid-on-insert for *either* import mode, so the seven insert blocks of `restore()` stamp —
+otherwise a restore produces a database whose rows cannot take part in a later merge, and a parent who
+restored and then merged would double every row. Replace mode's wipe semantics are unchanged
+(plan §10 "no changes to replace mode"): replace means replace, tombstones included.
+
+### D16 — the raw `custom_<id>` satellite deletes stay hard and stay unstamped
+
+`reminders_repository_impl.dart:742-754` and `reminder_sync_notifier.dart:167` delete
+`reminder_settings` / `reminder_dismissals` / `reminder_completions` rows whose custom reminder is
+being removed. Those rows are **inert** — nothing renders or schedules from a `custom_<id>` key whose
+reminder is gone — so propagating a three-table cascade through a file (D6-class blast radius) buys
+nothing. Consequence accepted: a merge may re-import an inert satellite row from an older file. It
+renders nothing and schedules nothing.
+
+### D17 — the merge **re-keys** `custom_<id>` satellite rows through the reminder's uuid
+
+The bug the audits found and the plan does not cover. `reminder_settings.item_id` for a custom
+reminder is `custom_<local id>` (`app_db.dart` `CustomReminders`, `reminders_repository_impl.dart`).
+Local ids are autoincrement and stay local (D1), so when a merge inserts a custom reminder the file
+knew as id 3 and this device numbers 7:
+
+- the file's satellite rows are keyed `custom_3`, the local reminder reads `custom_7` → the parent's
+  switch, label, frequency and end for that reminder **silently do not travel**; and
+- if this device already has its own custom reminder numbered 3, the file's `custom_3` row lands on
+  **that** reminder → one reminder's settings are applied to a different reminder. Corruption, not
+  loss.
+
+Fix, inside the merge, using only data the document already carries: build
+`fileCustomId → uuid` from the file's `customReminders` section and `uuid → localId` from the local
+table, then re-key every `custom_<fileId>` item_id in `reminderSettings`, `reminderDismissals` and
+`reminderCompletions` to `custom_<localId>` before applying. A satellite whose reminder is absent from
+the file has no mapping and is **skipped** (it is inert, D16). The re-key map is part of the merge plan
+and is asserted in the domain tests: this is the one rule whose failure looks like "the merge worked".
+
+## 3. What is deliberately not in this release
+
+Phase B (LAN) — gated on the written privacy-mandate change (BACKLOG B3). Phase C — parked.
+Semantic dedup, profile-deletion propagation, `app_settings` merging, automatic merging (plan §1).
+B8 (growth tab + chart) → proposed v1.6.0. B34 (French typography) → v1.6.0, and **not** a 1.4.1
+while fdroid MR !53740 is in review.
