@@ -95,6 +95,21 @@ Two deviations from "committed separately", recorded rather than hidden. M2 and 
 new columns, so a commit containing only one of the two is a commit that does not build. And the three
 tombstone conversions sit in M4's commit rather than M3's, for the filter-order reason above.
 
+**Gate leg 1 — migration on a device with old data — verified 2026-12-01 on `Small_Phone`.**
+v1.4.0 debug build installed first, a v14 file seeded through raw SQLite (five events, one custom
+reminder with its satellites, one baby), then this branch's build installed over it: `user_version`
+14 → 15, all seven tables backfilled (uuid + `updated_at`), `profile_aliases` created, indexes present,
+`assertNoPhaseASentinel` passes on launch, and the old data renders in Home, History and the export.
+The tombstone leg was exercised end-to-end on the device: a UI delete stamps `deleted_at` (ms), clears
+the tile, keeps the row in the database **and** in the unfiltered format-5 export. A manual weight
+entry went through the new schema (encrypted value, stamped uuid, `updated_at`).
+
+Two unit gotchas surfaced while seeding (not app bugs — recorded so the next pass does not repeat the
+hour lost chasing a phantom "year 58882"): drift's `dateTime()` column stores **epoch seconds**
+(`mapping.dart`: `fromMillisecondsSinceEpoch(sec * 1000)`), while `birth_date` is plain `integer()`
+in **epoch milliseconds**; `tracking_events.duration` is **minutes** per the schema comment. And the
+measurement sheet's Save stays disabled until the parent touches the value (`_hasInput`) — by design.
+
 ## 2. Decisions D10–D17 (forced by the audits, resolved here)
 
 ### D10 — `is_active` is device-local: never stamped, never merged
