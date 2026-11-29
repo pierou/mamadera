@@ -50,8 +50,9 @@ Order is `PLAN-sync-phase-a.md` §11. Each milestone ends green and is committed
 | M8 | 8 | UI: mode choice, profile-mapping step, result screen, l10n fr/en/es | M |
 | M9 | 9 | the AGENTS.md gate: v14→v15 on seeded data, the two-emulator merge round trip, the third-import-zero-writes idempotency proof, `make ci`, store package | M wall-clock |
 
-**Status (2026-12-01, this branch).** M1, M2, M3 and M4 are landed and green: analyze clean,
-1751 tests, coverage 87 %, architecture clean with the oversized-file ratchet at zero, store-check OK.
+**Status (2026-12-01, this branch).** M1 through M5 are landed and green: analyze clean,
+1757 tests, coverage 87 %, architecture clean with the oversized-file ratchet at zero, `make gate`
+(end-to-end CI mirror) exit 0.
 `migration_v14_to_v15_test.dart` is the assert-no-sentinel proof M2 asked for — including one test that
 poisons a row and expects the migration's own guard to throw, because an assertion nobody has seen fire
 is a comment with a query attached. M2 also forced **D18** and the `app_db_migration.dart` split above.
@@ -94,6 +95,18 @@ Two deviations from "committed separately", recorded rather than hidden. M2 and 
 — with D12's no-Dart-default rule in place, the schema step does not compile until every insert names the
 new columns, so a commit containing only one of the two is a commit that does not build. And the three
 tombstone conversions sit in M4's commit rather than M3's, for the filter-order reason above.
+
+**M5 landed** (`269448f`): the export writes **format 6** — `uuid` + `updatedAtEpochMillis` on the
+four rows that can exist on two phones, `deletedAtEpochMillis` on the three tombstonable sections, the
+stamp alone on settings, dismissals and profiles, and a tombstoned row stays in the document because it
+*is* the delete propagation. The importer accepts 1…6 with a strict gate: a `uuid` that is present but
+malformed rejects the file, a row without one (any format ≤ 5) takes one minted at insert (D9), and
+document stamps replay at insert so a restore never re-derives the identity or state it was handed (D15).
+That replay is what forced the row-stamp choke points from "always stamp" to "mint-when-absent", and
+`insertBabyProfile` onto its own insert-only helper — the v14→v15 migration reuses
+`stampedProfileRow` for edits, and the D12 hole that split exposes is the one `row_stamp_guard_test`
+already guards. Suite: 1757 tests, coverage 87 %, `make gate` green end to end (analyze, architecture
+at zero, store-check, trivy, gitleaks).
 
 **Gate leg 1 — migration on a device with old data — verified 2026-12-01 on `Small_Phone`.**
 v1.4.0 debug build installed first, a v14 file seeded through raw SQLite (five events, one custom
