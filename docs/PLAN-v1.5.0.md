@@ -50,9 +50,9 @@ Order is `PLAN-sync-phase-a.md` §11. Each milestone ends green and is committed
 | M8 | 8 | UI: mode choice, profile-mapping step, result screen, l10n fr/en/es | M |
 | M9 | 9 | the AGENTS.md gate: v14→v15 on seeded data, the two-emulator merge round trip, the third-import-zero-writes idempotency proof, `make ci`, store package | M wall-clock |
 
-**Status (2026-12-01, this branch).** M1 through M5 are landed and green: analyze clean,
-1757 tests, coverage 87 %, architecture clean with the oversized-file ratchet at zero, `make gate`
-(end-to-end CI mirror) exit 0.
+**Status (2026-12-01, this branch).** M1 through M6 are landed and green: analyze clean,
+1806 tests, coverage 87 %, architecture clean with the oversized-file ratchet at zero,
+complexity at baseline, `make gate` (end-to-end CI mirror) exit 0.
 `migration_v14_to_v15_test.dart` is the assert-no-sentinel proof M2 asked for — including one test that
 poisons a row and expects the migration's own guard to throw, because an assertion nobody has seen fire
 is a comment with a query attached. M2 also forced **D18** and the `app_db_migration.dart` split above.
@@ -107,6 +107,22 @@ That replay is what forced the row-stamp choke points from "always stamp" to "mi
 `stampedProfileRow` for edits, and the D12 hole that split exposes is the one `row_stamp_guard_test`
 already guards. Suite: 1757 tests, coverage 87 %, `make gate` green end to end (analyze, architecture
 at zero, store-check, trivy, gitleaks).
+
+**M6 landed** (`ff2be41`): `computeMerge(local, file, profileAliases) → MergePlan`, a pure
+function — no database, no clock, no randomness. Rules 1–7 as specced in §8: re-parenting (D10),
+identity by uuid, LWW on epoch stamps, tombstones travelling as rows (D4), satellites re-keyed
+through the reminder uuid (D17) with unmapped/legacy satellites skipped inert (D16), profiles
+(mapped = a name/birthDate edit on LWW win, unmapped = inserted inactive; the active profile is
+never merged — M7 repairs it), `app_settings` dropped (D5). A tie is a **conflict** only when the
+plan can see the divergence (different liveness, a moved baby, profile content); an invisible tie
+is a duplicate, which is what makes the idempotency proof read as zero writes. One rule the spec
+did not state: the importer enforces autoincrement-id uniqueness, not uuid uniqueness, so a
+document that repeats a uuid (or a legacy (baby, item, time) journal key) plans one row — first
+occurrence wins. The plan hands M7 the `customSatelliteUuids` map for re-keying satellites of
+reminders the transaction itself inserts. 49 domain tests decide the rules before the transaction
+exists; `computeMerge` was split over four private helpers (`_mergeUuidTable`,
+`_mergeCompositeTable`, `_mergeCompletions`, `_mergeProfiles`) to hold the lizard length cap —
+the behaviour is one orchestrator either way.
 
 **Gate leg 1 — migration on a device with old data — verified 2026-12-01 on `Small_Phone`.**
 v1.4.0 debug build installed first, a v14 file seeded through raw SQLite (five events, one custom
