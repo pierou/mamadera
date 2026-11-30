@@ -50,11 +50,11 @@ Order is `PLAN-sync-phase-a.md` §11. Each milestone ends green and is committed
 | M8 | 8 | UI: mode choice, profile-mapping step, result screen, l10n fr/en/es | M |
 | M9 | 9 | the AGENTS.md gate: v14→v15 on seeded data, the two-emulator merge round trip, the third-import-zero-writes idempotency proof, `make ci`, store package | M wall-clock |
 
-**Status (2026-12-01, this branch).** M1 through M8 are landed and green: analyze clean,
+**Status (2026-11-30, this branch).** M1 through M8 are landed and green: analyze clean,
 1833 tests, coverage 87 %, architecture clean with the oversized-file ratchet at zero,
-complexity at baseline, `make gate` (end-to-end CI mirror) exit 0. Only M9 remains — the
-AGENTS.md gate in full: the two-device merge round trip and the third-import zero-writes
-proof on emulators, then the PR.
+complexity at baseline, `make gate` (end-to-end CI mirror) exit 0. M9 is done except the PR:
+Gate leg 1 (migration on a device with old data) and Gate leg 2 (the two-emulator merge round
+trip plus the third-import zero-writes proof) are recorded below.
 `migration_v14_to_v15_test.dart` is the assert-no-sentinel proof M2 asked for — including one test that
 poisons a row and expects the migration's own guard to throw, because an assertion nobody has seen fire
 is a comment with a query attached. M2 also forced **D18** and the `app_db_migration.dart` split above.
@@ -142,7 +142,7 @@ preselected, the list scroll-safe for the fourth child, §7.2), and the merge re
 cannot: the right cells land, re-encrypted and re-keyed, all-or-nothing; a second merge of the
 same file writes nothing; the dialog is covered end to end including the mapping flow.
 
-**Gate leg 1 — migration on a device with old data — verified 2026-12-01 on `Small_Phone`.**
+**Gate leg 1 — migration on a device with old data — verified 2026-11-30 on `Small_Phone`.**
 v1.4.0 debug build installed first, a v14 file seeded through raw SQLite (five events, one custom
 reminder with its satellites, one baby), then this branch's build installed over it: `user_version`
 14 → 15, all seven tables backfilled (uuid + `updated_at`), `profile_aliases` created, indexes present,
@@ -156,6 +156,54 @@ hour lost chasing a phantom "year 58882"): drift's `dateTime()` column stores **
 (`mapping.dart`: `fromMillisecondsSinceEpoch(sec * 1000)`), while `birth_date` is plain `integer()`
 in **epoch milliseconds**; `tracking_events.duration` is **minutes** per the schema comment. And the
 measurement sheet's Save stays disabled until the parent touches the value (`_hasInput`) — by design.
+
+**Gate leg 2 — the two-emulator merge round trip — verified 2026-11-30 on `Small_Phone` (A: the
+migrated v14 data, baby “Lina”) and `Pixel_10_Pro` (B: fresh install, baby “Leo”).** Both run this
+branch's build; the pass ran on the two smallest/normal targets and was torn down with `make emu-down`
+(verified `adb devices` empty) when it ended.
+
+1. **B's export, inspected before import** (the AGENTS.md manual-entry leg): format **6**, schema **15**,
+   `counts` section, every event and measurement carrying `uuid` + `updatedAtEpochMillis`, profiles
+   carrying `birthDateEpochMs` + `updatedAtEpochMillis`. The `id`s are the stable epoch-ms strings,
+   which is what makes the round trip idempotent.
+2. **Import into A (local non-empty)**: the dialog offers the mode choice; merge was chosen. The
+   mapping screen listed the one unmapped file baby — “Leo (from the file) — who are they here?” —
+   defaulted to *a new baby* (no local name+birth-date match, which is correct: Lina ≠ Leo). Result:
+   **“6 row(s) written, 1 profile(s) from the file.”** A's database after: Lina still the only active
+   baby, Leo imported **inactive** under the file's id (D10), events 5 Lina + 2 legacy null-baby +
+   2 Leo = 9, measurements 3.
+3. **A's union export**: 2 profiles — **Leo exported inactive, Lina active** (the `is_active` state
+   round-trips through format 6 as data, and the merge still refuses to make either one active on the
+   other device), 9 events, 3 measurements, Lina's custom reminder with its satellites intact.
+4. **Reverse import into B**: the mapping screen listed **only Lina** — Leo was auto-recognized because
+   the file's Leo id *is* B's local Leo id (id identity, §7.2: a file id that is already a local id is
+   never listed, never re-inserted, never aliased). Result: **“10 row(s) written, 2 profile(s) from
+   the file.”** B's database after: Leo still the only active baby, row byte-identical (name, birth
+   date, id, `is_active`); Lina imported inactive with her **four alive events** — the fifth, a `caca`
+   diaper tombstoned on A before the export, **did not resurrect on B**: the tombstone traveled (D4) and
+   a tombstone with no local row to hit is a skip, not an insert. The uuid-identical rows (2 Leo
+   events, 2 null-baby events, 2 measurements) wrote nothing.
+5. **Third import — the zero-writes proof**: B's *original* export re-imported into the already-merged
+   A. No unmapped file babies → the mapping step is **skipped entirely** (§7.2) and the merge runs
+   straight from the mode choice. Result: **“0 row(s) written, 1 profile(s) from the file.”** A's
+   tables afterwards are row-for-row identical (profiles, events, measurements, `profile_aliases` all
+   unchanged) — the profile count is the reconciled-but-untouched Leo, not a write.
+
+Result-screen wording, noted for the record: *“N profile(s) from the file”* counts the file's profiles
+that were **reconciled** (imported or recognized in place), not only inserts — Leo, recognized by id,
+counts without a write. Rows are always actual writes.
+
+Two observations from the pass, neither a v1.5.0 blocker: (a) on a fresh device the quick-entry tiles
+accept events **before any baby profile exists** — the rows land with `baby_id = NULL` (the column is
+nullable by design); the onboarding sheet is dismissable and nothing gates the tiles on it. Whether
+v1.4.0 behaves identically was not checked; flagged as a follow-up. (b) Pass mechanics, not app
+behavior: files `adb push`ed to `/sdcard/Download` do not appear in the document picker until the
+media scanner picks them up **and** the picker is pull-refreshed.
+
+Screenshots (Small_Phone 720×1280 + Pixel_10_Pro 1080×1920): mode, mapping, merge result and the
+zero-writes rerun — pass-record images, not store assets, so they live outside the store capture
+dirs (whose locale-prefixed naming rule does not apply to them) under `/tmp/m9-shots/`
+(`smallphone-01-mode.png`, …, `pixel10pro-02-mapping.png`).
 
 ## 2. Decisions D10–D17 (forced by the audits, resolved here)
 
