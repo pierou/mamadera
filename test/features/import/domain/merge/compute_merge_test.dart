@@ -130,7 +130,11 @@ void main() {
     String babyId = '',
     int? stamp,
   }) =>
-      ImportedReminderDismissal(babyId: babyId, itemId: itemId, dismissedAt: baseTime, updatedAt: stamp);
+      ImportedReminderDismissal(
+          babyId: babyId,
+          itemId: itemId,
+          dismissedAt: baseTime,
+          updatedAt: stamp);
 
   ImportedReminderCompletion completion(
     String itemId, {
@@ -189,7 +193,8 @@ void main() {
     int? birth = 1000,
     int stamp = 0,
   }) =>
-      LocalProfileRow(id: id, name: name, birthDateEpochMs: birth, updatedAt: stamp);
+      LocalProfileRow(
+          id: id, name: name, birthDateEpochMs: birth, updatedAt: stamp);
 
   LocalCompositeRow localComp(String babyId, String itemId, int stamp) =>
       LocalCompositeRow(babyId: babyId, itemId: itemId, updatedAt: stamp);
@@ -259,7 +264,8 @@ void main() {
 
     test('a tie with different liveness: the local row wins, counted once', () {
       final p = computeMerge(
-        local: LocalRows(events: {'u1': localEv('u1', stamp: 200, deletedAt: 200)}),
+        local: LocalRows(
+            events: {'u1': localEv('u1', stamp: 200, deletedAt: 200)}),
         file: file(events: [ev('u1', stamp: 200)]),
         profileAliases: const {},
       );
@@ -269,7 +275,8 @@ void main() {
 
     test('a tie on a moved baby: the local row wins, counted once', () {
       final p = computeMerge(
-        local: LocalRows(events: {'u1': localEv('u1', stamp: 200, babyId: 'lX')}),
+        local:
+            LocalRows(events: {'u1': localEv('u1', stamp: 200, babyId: 'lX')}),
         file: file(events: [ev('u1', stamp: 200, babyId: 'lY')]),
         profileAliases: const {},
       );
@@ -282,7 +289,8 @@ void main() {
       final p = computeMerge(
         local: LocalRows(
           reminderSettings: {
-            LocalRows.compositeKey('', 'vitaminD'): localComp('', 'vitaminD', 200),
+            LocalRows.compositeKey('', 'vitaminD'):
+                localComp('', 'vitaminD', 200),
           },
         ),
         file: file(settings: [setting('vitaminD', stamp: 200)]),
@@ -319,7 +327,8 @@ void main() {
 
     test('a newer alive file row revives a local tombstone', () {
       final p = computeMerge(
-        local: LocalRows(events: {'u1': localEv('u1', stamp: 100, deletedAt: 100)}),
+        local: LocalRows(
+            events: {'u1': localEv('u1', stamp: 100, deletedAt: 100)}),
         file: file(events: [ev('u1', stamp: 200)]),
         profileAliases: const {},
       );
@@ -330,7 +339,8 @@ void main() {
 
     test('both sides tombstoned is a duplicate', () {
       final p = computeMerge(
-        local: LocalRows(events: {'u1': localEv('u1', stamp: 100, deletedAt: 100)}),
+        local: LocalRows(
+            events: {'u1': localEv('u1', stamp: 100, deletedAt: 100)}),
         file: file(events: [ev('u1', stamp: 200, deletedAt: 200)]),
         profileAliases: const {},
       );
@@ -448,10 +458,12 @@ void main() {
   // ── Rule 6: profiles — D10 ────────────────────────────────────────────────
 
   group('profiles (D10)', () {
-    test('an unmapped profile arrives as an insert (is_active ignored, M7)', () {
+    test('an unmapped profile arrives as an insert (is_active ignored, M7)',
+        () {
       final p = computeMerge(
         local: LocalRows(profiles: {'lB': localProfile('lB')}),
-        file: file(profiles: [profile('fC', name: 'Cleo', active: true, stamp: 300)]),
+        file: file(
+            profiles: [profile('fC', name: 'Cleo', active: true, stamp: 300)]),
         profileAliases: const {},
       );
       expect(p.profileInserts.single.row.isActive, isTrue);
@@ -471,8 +483,10 @@ void main() {
 
     test('a newer mapped profile edits name and birth date at the target', () {
       final p = computeMerge(
-        local: LocalRows(profiles: {'lB': localProfile('lB', name: 'Old', stamp: 400)}),
-        file: file(profiles: [profile('fA', name: 'New', birth: 2000, stamp: 500)]),
+        local: LocalRows(
+            profiles: {'lB': localProfile('lB', name: 'Old', stamp: 400)}),
+        file: file(
+            profiles: [profile('fA', name: 'New', birth: 2000, stamp: 500)]),
         profileAliases: const {'fA': 'lB'},
       );
       expect(p.profileUpdates.single.targetLocalId, 'lB');
@@ -493,7 +507,8 @@ void main() {
 
     test('a profile tie with a different name: the local profile wins', () {
       final p = computeMerge(
-        local: LocalRows(profiles: {'lB': localProfile('lB', name: 'Mine', stamp: 400)}),
+        local: LocalRows(
+            profiles: {'lB': localProfile('lB', name: 'Mine', stamp: 400)}),
         file: file(profiles: [profile('fA', name: 'Theirs', stamp: 400)]),
         profileAliases: const {'fA': 'lB'},
       );
@@ -623,7 +638,8 @@ void main() {
       expect(t(p, MergeTable.reminderSettings).skippedSatellites, 1);
     });
 
-    test('a satellite of a file reminder the plan inserts keeps the file itemId',
+    test(
+        'a satellite of a file reminder the plan inserts keeps the file itemId',
         () {
       final p = computeMerge(
         local: const LocalRows(),
@@ -643,10 +659,12 @@ void main() {
   // ── Rule 7: app_settings is not read — D5 ─────────────────────────────────
 
   group('app_settings (D5)', () {
-    test('a file whose only content is app_settings produces an empty plan', () {
+    test('a file whose only content is app_settings produces an empty plan',
+        () {
       final p = computeMerge(
         local: LocalRows(profiles: {'lB': localProfile('lB')}),
-        file: file(appSettings: const [ImportedAppSetting(key: 'k', value: 'v')]),
+        file:
+            file(appSettings: const [ImportedAppSetting(key: 'k', value: 'v')]),
         profileAliases: const {},
       );
       expect(p.isEmpty, isTrue);
@@ -760,14 +778,16 @@ void main() {
       return 'custom_${fakeReminderIds[fileId]!}';
     }
 
-    final settings = <String, LocalCompositeRow>{}..addAll(local.reminderSettings);
+    final settings = <String, LocalCompositeRow>{}
+      ..addAll(local.reminderSettings);
     for (final op in plan.settingsOps) {
       final itemId = satelliteItemId(op.row.itemId, op.finalItemId);
       settings[LocalRows.compositeKey(op.targetBabyId, itemId)] =
           localComp(op.targetBabyId, itemId, op.row.updatedAt ?? mintStamp);
     }
 
-    final dismissals = <String, LocalCompositeRow>{}..addAll(local.reminderDismissals);
+    final dismissals = <String, LocalCompositeRow>{}
+      ..addAll(local.reminderDismissals);
     for (final op in plan.dismissalOps) {
       final itemId = satelliteItemId(op.row.itemId, op.finalItemId);
       dismissals[LocalRows.compositeKey(op.targetBabyId, itemId)] =
@@ -780,7 +800,8 @@ void main() {
       final uuid = op.row.uuid ?? newUuid();
       final itemId = satelliteItemId(op.row.itemId, op.finalItemId);
       completionUuids.add(uuid);
-      completionKeys.add(LocalRows.completionKey(op.targetBabyId, itemId, op.row.completedAt));
+      completionKeys.add(
+          LocalRows.completionKey(op.targetBabyId, itemId, op.row.completedAt));
     }
 
     final profiles = <String, LocalProfileRow>{}..addAll(local.profiles);
@@ -838,10 +859,12 @@ void main() {
           'ru7': localEv('ru7', stamp: 400, babyId: '', localId: 42),
         },
         reminderSettings: {
-          LocalRows.compositeKey('', 'custom_42'): localComp('', 'custom_42', 100),
+          LocalRows.compositeKey('', 'custom_42'):
+              localComp('', 'custom_42', 100),
         },
         reminderDismissals: {
-          LocalRows.compositeKey('lB', 'vitaminD'): localComp('lB', 'vitaminD', 300),
+          LocalRows.compositeKey('lB', 'vitaminD'):
+              localComp('lB', 'vitaminD', 300),
         },
         completionKeys: {
           LocalRows.completionKey('lB', 'vitaminD', baseTime),
@@ -885,7 +908,8 @@ void main() {
 
       // ── First run: the plan. ────────────────────────────────────────────
       final aliases = const {'fA': 'lB'};
-      final plan = computeMerge(local: local, file: doc, profileAliases: aliases);
+      final plan =
+          computeMerge(local: local, file: doc, profileAliases: aliases);
 
       // Profiles: fA mapped (edit), fC inserted.
       expect(plan.profileInserts.map((o) => o.row.id), ['fC']);
@@ -913,7 +937,12 @@ void main() {
 
       // Reminders: ru7 updated (shared stays shared), ru8 inserted.
       expect(plan.reminderOps, hasLength(2));
-      expect(plan.reminderOps.where((o) => o.row.uuid == 'ru7').single.targetBabyId, '');
+      expect(
+          plan.reminderOps
+              .where((o) => o.row.uuid == 'ru7')
+              .single
+              .targetBabyId,
+          '');
 
       // D17 map: both file reminders, both uuid-bearing.
       expect(plan.customSatelliteUuids, {7: 'ru7', 8: 'ru8'});
@@ -937,7 +966,8 @@ void main() {
 
       // ── Second run: the same document, the state the plan produced. ─────
       final after = applyPlan(local, plan);
-      final again = computeMerge(local: after, file: doc, profileAliases: aliases);
+      final again =
+          computeMerge(local: after, file: doc, profileAliases: aliases);
 
       expect(again.isEmpty, isTrue, reason: 'a re-run must write nothing');
       for (final table in MergeTable.values) {
@@ -963,20 +993,24 @@ void main() {
       );
       expect(first.eventOps, hasLength(1));
       final after = applyPlan(const LocalRows(), first);
-      final second = computeMerge(local: after, file: doc, profileAliases: const {});
+      final second =
+          computeMerge(local: after, file: doc, profileAliases: const {});
       expect(second.eventOps, hasLength(1),
           reason: 'no identity, no dedup — documented, not a bug');
     });
 
     test('a legacy journal row dedupes on its key across runs', () {
-      final doc = file(formatVersion: 5, completions: [completion('vitaminD', at: baseTime)]);
+      final doc = file(
+          formatVersion: 5,
+          completions: [completion('vitaminD', at: baseTime)]);
       final first = computeMerge(
         local: const LocalRows(),
         file: doc,
         profileAliases: const {},
       );
       final after = applyPlan(const LocalRows(), first);
-      final second = computeMerge(local: after, file: doc, profileAliases: const {});
+      final second =
+          computeMerge(local: after, file: doc, profileAliases: const {});
       expect(second.completionOps, isEmpty);
     });
   });
@@ -1001,7 +1035,8 @@ void main() {
       expect(
         suggestLocalProfileId(
           profile('fA', name: 'Alice', birth: 1000),
-          LocalRows(profiles: {'lB': localProfile('lB', name: 'Bob', birth: 2000)}),
+          LocalRows(
+              profiles: {'lB': localProfile('lB', name: 'Bob', birth: 2000)}),
         ),
         isNull,
       );
@@ -1024,7 +1059,8 @@ void main() {
       expect(
         suggestLocalProfileId(
           profile('fA', name: 'Alice', birth: 1000),
-          LocalRows(profiles: {'lB': localProfile('lB', name: 'Alice', birth: null)}),
+          LocalRows(
+              profiles: {'lB': localProfile('lB', name: 'Alice', birth: null)}),
         ),
         isNull,
       );
@@ -1058,7 +1094,10 @@ void main() {
       final p = computeMerge(
         local: const LocalRows(),
         file: file(
-          profiles: [profile('fA', stamp: 1), profile('fB', name: 'B', stamp: 2)],
+          profiles: [
+            profile('fA', stamp: 1),
+            profile('fB', name: 'B', stamp: 2)
+          ],
           events: [ev('u1', stamp: 3)],
         ),
         profileAliases: const {},
@@ -1068,5 +1107,4 @@ void main() {
       expect(p.counters.hasChanges, isTrue);
     });
   });
-
 }

@@ -173,10 +173,7 @@ class ExportRepositoryImpl implements ExportRepository {
             'updatedAtEpochMillis': dismissal.updatedAt,
           },
       ],
-      'measurements': [
-        for (final row in measurements)
-          _mapMeasurement(row)
-      ],
+      'measurements': [for (final row in measurements) _mapMeasurement(row)],
       // The document ends where the plan says it ends: no `profileAliases`
       // section (D2). Aliases are importer-local state — a mapping of "this
       // file's profile id is this phone's id", rebuilt by the importer that

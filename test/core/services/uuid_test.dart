@@ -64,8 +64,9 @@ void main() {
     });
 
     test('does not repeat itself across 10 000 values', () {
-      final Set<String> ids =
-          <String>{for (int i = 0; i < 10000; i++) newUuid()};
+      final Set<String> ids = <String>{
+        for (int i = 0; i < 10000; i++) newUuid()
+      };
 
       expect(ids.length, 10000);
     });
@@ -123,7 +124,8 @@ void main() {
       expect(isUuid('3f2504e0-4f89-41d3-9a0c-0305e82c330'), isFalse);
     });
 
-    test('refuses non-hexadecimal digits inside an otherwise correct shape', () {
+    test('refuses non-hexadecimal digits inside an otherwise correct shape',
+        () {
       expect(isUuid('3f2504e0-4f89-41d3-9a0z-0305e82c3301'), isFalse);
     });
 

@@ -180,8 +180,7 @@ class LocalRows {
   /// The identity of a composite-pk row: `babyId` is `''` for shared rows and
   /// profile ids contain no `|`, and [itemId] is a preset code or
   /// `custom_<digits>` — so the concatenation is unambiguous.
-  static String compositeKey(String babyId, String itemId) =>
-      '$babyId|$itemId';
+  static String compositeKey(String babyId, String itemId) => '$babyId|$itemId';
 }
 
 /// The custom reminder id encoded in a satellite [itemId], when [itemId] is a
@@ -191,7 +190,6 @@ class LocalRows {
 /// prefix with a non-numeric tail is malformed input; it reads as `null` here
 /// and as an *unmapped* satellite in the plan (skipped, D16) — the two paths
 /// agree on "this is not a resolvable reminder reference".
-int? customReminderIdOf(String itemId) =>
-    itemId.startsWith('custom_')
-        ? int.tryParse(itemId.substring('custom_'.length))
-        : null;
+int? customReminderIdOf(String itemId) => itemId.startsWith('custom_')
+    ? int.tryParse(itemId.substring('custom_'.length))
+    : null;

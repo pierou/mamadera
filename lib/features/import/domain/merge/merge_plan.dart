@@ -270,8 +270,7 @@ class MergeCounters {
   /// re-asked (§7.2).
   final int profilesMapped;
 
-  TableCounters table(MergeTable t) =>
-      byTable[t] ?? const TableCounters();
+  TableCounters table(MergeTable t) => byTable[t] ?? const TableCounters();
 
   int get rowsInserted =>
       byTable.values.fold(0, (s, c) => s + c.inserted) -

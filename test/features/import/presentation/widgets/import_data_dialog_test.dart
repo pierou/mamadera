@@ -27,6 +27,8 @@ const _confirm = 'Choisir un fichier…';
 const _cancel = 'Annuler';
 const _proceed = 'Restaurer';
 const _close = 'Fermer';
+const _modeReplace = 'Remplacer les données de ce téléphone';
+const _modeMerge = 'Fusionner avec les données de ce téléphone';
 
 /// Identity encryption spoofing: the content of the notes only passes through...
 /// test variables, never the keychain.
@@ -412,6 +414,61 @@ void main() {
     });
   });
 
+  group('ImportDataDialog — fusion (local database non vide)', () {
+    testWidgets(
+        'la fusion est proposée ; "nouveau bébé" importe le bébé du fichier inactif',
+        (tester) async {
+      final database = await _pumpDialog(
+        tester,
+        readBackup: () async => _jsonOf(validDocument()),
+      );
+      // A local baby: it is what puts the dialog on the mode choice.
+      await database.insertBabyProfile(BabyProfilesCompanion.insert(
+        id: 'local_1',
+        name: 'Bébé Local',
+        birthDate: 1700000000000,
+        isActive: Value(true),
+        updatedAt: 1700000000000,
+      ));
+
+      await _chooseFile(tester);
+      await _pumpUntil(tester, find.widgetWithText(ListTile, _modeMerge));
+      expect(find.text(_modeReplace), findsOneWidget);
+
+      // The mapping screen: one row for the file baby, the local active baby
+      // tagged, and "a new baby" — the safe default — preselected. The label
+      // doubles as the default button, so the tile is the unambiguous target.
+      await tester.tap(find.widgetWithText(ListTile, _modeMerge));
+      await _pumpUntil(tester, find.text('Lancer la fusion'));
+      expect(find.textContaining("Bébé Test (du fichier) — c'est qui ici ?"),
+          findsOneWidget);
+      expect(find.widgetWithText(DropdownButton<String>, 'Nouveau bébé'),
+          findsOneWidget);
+      // The options are only in the tree once the menu is open; the closed
+      // button renders its selected item inline, so "Nouveau bébé" appears
+      // twice. The menu route is pushed after the dialog route, making its
+      // copy the last one in tree order — the tap target.
+      await tester.tap(find.byType(DropdownButton<String>));
+      await tester.pumpAndSettle();
+      expect(find.text('Bébé Local · actif'), findsOneWidget);
+      expect(find.text('Nouveau bébé'), findsNWidgets(2));
+      await tester.tap(find.text('Nouveau bébé').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Lancer la fusion'));
+      await _pumpUntil(tester, find.text('Fusion terminée'));
+      expect(find.text(_close), findsOneWidget);
+
+      // Both babies exist; the file one is imported and never active (D10).
+      final profiles = await database.getAllBabyProfiles();
+      expect(profiles.map((p) => p.id), unorderedEquals(['local_1', 'baby_1']));
+      expect(profiles.where((p) => p.id == 'baby_1').single.isActive, isFalse);
+      expect(profiles.where((p) => p.id == 'local_1').single.isActive, isTrue);
+      // The file event joined the local history untouched.
+      expect(await database.getAllTrackingEvents(), hasLength(1));
+    });
+  });
+
   group('ImportDataDialog — rejets et échecs', () {
     Future<void> expectResult(WidgetTester tester, Finder message) async {
       await _chooseFile(tester);
@@ -528,7 +585,8 @@ void main() {
           encryption: encryption,
         ),
       );
-      // A pre-existing line: it must survive the failure.
+      // A pre-existing line: it must survive the failure — and it is what
+      // puts the dialog on the mode choice rather than the plain summary.
       await database.insertEvent(TrackingEventsCompanion.insert(
         unit: 'min',
         type: 'dodo',
@@ -538,6 +596,8 @@ void main() {
       ));
 
       await _chooseFile(tester);
+      await _pumpUntil(tester, find.text(_modeReplace));
+      await tester.tap(find.text(_modeReplace));
       await _pumpUntil(
         tester,
         find.textContaining('1 profil(s) bébé, 1 événement(s) et 1 rappel(s)'),

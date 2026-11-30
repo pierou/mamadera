@@ -57,8 +57,7 @@ int rowStamp() => DateTime.now().millisecondsSinceEpoch;
 TrackingEventsCompanion insertedTrackingEvent(TrackingEventsCompanion row) =>
     row.copyWith(
       uuid: row.uuid.present ? row.uuid : Value(newUuid()),
-      updatedAt:
-          row.updatedAt.present ? row.updatedAt : Value(rowStamp()),
+      updatedAt: row.updatedAt.present ? row.updatedAt : Value(rowStamp()),
     );
 
 /// [row] re-stamped for an update. Never touches `uuid`: changing an identity is
@@ -77,8 +76,7 @@ TrackingEventsCompanion deletedTrackingEvent() => TrackingEventsCompanion(
 MeasurementsCompanion insertedMeasurement(MeasurementsCompanion row) =>
     row.copyWith(
       uuid: row.uuid.present ? row.uuid : Value(newUuid()),
-      updatedAt:
-          row.updatedAt.present ? row.updatedAt : Value(rowStamp()),
+      updatedAt: row.updatedAt.present ? row.updatedAt : Value(rowStamp()),
     );
 
 MeasurementsCompanion updatedMeasurement(MeasurementsCompanion row) =>
@@ -93,8 +91,7 @@ MeasurementsCompanion deletedMeasurement() => MeasurementsCompanion(
 CustomRemindersCompanion insertedCustomReminder(CustomRemindersCompanion row) =>
     row.copyWith(
       uuid: row.uuid.present ? row.uuid : Value(newUuid()),
-      updatedAt:
-          row.updatedAt.present ? row.updatedAt : Value(rowStamp()),
+      updatedAt: row.updatedAt.present ? row.updatedAt : Value(rowStamp()),
     );
 
 CustomRemindersCompanion updatedCustomReminder(CustomRemindersCompanion row) =>

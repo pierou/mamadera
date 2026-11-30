@@ -407,8 +407,8 @@ class AppDatabase extends _$AppDatabase with _AppDatabaseMigration {
   /// Only return events related to feeding (natural or artificial).
   Future<List<TrackingEvent>> getFeedingEvents() {
     return (select(trackingEvents)
-          ..where((t) =>
-              t.type.equals(db_const.typeMiam) & t.deletedAt.isNull())
+          ..where(
+              (t) => t.type.equals(db_const.typeMiam) & t.deletedAt.isNull())
           ..orderBy([(t) => OrderingTerm.desc(t.timestamp)]))
         .get();
   }

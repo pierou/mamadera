@@ -531,7 +531,8 @@ void main() {
         });
       });
 
-      test('chaque ligne exportée porte son identité et son horodatage (format 6)',
+      test(
+          'chaque ligne exportée porte son identité et son horodatage (format 6)',
           () async {
         await seedFullDatabase();
 
@@ -548,14 +549,18 @@ void main() {
             expect(isUuid(row['uuid'] as String), isTrue,
                 reason: '$section row ${row['id']} carries no valid identity');
             expect(row['updatedAtEpochMillis'], greaterThan(0),
-                reason: '$section row ${row['id']} carries the migration sentinel');
+                reason:
+                    '$section row ${row['id']} carries the migration sentinel');
           }
         }
-        for (final row
-            in (doc['reminderCompletions'] as List).cast<Map<String, dynamic>>()) {
+        for (final row in (doc['reminderCompletions'] as List)
+            .cast<Map<String, dynamic>>()) {
           expect(isUuid(row['uuid'] as String), isTrue);
         }
-        for (final section in const ['reminderSettings', 'reminderDismissals']) {
+        for (final section in const [
+          'reminderSettings',
+          'reminderDismissals'
+        ]) {
           for (final row
               in (doc[section] as List).cast<Map<String, dynamic>>()) {
             expect(row['updatedAtEpochMillis'], greaterThan(0),

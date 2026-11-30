@@ -446,6 +446,36 @@
   "importDataErrorEmpty": "Este archivo no contiene datos para restaurar.",
   "importDataErrorUnreadable": "No se puede leer el archivo elegido.",
   "importDataErrorFailed": "Error al restaurar. Tus datos actuales están intactos.",
+  "importModeTitle": "¿Qué hago con este archivo?",
+  "importModeMerge": "Fusionar con los datos de este teléfono",
+  "importModeRestore": "Reemplazar los datos de este teléfono",
+  "importModeMergeHelp": "Los dos historiales se unen: en cada línea gana la más reciente, una eliminación viaja y ningún bebé del archivo se activa aquí.",
+  "importModeRestoreHelp": "Los datos actuales de este teléfono se borran primero. El archivo se convierte en la única fuente de datos.",
+  "importMappingTitle": "¿Quién es quién?",
+  "importMappingQuestion": "{babyName} (del archivo) — ¿quién es aquí?",
+  "@importMappingQuestion": {
+    "placeholders": {
+      "babyName": {
+        "type": "String"
+      }
+    }
+  },
+  "importMappingActiveTag": "· actual",
+  "importMappingNewBaby": "Bebé nuevo",
+  "importMappingApply": "Iniciar la fusión",
+  "importMergeResultTitle": "Fusión terminada",
+  "importMergeResult": "{rows} línea(s) escrita(s), {profiles} perfil(s) del archivo.",
+  "@importMergeResult": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "profiles": {
+        "type": "int"
+      }
+    }
+  },
+  "importMergeLegacyNote": "Este archivo es anterior a la sincronización: sus líneas no tienen identidad común. Envíale una vez una exportación de este teléfono para que los dos se reconozcan la próxima vez.",
 
   "babyProfilesSectionTitle": "Bebés",
   "babyProfilesEmpty": "Sin perfiles de bebé",

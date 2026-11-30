@@ -279,7 +279,8 @@ void main() {
         final all = await database.getAllMeasurements();
         expect(all, hasLength(1));
         expect(all.single.deletedAt, isNotNull);
-        expect(all.single.deletedAt!, greaterThan(db_const.phaseAStampSentinel));
+        expect(
+            all.single.deletedAt!, greaterThan(db_const.phaseAStampSentinel));
         await assertNoPhaseASentinel(database);
 
         // The filtered reads no longer see it.

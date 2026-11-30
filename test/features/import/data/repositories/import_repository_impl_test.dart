@@ -387,8 +387,7 @@ void main() {
     });
 
     group('the row identity (format 6)', () {
-      test('a uuid that is present but malformed refuses the file',
-          () async {
+      test('a uuid that is present but malformed refuses the file', () async {
         // The parser mints nothing: a wrong value here would be replayed as an
         // identity the other phone cannot recognise, so the gate is on shape,
         // not on "looks like something".
@@ -402,8 +401,7 @@ void main() {
           '019f0e6a-c1e0-7c4a-8f3d-1a2b3c4d5e6f',
         ]) {
           final doc = validDocument(formatVersion: 6);
-          (doc['trackingEvents'] as List<dynamic>)
-              .first['uuid'] = bogus;
+          (doc['trackingEvents'] as List<dynamic>).first['uuid'] = bogus;
           await expectRejected(
             document: doc,
             reason: ImportRejectionReason.invalidRow,
@@ -418,8 +416,8 @@ void main() {
         // never carried a clock; it is "no data", not a timestamp, and LWW
         // compares it as older than everything.
         final doc = validDocument(formatVersion: 6);
-        (doc['trackingEvents'] as List<dynamic>)
-            .first['updatedAtEpochMillis'] = 0;
+        (doc['trackingEvents'] as List<dynamic>).first['updatedAtEpochMillis'] =
+            0;
         await expectRejected(
           document: doc,
           reason: ImportRejectionReason.invalidRow,
@@ -430,8 +428,8 @@ void main() {
       test('a tombstone outside the plausible range refuses the file',
           () async {
         final doc = validDocument(formatVersion: 6);
-        (doc['trackingEvents'] as List<dynamic>)
-            .first['deletedAtEpochMillis'] = 12;
+        (doc['trackingEvents'] as List<dynamic>).first['deletedAtEpochMillis'] =
+            12;
         await expectRejected(
           document: doc,
           reason: ImportRejectionReason.invalidRow,
@@ -1374,22 +1372,25 @@ void main() {
                 'had, and the merge decides what it means');
 
         final events = await database.getAllTrackingEvents();
-        final alive = events.firstWhere((e) => e.uuid == '11111111-1111-4111-8111-111111111111');
+        final alive = events.firstWhere(
+            (e) => e.uuid == '11111111-1111-4111-8111-111111111111');
         expect(alive.updatedAt, 1799000000000);
         expect(alive.deletedAt, isNull);
-        final tombstone =
-            events.firstWhere((e) => e.uuid == '22222222-2222-4222-8222-222222222222');
+        final tombstone = events.firstWhere(
+            (e) => e.uuid == '22222222-2222-4222-8222-222222222222');
         expect(tombstone.updatedAt, 1799000001000);
         expect(tombstone.deletedAt, 1799000002000);
         // The third row carried no Phase A fields: legacy inside a format-6
         // document, minted at insert (D9) — a present, valid identity either
         // way, never the sentinel.
-        final legacy = events.firstWhere((e) => e.uuid != '11111111-1111-4111-8111-111111111111' && e.uuid != '22222222-2222-4222-8222-222222222222');
+        final legacy = events.firstWhere((e) =>
+            e.uuid != '11111111-1111-4111-8111-111111111111' &&
+            e.uuid != '22222222-2222-4222-8222-222222222222');
         expect(isUuid(legacy.uuid), isTrue);
         expect(legacy.updatedAt, greaterThan(db_const.phaseAStampSentinel));
 
-        final profile = (await database.getAllBabyProfiles()).firstWhere(
-            (p) => p.id == 'baby_1');
+        final profile = (await database.getAllBabyProfiles())
+            .firstWhere((p) => p.id == 'baby_1');
         expect(profile.updatedAt, 1799000003000);
         final reminder = (await database.getAllCustomReminders()).single;
         expect(reminder.uuid, '33333333-3333-4333-8333-333333333333');
@@ -1410,8 +1411,8 @@ void main() {
         // first exists for it.
         await repository
             .restore(await repository.parseExport(_jsonOf(validDocument(
-              formatVersion: 5,
-            ))));
+          formatVersion: 5,
+        ))));
         for (final event in await database.getAllTrackingEvents()) {
           expect(isUuid(event.uuid), isTrue);
           expect(event.updatedAt, greaterThan(db_const.phaseAStampSentinel));
