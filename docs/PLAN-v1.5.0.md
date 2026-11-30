@@ -50,9 +50,11 @@ Order is `PLAN-sync-phase-a.md` §11. Each milestone ends green and is committed
 | M8 | 8 | UI: mode choice, profile-mapping step, result screen, l10n fr/en/es | M |
 | M9 | 9 | the AGENTS.md gate: v14→v15 on seeded data, the two-emulator merge round trip, the third-import-zero-writes idempotency proof, `make ci`, store package | M wall-clock |
 
-**Status (2026-12-01, this branch).** M1 through M6 are landed and green: analyze clean,
-1806 tests, coverage 87 %, architecture clean with the oversized-file ratchet at zero,
-complexity at baseline, `make gate` (end-to-end CI mirror) exit 0.
+**Status (2026-12-01, this branch).** M1 through M8 are landed and green: analyze clean,
+1833 tests, coverage 87 %, architecture clean with the oversized-file ratchet at zero,
+complexity at baseline, `make gate` (end-to-end CI mirror) exit 0. Only M9 remains — the
+AGENTS.md gate in full: the two-device merge round trip and the third-import zero-writes
+proof on emulators, then the PR.
 `migration_v14_to_v15_test.dart` is the assert-no-sentinel proof M2 asked for — including one test that
 poisons a row and expects the migration's own guard to throw, because an assertion nobody has seen fire
 is a comment with a query attached. M2 also forced **D18** and the `app_db_migration.dart` split above.
@@ -123,6 +125,22 @@ reminders the transaction itself inserts. 49 domain tests decide the rules befor
 exists; `computeMerge` was split over four private helpers (`_mergeUuidTable`,
 `_mergeCompositeTable`, `_mergeCompletions`, `_mergeProfiles`) to hold the lizard length cap —
 the behaviour is one orchestrator either way.
+
+**M7+M8 landed** (`8dd4d3d`): the transaction and the dialog. `MergeRepositoryImpl` keeps the
+two-step contract — `prepareMapping` is read-only, `merge` is one `database.transaction`: the
+confirmed mapping lands in `profile_aliases` first, then the plan's ops, then the active-profile
+repair — **called**, not copied (audit site 30), which is what keeps B31's unstamped-write
+invariant single-sourced. D17's re-keying runs both ways the plan predicted: satellites of
+reminders that already exist locally are rewritten through `LocalUuidRow.localId`, satellites of
+inserted reminders through the plan's `customSatelliteUuids` map; D16's unmapped satellites are
+skipped, not orphaned; unmapped file babies are inserted inactive (D10); the `legacyRows` flag
+travels from the parse to the outcome so the result screen can say its one D9 line. The dialog
+gains the mode choice (replace / merge — offered only when the local database is non-empty), the
+mapping step (one row per unmapped file baby, local babies tagged active, "a new baby"
+preselected, the list scroll-safe for the fourth child, §7.2), and the merge result screen
+(aggregate counts only, never content). l10n fr/en/es. 24 seam tests prove what the pure plan
+cannot: the right cells land, re-encrypted and re-keyed, all-or-nothing; a second merge of the
+same file writes nothing; the dialog is covered end to end including the mapping flow.
 
 **Gate leg 1 — migration on a device with old data — verified 2026-12-01 on `Small_Phone`.**
 v1.4.0 debug build installed first, a v14 file seeded through raw SQLite (five events, one custom
