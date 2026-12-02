@@ -600,133 +600,18 @@ class ImportRepositoryImpl implements ImportRepository {
       // opt-in the parent turned off before restoring must not survive it.
       await database.delete(database.appSettings).go();
 
-      for (final profile in parsed.babyProfiles) {
-        await database.insertBabyProfile(db_app.BabyProfilesCompanion.insert(
-          // Format 6: the document's stamp travels with the row (LWW for
-          // rename/birth-date edits); every older format mints its own.
-          updatedAt: profile.updatedAt ?? rowStamp(),
-          id: profile.id,
-          name: profile.name,
-          birthDate: profile.birthDateEpochMs,
-          isActive: Value(profile.isActive),
-        ));
-      }
+      await _insertBabyProfiles(database, parsed.babyProfiles);
 
-      for (final event in parsed.trackingEvents) {
-        await database.insertEvent(db_app.TrackingEventsCompanion.insert(
-          // Format 6: the document's identity travels with the row; a null is
-          // the legacy path (D9) and takes a freshly generated one, which is
-          // this row's identity from now on, for this phone and every merge
-          // after it. A non-null already passed the strict gate in the parser.
-          uuid: event.uuid ?? newUuid(),
-          updatedAt: event.updatedAt ?? rowStamp(),
-          // Format 6: a tombstone is replayed as a tombstone. Dropping it
-          // here would resurrect a row the source phone deliberately deleted —
-          // restore is a whole-database replacement, not a union, so there is
-          // no "keep the live local copy" question to ask.
-          deletedAt: Value(event.deletedAt),
-          // Explicit rowid: the autoincrement column is a plain `Value<int>`
-          // in the companion, so the id survives without raw SQL.
-          id: Value(event.id),
-          type: event.type,
-          timestamp: event.timestamp,
-          duration: Value(event.duration),
-          subtype: Value(event.subtype),
-          // The file holds plaintext (the export decrypted it); the database
-          // invariant is ciphertext at rest, so it goes back through the same
-          // service with a fresh IV. An empty note encrypts to '' and reads
-          // back as no note — that is the encryption service's behaviour, not
-          // something this restore invents.
-          notes: Value(
-              event.notes == null ? null : encryption.encrypt(event.notes!)),
-          wasteType: Value(event.wasteType),
-          color: Value(event.color),
-          texture: Value(event.texture),
-          babyId: Value(event.babyId),
-          quantity: Value(event.quantity),
-          // Written from the parsed entity: present in the file (format 3).
-          // or backfilled by the parser (formats 1-2). The DEFAULT value should never be:
-          // The column, which has no knowledge of the row's subtype.
-          unit: event.unit.dbValue,
-        ));
-      }
+      await _insertTrackingEvents(database, encryption, parsed.trackingEvents);
 
-      for (final reminder in parsed.customReminders) {
-        await database.into(database.customReminders).insert(
-              db_app.CustomRemindersCompanion.insert(
-                // Format 6: identity and merge state, same rules as events.
-                // The satellite rows below keep the file's `id` keys (B27),
-                // so the `id` — not the uuid — is what binds the reminder to
-                // its settings and dismissals here; the merge, which may
-                // generate ids, re-keys the satellites through the uuid (D17).
-                uuid: reminder.uuid ?? newUuid(),
-                updatedAt: reminder.updatedAt ?? rowStamp(),
-                deletedAt: Value(reminder.deletedAt),
-                id: Value(reminder.id),
-                label: reminder.label,
-                subtypeValue: Value(reminder.subtypeValue),
-                // M4: The nullable column exists, and the derivation becomes a reality.
-                // — The same rule applies as for all other text (D2): single-spaced.
-                // (`subtypeValue == null`) ⟺ `manual`. The value it holds is:
-                // The file is validated during parsing, but it is not written as is.
-                // It is inconsistent with the `subtypeValue` and therefore cannot...
-                // to settle in by renovating.
-                completionSource: Value(
-                  reminder.subtypeValue == null
-                      ? db_const.completionManual
-                      : db_const.completionFromEvents,
-                ),
-                frequency: reminder.frequency,
-                intervalDays: Value(reminder.intervalDays),
-                // `null` for every file before v14 — see the entity's field.
-                frequencyDate: Value(reminder.frequencyDate),
-                // Absent in format 1 backups: shared.
-                babyId: Value(reminder.babyId),
-              ),
-            );
-      }
+      await _insertCustomReminders(database, parsed.customReminders);
 
       await _insertReminderSettings(
           database, parsed.reminderSettings, parsed.formatVersion);
 
-      for (final dismissal in parsed.reminderDismissals) {
-        await database.into(database.reminderDismissals).insert(
-              db_app.ReminderDismissalsCompanion.insert(
-                // Format 6: the document's stamp; older formats mint one.
-                updatedAt: dismissal.updatedAt ?? rowStamp(),
-                babyId: Value(dismissal.babyId),
-                itemId: dismissal.itemId,
-                dismissedAt: dismissal.dismissedAt,
-              ),
-            );
-      }
+      await _insertReminderDismissals(database, parsed.reminderDismissals);
 
-      for (final measurement in parsed.measurements) {
-        await database.into(database.measurements).insert(
-              db_app.MeasurementsCompanion.insert(
-                // Format 6: identity and merge state, same rules as events.
-                uuid: measurement.uuid ?? newUuid(),
-                updatedAt: measurement.updatedAt ?? rowStamp(),
-                deletedAt: Value(measurement.deletedAt),
-                // Explicit rowid, similar to events: the file ID is...
-                // l'id de la table.
-                id: Value(measurement.id),
-                babyId: Value(measurement.babyId),
-                kind: measurement.kind,
-                // The file contains the number in plain text (the export process decrypted it).
-                // The "resting state" invariant value is being processed again by the same department.
-                // IV. Expenses, such as event costs.
-                value: encryption.encrypt(measurement.value),
-                unit: measurement.unit,
-                recordedAt: measurement.recordedAt,
-                notes: Value(
-                  measurement.notes == null
-                      ? null
-                      : encryption.encrypt(measurement.notes!),
-                ),
-              ),
-            );
-      }
+      await _insertMeasurements(database, encryption, parsed.measurements);
 
       await _insertReminderCompletions(database, parsed.reminderCompletions);
 
