@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mamadera/core/services/encryption_service.dart';
+import 'package:mamadera/core/services/uuid.dart';
 // Alias for the drift database (different from the entity domain).
 import 'package:mamadera/data/local/app_db.dart' as db_app;
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/home/data/repositories/tracking_repository_impl.dart';
 import 'package:mamadera/shared/domain/entities/tracking_enums.dart';
 import 'package:mamadera/shared/domain/entities/tracking_event.dart';
@@ -166,6 +168,8 @@ void main() {
               notes: null,
               wasteType: null,
               color: null,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           ]);
 
@@ -200,6 +204,8 @@ void main() {
               notes: null,
               wasteType: null,
               color: null,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           ]);
 
@@ -234,6 +240,8 @@ void main() {
               notes: 'encrypted_note_value',
               wasteType: null,
               color: null,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           ]);
 
@@ -256,6 +264,8 @@ void main() {
               notes: null,
               wasteType: WasteType.pipi.dbValue,
               color: pipiColorJauneClair.value,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           ]);
 
@@ -281,6 +291,8 @@ void main() {
                   null, // diaper events have no subtype            notes: null,
               wasteType: WasteType.caca.dbValue,
               color: cacaColorMeconium.value,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           ]);
 
@@ -308,6 +320,8 @@ void main() {
                   null, // diaper events have no subtype            notes: null,
               wasteType: WasteType.lesDeux.dbValue,
               color: colorPipe,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           ]);
 
@@ -333,6 +347,8 @@ void main() {
               notes: null,
               wasteType: WasteType.lesDeux.dbValue,
               color: pipiColorJauneClair.value,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           ]);
 
@@ -357,6 +373,8 @@ void main() {
               notes: null,
               wasteType: WasteType.pipi.dbValue,
               color: null,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           ]);
 
@@ -381,6 +399,8 @@ void main() {
               notes: null,
               wasteType: WasteType.caca.dbValue,
               color: '', // empty string — should be ignored
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           ]);
 
@@ -425,6 +445,8 @@ void main() {
               notes: null,
               wasteType: WasteType.pipi.dbValue,
               color: pipiColorRoseUrates.value,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           ]);
 
@@ -474,6 +496,8 @@ void main() {
               notes: null,
               wasteType: null,
               color: null,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           ]);
 
@@ -501,6 +525,8 @@ void main() {
               notes: null,
               wasteType: null,
               color: null,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
             db_app.TrackingEvent(
               unit: 'ml',
@@ -512,6 +538,8 @@ void main() {
               notes: null,
               wasteType: null,
               color: null,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           ]);
 
@@ -538,6 +566,8 @@ void main() {
               notes: null,
               wasteType: null,
               color: null,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
             db_app.TrackingEvent(
               unit: 'ml',
@@ -549,6 +579,8 @@ void main() {
               notes: null,
               wasteType: null,
               color: null,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           ]);
 
@@ -575,6 +607,8 @@ void main() {
               notes: null,
               wasteType: null,
               color: null,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           ]);
 

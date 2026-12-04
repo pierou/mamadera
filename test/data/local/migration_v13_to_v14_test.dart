@@ -4,6 +4,8 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/db_constants.dart' as db_const;
+import 'user_version.dart';
 
 /// Empty [GeneratedDatabase] shell used solely for executing raw SQL on a
 /// file, without any tables defined by Drift.
@@ -226,7 +228,7 @@ void main() {
         ));
 
     final db = await openMigrated();
-    expect(db.schemaVersion, 14);
+    expect(await userVersionOf(db), db_const.currentSchemaVersion);
 
     // The explicit off survives byte-for-byte: the migration has no UPDATE.
     final rows = await vitaminDRows(db);
@@ -308,8 +310,9 @@ void main() {
 
     final info =
         await db.customSelect("PRAGMA table_info('reminder_settings')").get();
+    final names = info.map((r) => r.read<String>('name')).toList();
     expect(
-        info.map((r) => r.read<String>('name')),
+        names.take(3 + _v14Columns.length),
         [
           'baby_id',
           'item_id',
@@ -317,7 +320,9 @@ void main() {
           ..._v14Columns,
         ],
         reason: 'the ALTER order is the drift declaration order — parity with '
-            'a fresh install depends on it');
+            'a fresh install depends on it. A prefix, not the whole list: v15 '
+            'appends its Phase A columns after these, and `schema_parity_test` '
+            'is what compares the tail.');
 
     final row = await db
         .customSelect(
@@ -345,7 +350,7 @@ void main() {
     final db = AppDatabase(LazyDatabase(() => NativeDatabase(freshFile)));
     addTearDown(db.close);
 
-    expect(db.schemaVersion, 14);
+    expect(await userVersionOf(db), db_const.currentSchemaVersion);
     await db.customSelect('SELECT 1').get(); // triggers onCreate
 
     final info =

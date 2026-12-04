@@ -156,6 +156,47 @@ DateTime _checkRange(DateTime moment, String section) {
   return moment;
 }
 
+/// Optional row identity (format 6, D9/D15): the strict gate from
+/// `core/services/uuid.dart`.
+///
+/// Absent is the legacy path — every format ≤ 5 row, where the restore
+/// generates an identity at insert. Present means the file claims to carry
+/// one, and a claim is checked: `isUuid` refuses the migration sentinel `''`
+/// (a database-side poison value that a file must never contain), uppercase
+/// (this app only ever writes lowercase), and every non-v4 shape. A malformed
+/// identity is a bug on the exporting device or a hand-edit, and re-keying it
+/// silently is how a restore duplicates a row — so the file is refused.
+String? _optionalUuid(Map<String, dynamic> row, String key, String section) {
+  final value = row[key];
+  if (value == null) return null;
+  if (value is! String || !isUuid(value)) {
+    throw ImportFormatException(ImportRejectionReason.invalidRow,
+        section: section);
+  }
+  return value;
+}
+
+/// Optional epoch-MILLISECONDS instant (format 6): absent is the legacy path,
+/// present must be a plausible millisecond value.
+///
+/// The range check reuses [_checkRange] on purpose: the sentinel `0` is a
+/// database-side poison value (a stamp that escapes it loses every D3
+/// comparison to the file, silently), and `0` fails the 1990 lower bound just
+/// like any other out-of-range number. There is deliberately no ISO fallback —
+/// a stamp is machine state, not a moment the parent can read, and an exporter
+/// that wrote one in ISO form is not an exporter.
+int? _optionalEpochMillis(
+    Map<String, dynamic> row, String key, String section) {
+  final value = row[key];
+  if (value == null) return null;
+  if (value is! int) {
+    throw ImportFormatException(ImportRejectionReason.invalidRow,
+        section: section);
+  }
+  _checkRange(DateTime.fromMillisecondsSinceEpoch(value, isUtc: true), section);
+  return value;
+}
+
 void _requireUnique(Object id, Set<Object> seen, String section) {
   if (!seen.add(id)) {
     throw ImportFormatException(ImportRejectionReason.invalidRow,

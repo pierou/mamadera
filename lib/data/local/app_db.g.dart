@@ -35,8 +35,15 @@ class $BabyProfilesTable extends BabyProfiles
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('CHECK ("is_active" IN (0, 1))'),
       defaultValue: const Constant(true));
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
   @override
-  List<GeneratedColumn> get $columns => [id, name, birthDate, isActive];
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [id, name, birthDate, isActive, updatedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -68,6 +75,12 @@ class $BabyProfilesTable extends BabyProfiles
       context.handle(_isActiveMeta,
           isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta));
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
     return context;
   }
 
@@ -85,6 +98,8 @@ class $BabyProfilesTable extends BabyProfiles
           .read(DriftSqlType.int, data['${effectivePrefix}birth_date'])!,
       isActive: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}is_active'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}updated_at'])!,
     );
   }
 
@@ -99,11 +114,31 @@ class BabyProfile extends DataClass implements Insertable<BabyProfile> {
   final String name;
   final int birthDate;
   final bool isActive;
+
+  /// Epoch ms of the last **edit of the baby itself** — a rename, a corrected
+  /// birth date. Schema v15 (Phase A, `PLAN-sync-phase-a.md` §3).
+  ///
+  /// This is not a "row was touched" column, and the difference is load-bearing
+  /// (`PLAN-v1.5.0.md` D10): `is_active` says which baby *this phone* is
+  /// showing, so `setActiveProfile` and the B31 self-heal deliberately do **not**
+  /// stamp it. Were they to stamp it, a parent tapping the other baby's name at
+  /// 11:00 would make this row "newer" than a rename performed on the other
+  /// phone at 10:00, and latest-write-wins would push the old name back across —
+  /// a tap undoing data on a device that is not in the room.
+  ///
+  /// No Drift default, on purpose (`PLAN-v1.5.0.md` D12, the `unit` precedent
+  /// below): the insert companion then *requires* the value, so no write path
+  /// can leave the poison `0` behind, which would lose every comparison to a
+  /// file silently. The `DEFAULT 0` exists only in the v15 `ALTER TABLE`, where
+  /// SQLite needs one to touch a populated table at all; the backfill removes it
+  /// and the migration test asserts that it did.
+  final int updatedAt;
   const BabyProfile(
       {required this.id,
       required this.name,
       required this.birthDate,
-      required this.isActive});
+      required this.isActive,
+      required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -111,6 +146,7 @@ class BabyProfile extends DataClass implements Insertable<BabyProfile> {
     map['name'] = Variable<String>(name);
     map['birth_date'] = Variable<int>(birthDate);
     map['is_active'] = Variable<bool>(isActive);
+    map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
 
@@ -120,6 +156,7 @@ class BabyProfile extends DataClass implements Insertable<BabyProfile> {
       name: Value(name),
       birthDate: Value(birthDate),
       isActive: Value(isActive),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -131,6 +168,7 @@ class BabyProfile extends DataClass implements Insertable<BabyProfile> {
       name: serializer.fromJson<String>(json['name']),
       birthDate: serializer.fromJson<int>(json['birthDate']),
       isActive: serializer.fromJson<bool>(json['isActive']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
   @override
@@ -141,16 +179,22 @@ class BabyProfile extends DataClass implements Insertable<BabyProfile> {
       'name': serializer.toJson<String>(name),
       'birthDate': serializer.toJson<int>(birthDate),
       'isActive': serializer.toJson<bool>(isActive),
+      'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
 
   BabyProfile copyWith(
-          {String? id, String? name, int? birthDate, bool? isActive}) =>
+          {String? id,
+          String? name,
+          int? birthDate,
+          bool? isActive,
+          int? updatedAt}) =>
       BabyProfile(
         id: id ?? this.id,
         name: name ?? this.name,
         birthDate: birthDate ?? this.birthDate,
         isActive: isActive ?? this.isActive,
+        updatedAt: updatedAt ?? this.updatedAt,
       );
   BabyProfile copyWithCompanion(BabyProfilesCompanion data) {
     return BabyProfile(
@@ -158,6 +202,7 @@ class BabyProfile extends DataClass implements Insertable<BabyProfile> {
       name: data.name.present ? data.name.value : this.name,
       birthDate: data.birthDate.present ? data.birthDate.value : this.birthDate,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -167,13 +212,14 @@ class BabyProfile extends DataClass implements Insertable<BabyProfile> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('birthDate: $birthDate, ')
-          ..write('isActive: $isActive')
+          ..write('isActive: $isActive, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, birthDate, isActive);
+  int get hashCode => Object.hash(id, name, birthDate, isActive, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -181,7 +227,8 @@ class BabyProfile extends DataClass implements Insertable<BabyProfile> {
           other.id == this.id &&
           other.name == this.name &&
           other.birthDate == this.birthDate &&
-          other.isActive == this.isActive);
+          other.isActive == this.isActive &&
+          other.updatedAt == this.updatedAt);
 }
 
 class BabyProfilesCompanion extends UpdateCompanion<BabyProfile> {
@@ -189,12 +236,14 @@ class BabyProfilesCompanion extends UpdateCompanion<BabyProfile> {
   final Value<String> name;
   final Value<int> birthDate;
   final Value<bool> isActive;
+  final Value<int> updatedAt;
   final Value<int> rowid;
   const BabyProfilesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.birthDate = const Value.absent(),
     this.isActive = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BabyProfilesCompanion.insert({
@@ -202,15 +251,18 @@ class BabyProfilesCompanion extends UpdateCompanion<BabyProfile> {
     required String name,
     required int birthDate,
     this.isActive = const Value.absent(),
+    required int updatedAt,
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         name = Value(name),
-        birthDate = Value(birthDate);
+        birthDate = Value(birthDate),
+        updatedAt = Value(updatedAt);
   static Insertable<BabyProfile> custom({
     Expression<String>? id,
     Expression<String>? name,
     Expression<int>? birthDate,
     Expression<bool>? isActive,
+    Expression<int>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -218,6 +270,7 @@ class BabyProfilesCompanion extends UpdateCompanion<BabyProfile> {
       if (name != null) 'name': name,
       if (birthDate != null) 'birth_date': birthDate,
       if (isActive != null) 'is_active': isActive,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -227,12 +280,14 @@ class BabyProfilesCompanion extends UpdateCompanion<BabyProfile> {
       Value<String>? name,
       Value<int>? birthDate,
       Value<bool>? isActive,
+      Value<int>? updatedAt,
       Value<int>? rowid}) {
     return BabyProfilesCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       birthDate: birthDate ?? this.birthDate,
       isActive: isActive ?? this.isActive,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -252,6 +307,9 @@ class BabyProfilesCompanion extends UpdateCompanion<BabyProfile> {
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -265,6 +323,7 @@ class BabyProfilesCompanion extends UpdateCompanion<BabyProfile> {
           ..write('name: $name, ')
           ..write('birthDate: $birthDate, ')
           ..write('isActive: $isActive, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -347,6 +406,23 @@ class $TrackingEventsTable extends TrackingEvents
   late final GeneratedColumn<String> unit = GeneratedColumn<String>(
       'unit', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+      'uuid', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -360,7 +436,10 @@ class $TrackingEventsTable extends TrackingEvents
         texture,
         babyId,
         quantity,
-        unit
+        unit,
+        uuid,
+        updatedAt,
+        deletedAt
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -425,6 +504,22 @@ class $TrackingEventsTable extends TrackingEvents
     } else if (isInserting) {
       context.missing(_unitMeta);
     }
+    if (data.containsKey('uuid')) {
+      context.handle(
+          _uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
     return context;
   }
 
@@ -458,6 +553,12 @@ class $TrackingEventsTable extends TrackingEvents
           .read(DriftSqlType.double, data['${effectivePrefix}quantity']),
       unit: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}unit'])!,
+      uuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}deleted_at']),
     );
   }
 
@@ -489,6 +590,45 @@ class TrackingEvent extends DataClass implements Insertable<TrackingEvent> {
   /// unit. The `DEFAULT 'ml'` in the v12 `ALTER TABLE` statement is migration
   /// backfill only: it populates the rows that already existed on disk.
   final String unit;
+
+  /// ── Phase A: cross-device identity, write stamp, tombstone (schema v15) ──
+  ///
+  /// `uuid` exists because the primary key cannot serve: `id` is a local
+  /// autoincrement exported verbatim, so two phones both tracking this baby each
+  /// hold an event 47, an event 48 … and a merge cannot tell a copy from a second
+  /// event (plan §0 fact 2). Identity therefore travels beside the key, never in
+  /// it — which is also what lets the merge insert a file row under a new local
+  /// id without losing anything (D1).
+  ///
+  /// Random v4 from `newUuid()`, generated where the row is born, **never derived
+  /// from content**: a deterministic id would be a stable fingerprint of a named
+  /// infant, and a derived value breaks the moment the content changes.
+  ///
+  /// No Drift default (`PLAN-v1.5.0.md` D12): the insert companion requires the
+  /// caller to name it, so the migration sentinel `''` cannot be written by an
+  /// application code path — and `''` is the one value the UNIQUE index below
+  /// would collide on the instant a second un-stamped row appears.
+  final String uuid;
+
+  /// Epoch ms of the last write to this row. The whole conflict rule is a
+  /// comparison of this number (D3), so `0` means "older than anything" — which
+  /// is why no insert may leave it unset.
+  final int updatedAt;
+
+  /// The parent's delete, `null` = the row is alive (D4).
+  ///
+  /// A delete stops being an erasure and becomes a fact that can travel: the
+  /// merge applies a file tombstone to a local row, and the symmetric case — file
+  /// row alive and newer than the local tombstone — **restores** it. That is the
+  /// only way a deletion loses, and it is documented behaviour, not an accident of
+  /// the algorithm.
+  ///
+  /// Reads that serve the UI or reminder logic must filter this column
+  /// (`deleted_at IS NULL`); the `getAll*` reads deliberately do **not**, because a
+  /// tombstone that cannot be exported cannot propagate. The convention and the two
+  /// highest-risk unfiltered reads are in `SYNC-AUDIT-v150.md` §2 — a deleted event
+  /// that still settles a reminder is a B31-class silent failure.
+  final int? deletedAt;
   const TrackingEvent(
       {required this.id,
       required this.type,
@@ -501,7 +641,10 @@ class TrackingEvent extends DataClass implements Insertable<TrackingEvent> {
       this.texture,
       this.babyId,
       this.quantity,
-      required this.unit});
+      required this.unit,
+      required this.uuid,
+      required this.updatedAt,
+      this.deletedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -533,6 +676,11 @@ class TrackingEvent extends DataClass implements Insertable<TrackingEvent> {
       map['quantity'] = Variable<double>(quantity);
     }
     map['unit'] = Variable<String>(unit);
+    map['uuid'] = Variable<String>(uuid);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
     return map;
   }
 
@@ -563,6 +711,11 @@ class TrackingEvent extends DataClass implements Insertable<TrackingEvent> {
           ? const Value.absent()
           : Value(quantity),
       unit: Value(unit),
+      uuid: Value(uuid),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
     );
   }
 
@@ -582,6 +735,9 @@ class TrackingEvent extends DataClass implements Insertable<TrackingEvent> {
       babyId: serializer.fromJson<String?>(json['babyId']),
       quantity: serializer.fromJson<double?>(json['quantity']),
       unit: serializer.fromJson<String>(json['unit']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
     );
   }
   @override
@@ -600,6 +756,9 @@ class TrackingEvent extends DataClass implements Insertable<TrackingEvent> {
       'babyId': serializer.toJson<String?>(babyId),
       'quantity': serializer.toJson<double?>(quantity),
       'unit': serializer.toJson<String>(unit),
+      'uuid': serializer.toJson<String>(uuid),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
     };
   }
 
@@ -615,7 +774,10 @@ class TrackingEvent extends DataClass implements Insertable<TrackingEvent> {
           Value<String?> texture = const Value.absent(),
           Value<String?> babyId = const Value.absent(),
           Value<double?> quantity = const Value.absent(),
-          String? unit}) =>
+          String? unit,
+          String? uuid,
+          int? updatedAt,
+          Value<int?> deletedAt = const Value.absent()}) =>
       TrackingEvent(
         id: id ?? this.id,
         type: type ?? this.type,
@@ -629,6 +791,9 @@ class TrackingEvent extends DataClass implements Insertable<TrackingEvent> {
         babyId: babyId.present ? babyId.value : this.babyId,
         quantity: quantity.present ? quantity.value : this.quantity,
         unit: unit ?? this.unit,
+        uuid: uuid ?? this.uuid,
+        updatedAt: updatedAt ?? this.updatedAt,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
       );
   TrackingEvent copyWithCompanion(TrackingEventsCompanion data) {
     return TrackingEvent(
@@ -644,6 +809,9 @@ class TrackingEvent extends DataClass implements Insertable<TrackingEvent> {
       babyId: data.babyId.present ? data.babyId.value : this.babyId,
       quantity: data.quantity.present ? data.quantity.value : this.quantity,
       unit: data.unit.present ? data.unit.value : this.unit,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
     );
   }
 
@@ -661,14 +829,31 @@ class TrackingEvent extends DataClass implements Insertable<TrackingEvent> {
           ..write('texture: $texture, ')
           ..write('babyId: $babyId, ')
           ..write('quantity: $quantity, ')
-          ..write('unit: $unit')
+          ..write('unit: $unit, ')
+          ..write('uuid: $uuid, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, type, timestamp, duration, subtype, notes,
-      wasteType, color, texture, babyId, quantity, unit);
+  int get hashCode => Object.hash(
+      id,
+      type,
+      timestamp,
+      duration,
+      subtype,
+      notes,
+      wasteType,
+      color,
+      texture,
+      babyId,
+      quantity,
+      unit,
+      uuid,
+      updatedAt,
+      deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -684,7 +869,10 @@ class TrackingEvent extends DataClass implements Insertable<TrackingEvent> {
           other.texture == this.texture &&
           other.babyId == this.babyId &&
           other.quantity == this.quantity &&
-          other.unit == this.unit);
+          other.unit == this.unit &&
+          other.uuid == this.uuid &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
 }
 
 class TrackingEventsCompanion extends UpdateCompanion<TrackingEvent> {
@@ -700,6 +888,9 @@ class TrackingEventsCompanion extends UpdateCompanion<TrackingEvent> {
   final Value<String?> babyId;
   final Value<double?> quantity;
   final Value<String> unit;
+  final Value<String> uuid;
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
   const TrackingEventsCompanion({
     this.id = const Value.absent(),
     this.type = const Value.absent(),
@@ -713,6 +904,9 @@ class TrackingEventsCompanion extends UpdateCompanion<TrackingEvent> {
     this.babyId = const Value.absent(),
     this.quantity = const Value.absent(),
     this.unit = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
   });
   TrackingEventsCompanion.insert({
     this.id = const Value.absent(),
@@ -727,9 +921,14 @@ class TrackingEventsCompanion extends UpdateCompanion<TrackingEvent> {
     this.babyId = const Value.absent(),
     this.quantity = const Value.absent(),
     required String unit,
+    required String uuid,
+    required int updatedAt,
+    this.deletedAt = const Value.absent(),
   })  : type = Value(type),
         timestamp = Value(timestamp),
-        unit = Value(unit);
+        unit = Value(unit),
+        uuid = Value(uuid),
+        updatedAt = Value(updatedAt);
   static Insertable<TrackingEvent> custom({
     Expression<int>? id,
     Expression<String>? type,
@@ -743,6 +942,9 @@ class TrackingEventsCompanion extends UpdateCompanion<TrackingEvent> {
     Expression<String>? babyId,
     Expression<double>? quantity,
     Expression<String>? unit,
+    Expression<String>? uuid,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -757,6 +959,9 @@ class TrackingEventsCompanion extends UpdateCompanion<TrackingEvent> {
       if (babyId != null) 'baby_id': babyId,
       if (quantity != null) 'quantity': quantity,
       if (unit != null) 'unit': unit,
+      if (uuid != null) 'uuid': uuid,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
     });
   }
 
@@ -772,7 +977,10 @@ class TrackingEventsCompanion extends UpdateCompanion<TrackingEvent> {
       Value<String?>? texture,
       Value<String?>? babyId,
       Value<double?>? quantity,
-      Value<String>? unit}) {
+      Value<String>? unit,
+      Value<String>? uuid,
+      Value<int>? updatedAt,
+      Value<int?>? deletedAt}) {
     return TrackingEventsCompanion(
       id: id ?? this.id,
       type: type ?? this.type,
@@ -786,6 +994,9 @@ class TrackingEventsCompanion extends UpdateCompanion<TrackingEvent> {
       babyId: babyId ?? this.babyId,
       quantity: quantity ?? this.quantity,
       unit: unit ?? this.unit,
+      uuid: uuid ?? this.uuid,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
     );
   }
 
@@ -828,6 +1039,15 @@ class TrackingEventsCompanion extends UpdateCompanion<TrackingEvent> {
     if (unit.present) {
       map['unit'] = Variable<String>(unit.value);
     }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
     return map;
   }
 
@@ -845,7 +1065,10 @@ class TrackingEventsCompanion extends UpdateCompanion<TrackingEvent> {
           ..write('texture: $texture, ')
           ..write('babyId: $babyId, ')
           ..write('quantity: $quantity, ')
-          ..write('unit: $unit')
+          ..write('unit: $unit, ')
+          ..write('uuid: $uuid, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
           ..write(')'))
         .toString();
   }
@@ -875,8 +1098,15 @@ class $ReminderDismissalsTable extends ReminderDismissals
   late final GeneratedColumn<DateTime> dismissedAt = GeneratedColumn<DateTime>(
       'dismissed_at', aliasedName, false,
       type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
   @override
-  List<GeneratedColumn> get $columns => [babyId, itemId, dismissedAt];
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [babyId, itemId, dismissedAt, updatedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -905,6 +1135,12 @@ class $ReminderDismissalsTable extends ReminderDismissals
     } else if (isInserting) {
       context.missing(_dismissedAtMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
     return context;
   }
 
@@ -920,6 +1156,8 @@ class $ReminderDismissalsTable extends ReminderDismissals
           .read(DriftSqlType.string, data['${effectivePrefix}item_id'])!,
       dismissedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}dismissed_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}updated_at'])!,
     );
   }
 
@@ -935,14 +1173,23 @@ class ReminderDismissal extends DataClass
   final String babyId;
   final String itemId;
   final DateTime dismissedAt;
+
+  /// Epoch ms of the last write (schema v15). Identity is already the primary key,
+  /// so this row needs no `uuid` (plan §3); it needs the stamp because the merge
+  /// resolves two devices dismissing the same `(baby, item)` by comparing it (D3).
+  final int updatedAt;
   const ReminderDismissal(
-      {required this.babyId, required this.itemId, required this.dismissedAt});
+      {required this.babyId,
+      required this.itemId,
+      required this.dismissedAt,
+      required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['baby_id'] = Variable<String>(babyId);
     map['item_id'] = Variable<String>(itemId);
     map['dismissed_at'] = Variable<DateTime>(dismissedAt);
+    map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
 
@@ -951,6 +1198,7 @@ class ReminderDismissal extends DataClass
       babyId: Value(babyId),
       itemId: Value(itemId),
       dismissedAt: Value(dismissedAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -961,6 +1209,7 @@ class ReminderDismissal extends DataClass
       babyId: serializer.fromJson<String>(json['babyId']),
       itemId: serializer.fromJson<String>(json['itemId']),
       dismissedAt: serializer.fromJson<DateTime>(json['dismissedAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
   @override
@@ -970,15 +1219,20 @@ class ReminderDismissal extends DataClass
       'babyId': serializer.toJson<String>(babyId),
       'itemId': serializer.toJson<String>(itemId),
       'dismissedAt': serializer.toJson<DateTime>(dismissedAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
 
   ReminderDismissal copyWith(
-          {String? babyId, String? itemId, DateTime? dismissedAt}) =>
+          {String? babyId,
+          String? itemId,
+          DateTime? dismissedAt,
+          int? updatedAt}) =>
       ReminderDismissal(
         babyId: babyId ?? this.babyId,
         itemId: itemId ?? this.itemId,
         dismissedAt: dismissedAt ?? this.dismissedAt,
+        updatedAt: updatedAt ?? this.updatedAt,
       );
   ReminderDismissal copyWithCompanion(ReminderDismissalsCompanion data) {
     return ReminderDismissal(
@@ -986,6 +1240,7 @@ class ReminderDismissal extends DataClass
       itemId: data.itemId.present ? data.itemId.value : this.itemId,
       dismissedAt:
           data.dismissedAt.present ? data.dismissedAt.value : this.dismissedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -994,50 +1249,58 @@ class ReminderDismissal extends DataClass
     return (StringBuffer('ReminderDismissal(')
           ..write('babyId: $babyId, ')
           ..write('itemId: $itemId, ')
-          ..write('dismissedAt: $dismissedAt')
+          ..write('dismissedAt: $dismissedAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(babyId, itemId, dismissedAt);
+  int get hashCode => Object.hash(babyId, itemId, dismissedAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ReminderDismissal &&
           other.babyId == this.babyId &&
           other.itemId == this.itemId &&
-          other.dismissedAt == this.dismissedAt);
+          other.dismissedAt == this.dismissedAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class ReminderDismissalsCompanion extends UpdateCompanion<ReminderDismissal> {
   final Value<String> babyId;
   final Value<String> itemId;
   final Value<DateTime> dismissedAt;
+  final Value<int> updatedAt;
   final Value<int> rowid;
   const ReminderDismissalsCompanion({
     this.babyId = const Value.absent(),
     this.itemId = const Value.absent(),
     this.dismissedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ReminderDismissalsCompanion.insert({
     this.babyId = const Value.absent(),
     required String itemId,
     required DateTime dismissedAt,
+    required int updatedAt,
     this.rowid = const Value.absent(),
   })  : itemId = Value(itemId),
-        dismissedAt = Value(dismissedAt);
+        dismissedAt = Value(dismissedAt),
+        updatedAt = Value(updatedAt);
   static Insertable<ReminderDismissal> custom({
     Expression<String>? babyId,
     Expression<String>? itemId,
     Expression<DateTime>? dismissedAt,
+    Expression<int>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (babyId != null) 'baby_id': babyId,
       if (itemId != null) 'item_id': itemId,
       if (dismissedAt != null) 'dismissed_at': dismissedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1046,11 +1309,13 @@ class ReminderDismissalsCompanion extends UpdateCompanion<ReminderDismissal> {
       {Value<String>? babyId,
       Value<String>? itemId,
       Value<DateTime>? dismissedAt,
+      Value<int>? updatedAt,
       Value<int>? rowid}) {
     return ReminderDismissalsCompanion(
       babyId: babyId ?? this.babyId,
       itemId: itemId ?? this.itemId,
       dismissedAt: dismissedAt ?? this.dismissedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1067,6 +1332,9 @@ class ReminderDismissalsCompanion extends UpdateCompanion<ReminderDismissal> {
     if (dismissedAt.present) {
       map['dismissed_at'] = Variable<DateTime>(dismissedAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1079,6 +1347,7 @@ class ReminderDismissalsCompanion extends UpdateCompanion<ReminderDismissal> {
           ..write('babyId: $babyId, ')
           ..write('itemId: $itemId, ')
           ..write('dismissedAt: $dismissedAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1162,6 +1431,12 @@ class $ReminderSettingsTable extends ReminderSettings
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('CHECK ("removed" IN (0, 1))'),
       defaultValue: const Constant(false));
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
   @override
   List<GeneratedColumn> get $columns => [
         babyId,
@@ -1174,7 +1449,8 @@ class $ReminderSettingsTable extends ReminderSettings
         frequencyDate,
         endDate,
         endAgeMonths,
-        removed
+        removed,
+        updatedAt
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1240,6 +1516,12 @@ class $ReminderSettingsTable extends ReminderSettings
       context.handle(_removedMeta,
           removed.isAcceptableOrUnknown(data['removed']!, _removedMeta));
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
     return context;
   }
 
@@ -1271,6 +1553,8 @@ class $ReminderSettingsTable extends ReminderSettings
           .read(DriftSqlType.int, data['${effectivePrefix}end_age_months']),
       removed: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}removed'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}updated_at'])!,
     );
   }
 
@@ -1321,6 +1605,17 @@ class ReminderSetting extends DataClass implements Insertable<ReminderSetting> {
   /// notification, restorable from the Removed section. Distinct from
   /// [enabled] = `false`, which means "off but visible and re-enableable".
   final bool removed;
+
+  /// Epoch ms of the last write (schema v15). No `uuid`: the primary key
+  /// `(baby_id, item_id)` is already stable across devices for **preset** items,
+  /// which is most of this table's population.
+  ///
+  /// The exception is a `custom_<id>` row, whose `item_id` carries a **local**
+  /// autoincrement id — so the merge re-keys those rows through the custom
+  /// reminder's uuid instead of trusting the key (`PLAN-v1.5.0.md` D17). Without
+  /// the re-key, one reminder's switch, label and end land on a *different*
+  /// reminder on the other phone.
+  final int updatedAt;
   const ReminderSetting(
       {required this.babyId,
       required this.itemId,
@@ -1332,7 +1627,8 @@ class ReminderSetting extends DataClass implements Insertable<ReminderSetting> {
       this.frequencyDate,
       this.endDate,
       this.endAgeMonths,
-      required this.removed});
+      required this.removed,
+      required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1361,6 +1657,7 @@ class ReminderSetting extends DataClass implements Insertable<ReminderSetting> {
       map['end_age_months'] = Variable<int>(endAgeMonths);
     }
     map['removed'] = Variable<bool>(removed);
+    map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
 
@@ -1388,6 +1685,7 @@ class ReminderSetting extends DataClass implements Insertable<ReminderSetting> {
           ? const Value.absent()
           : Value(endAgeMonths),
       removed: Value(removed),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -1406,6 +1704,7 @@ class ReminderSetting extends DataClass implements Insertable<ReminderSetting> {
       endDate: serializer.fromJson<String?>(json['endDate']),
       endAgeMonths: serializer.fromJson<int?>(json['endAgeMonths']),
       removed: serializer.fromJson<bool>(json['removed']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
   @override
@@ -1423,6 +1722,7 @@ class ReminderSetting extends DataClass implements Insertable<ReminderSetting> {
       'endDate': serializer.toJson<String?>(endDate),
       'endAgeMonths': serializer.toJson<int?>(endAgeMonths),
       'removed': serializer.toJson<bool>(removed),
+      'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
 
@@ -1437,7 +1737,8 @@ class ReminderSetting extends DataClass implements Insertable<ReminderSetting> {
           Value<String?> frequencyDate = const Value.absent(),
           Value<String?> endDate = const Value.absent(),
           Value<int?> endAgeMonths = const Value.absent(),
-          bool? removed}) =>
+          bool? removed,
+          int? updatedAt}) =>
       ReminderSetting(
         babyId: babyId ?? this.babyId,
         itemId: itemId ?? this.itemId,
@@ -1453,6 +1754,7 @@ class ReminderSetting extends DataClass implements Insertable<ReminderSetting> {
         endAgeMonths:
             endAgeMonths.present ? endAgeMonths.value : this.endAgeMonths,
         removed: removed ?? this.removed,
+        updatedAt: updatedAt ?? this.updatedAt,
       );
   ReminderSetting copyWithCompanion(ReminderSettingsCompanion data) {
     return ReminderSetting(
@@ -1473,6 +1775,7 @@ class ReminderSetting extends DataClass implements Insertable<ReminderSetting> {
           ? data.endAgeMonths.value
           : this.endAgeMonths,
       removed: data.removed.present ? data.removed.value : this.removed,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -1489,14 +1792,26 @@ class ReminderSetting extends DataClass implements Insertable<ReminderSetting> {
           ..write('frequencyDate: $frequencyDate, ')
           ..write('endDate: $endDate, ')
           ..write('endAgeMonths: $endAgeMonths, ')
-          ..write('removed: $removed')
+          ..write('removed: $removed, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(babyId, itemId, enabled, time, label,
-      frequency, intervalDays, frequencyDate, endDate, endAgeMonths, removed);
+  int get hashCode => Object.hash(
+      babyId,
+      itemId,
+      enabled,
+      time,
+      label,
+      frequency,
+      intervalDays,
+      frequencyDate,
+      endDate,
+      endAgeMonths,
+      removed,
+      updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1511,7 +1826,8 @@ class ReminderSetting extends DataClass implements Insertable<ReminderSetting> {
           other.frequencyDate == this.frequencyDate &&
           other.endDate == this.endDate &&
           other.endAgeMonths == this.endAgeMonths &&
-          other.removed == this.removed);
+          other.removed == this.removed &&
+          other.updatedAt == this.updatedAt);
 }
 
 class ReminderSettingsCompanion extends UpdateCompanion<ReminderSetting> {
@@ -1526,6 +1842,7 @@ class ReminderSettingsCompanion extends UpdateCompanion<ReminderSetting> {
   final Value<String?> endDate;
   final Value<int?> endAgeMonths;
   final Value<bool> removed;
+  final Value<int> updatedAt;
   final Value<int> rowid;
   const ReminderSettingsCompanion({
     this.babyId = const Value.absent(),
@@ -1539,6 +1856,7 @@ class ReminderSettingsCompanion extends UpdateCompanion<ReminderSetting> {
     this.endDate = const Value.absent(),
     this.endAgeMonths = const Value.absent(),
     this.removed = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ReminderSettingsCompanion.insert({
@@ -1553,9 +1871,11 @@ class ReminderSettingsCompanion extends UpdateCompanion<ReminderSetting> {
     this.endDate = const Value.absent(),
     this.endAgeMonths = const Value.absent(),
     this.removed = const Value.absent(),
+    required int updatedAt,
     this.rowid = const Value.absent(),
   })  : itemId = Value(itemId),
-        enabled = Value(enabled);
+        enabled = Value(enabled),
+        updatedAt = Value(updatedAt);
   static Insertable<ReminderSetting> custom({
     Expression<String>? babyId,
     Expression<String>? itemId,
@@ -1568,6 +1888,7 @@ class ReminderSettingsCompanion extends UpdateCompanion<ReminderSetting> {
     Expression<String>? endDate,
     Expression<int>? endAgeMonths,
     Expression<bool>? removed,
+    Expression<int>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1582,6 +1903,7 @@ class ReminderSettingsCompanion extends UpdateCompanion<ReminderSetting> {
       if (endDate != null) 'end_date': endDate,
       if (endAgeMonths != null) 'end_age_months': endAgeMonths,
       if (removed != null) 'removed': removed,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1598,6 +1920,7 @@ class ReminderSettingsCompanion extends UpdateCompanion<ReminderSetting> {
       Value<String?>? endDate,
       Value<int?>? endAgeMonths,
       Value<bool>? removed,
+      Value<int>? updatedAt,
       Value<int>? rowid}) {
     return ReminderSettingsCompanion(
       babyId: babyId ?? this.babyId,
@@ -1611,6 +1934,7 @@ class ReminderSettingsCompanion extends UpdateCompanion<ReminderSetting> {
       endDate: endDate ?? this.endDate,
       endAgeMonths: endAgeMonths ?? this.endAgeMonths,
       removed: removed ?? this.removed,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1651,6 +1975,9 @@ class ReminderSettingsCompanion extends UpdateCompanion<ReminderSetting> {
     if (removed.present) {
       map['removed'] = Variable<bool>(removed.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1671,6 +1998,7 @@ class ReminderSettingsCompanion extends UpdateCompanion<ReminderSetting> {
           ..write('endDate: $endDate, ')
           ..write('endAgeMonths: $endAgeMonths, ')
           ..write('removed: $removed, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1739,6 +2067,23 @@ class $CustomRemindersTable extends CustomReminders
   late final GeneratedColumn<String> frequencyDate = GeneratedColumn<String>(
       'frequency_date', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+      'uuid', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -1748,7 +2093,10 @@ class $CustomRemindersTable extends CustomReminders
         frequency,
         intervalDays,
         completionSource,
-        frequencyDate
+        frequencyDate,
+        uuid,
+        updatedAt,
+        deletedAt
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1803,6 +2151,22 @@ class $CustomRemindersTable extends CustomReminders
           frequencyDate.isAcceptableOrUnknown(
               data['frequency_date']!, _frequencyDateMeta));
     }
+    if (data.containsKey('uuid')) {
+      context.handle(
+          _uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
     return context;
   }
 
@@ -1828,6 +2192,12 @@ class $CustomRemindersTable extends CustomReminders
           DriftSqlType.string, data['${effectivePrefix}completion_source'])!,
       frequencyDate: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}frequency_date']),
+      uuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}deleted_at']),
     );
   }
 
@@ -1877,6 +2247,22 @@ class CustomReminder extends DataClass implements Insertable<CustomReminder> {
   /// (beside `interval_days`) makes a fresh install and an upgraded one disagree
   /// on column order — a red test with no user-visible cause.
   final String? frequencyDate;
+
+  /// ── Phase A identity / stamp / tombstone (schema v15) ──
+  ///
+  /// The same three columns and the same reasons as `TrackingEvents.uuid`,
+  /// `.updatedAt` and `.deletedAt`. Appended **after** [frequencyDate] for the
+  /// reason already recorded there: `ALTER TABLE` appends, and
+  /// `schema_parity_test` compares column order between a fresh install and a
+  /// migrated one.
+  ///
+  /// A tombstoned custom reminder is the one row whose invisibility has three
+  /// places: it must stay out of the settings list, out of the home section **and
+  /// out of the OS notification plan** — an armed notification for a reminder the
+  /// parent deleted is as bad as rendering it (`SYNC-AUDIT-v150.md` §2 row 7).
+  final String uuid;
+  final int updatedAt;
+  final int? deletedAt;
   const CustomReminder(
       {required this.id,
       required this.babyId,
@@ -1885,7 +2271,10 @@ class CustomReminder extends DataClass implements Insertable<CustomReminder> {
       required this.frequency,
       this.intervalDays,
       required this.completionSource,
-      this.frequencyDate});
+      this.frequencyDate,
+      required this.uuid,
+      required this.updatedAt,
+      this.deletedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1902,6 +2291,11 @@ class CustomReminder extends DataClass implements Insertable<CustomReminder> {
     map['completion_source'] = Variable<String>(completionSource);
     if (!nullToAbsent || frequencyDate != null) {
       map['frequency_date'] = Variable<String>(frequencyDate);
+    }
+    map['uuid'] = Variable<String>(uuid);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
     }
     return map;
   }
@@ -1922,6 +2316,11 @@ class CustomReminder extends DataClass implements Insertable<CustomReminder> {
       frequencyDate: frequencyDate == null && nullToAbsent
           ? const Value.absent()
           : Value(frequencyDate),
+      uuid: Value(uuid),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
     );
   }
 
@@ -1937,6 +2336,9 @@ class CustomReminder extends DataClass implements Insertable<CustomReminder> {
       intervalDays: serializer.fromJson<int?>(json['intervalDays']),
       completionSource: serializer.fromJson<String>(json['completionSource']),
       frequencyDate: serializer.fromJson<String?>(json['frequencyDate']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
     );
   }
   @override
@@ -1951,6 +2353,9 @@ class CustomReminder extends DataClass implements Insertable<CustomReminder> {
       'intervalDays': serializer.toJson<int?>(intervalDays),
       'completionSource': serializer.toJson<String>(completionSource),
       'frequencyDate': serializer.toJson<String?>(frequencyDate),
+      'uuid': serializer.toJson<String>(uuid),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
     };
   }
 
@@ -1962,7 +2367,10 @@ class CustomReminder extends DataClass implements Insertable<CustomReminder> {
           String? frequency,
           Value<int?> intervalDays = const Value.absent(),
           String? completionSource,
-          Value<String?> frequencyDate = const Value.absent()}) =>
+          Value<String?> frequencyDate = const Value.absent(),
+          String? uuid,
+          int? updatedAt,
+          Value<int?> deletedAt = const Value.absent()}) =>
       CustomReminder(
         id: id ?? this.id,
         babyId: babyId ?? this.babyId,
@@ -1975,6 +2383,9 @@ class CustomReminder extends DataClass implements Insertable<CustomReminder> {
         completionSource: completionSource ?? this.completionSource,
         frequencyDate:
             frequencyDate.present ? frequencyDate.value : this.frequencyDate,
+        uuid: uuid ?? this.uuid,
+        updatedAt: updatedAt ?? this.updatedAt,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
       );
   CustomReminder copyWithCompanion(CustomRemindersCompanion data) {
     return CustomReminder(
@@ -1994,6 +2405,9 @@ class CustomReminder extends DataClass implements Insertable<CustomReminder> {
       frequencyDate: data.frequencyDate.present
           ? data.frequencyDate.value
           : this.frequencyDate,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
     );
   }
 
@@ -2007,14 +2421,27 @@ class CustomReminder extends DataClass implements Insertable<CustomReminder> {
           ..write('frequency: $frequency, ')
           ..write('intervalDays: $intervalDays, ')
           ..write('completionSource: $completionSource, ')
-          ..write('frequencyDate: $frequencyDate')
+          ..write('frequencyDate: $frequencyDate, ')
+          ..write('uuid: $uuid, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, babyId, label, subtypeValue, frequency,
-      intervalDays, completionSource, frequencyDate);
+  int get hashCode => Object.hash(
+      id,
+      babyId,
+      label,
+      subtypeValue,
+      frequency,
+      intervalDays,
+      completionSource,
+      frequencyDate,
+      uuid,
+      updatedAt,
+      deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2026,7 +2453,10 @@ class CustomReminder extends DataClass implements Insertable<CustomReminder> {
           other.frequency == this.frequency &&
           other.intervalDays == this.intervalDays &&
           other.completionSource == this.completionSource &&
-          other.frequencyDate == this.frequencyDate);
+          other.frequencyDate == this.frequencyDate &&
+          other.uuid == this.uuid &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
 }
 
 class CustomRemindersCompanion extends UpdateCompanion<CustomReminder> {
@@ -2038,6 +2468,9 @@ class CustomRemindersCompanion extends UpdateCompanion<CustomReminder> {
   final Value<int?> intervalDays;
   final Value<String> completionSource;
   final Value<String?> frequencyDate;
+  final Value<String> uuid;
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
   const CustomRemindersCompanion({
     this.id = const Value.absent(),
     this.babyId = const Value.absent(),
@@ -2047,6 +2480,9 @@ class CustomRemindersCompanion extends UpdateCompanion<CustomReminder> {
     this.intervalDays = const Value.absent(),
     this.completionSource = const Value.absent(),
     this.frequencyDate = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
   });
   CustomRemindersCompanion.insert({
     this.id = const Value.absent(),
@@ -2057,8 +2493,13 @@ class CustomRemindersCompanion extends UpdateCompanion<CustomReminder> {
     this.intervalDays = const Value.absent(),
     this.completionSource = const Value.absent(),
     this.frequencyDate = const Value.absent(),
+    required String uuid,
+    required int updatedAt,
+    this.deletedAt = const Value.absent(),
   })  : label = Value(label),
-        frequency = Value(frequency);
+        frequency = Value(frequency),
+        uuid = Value(uuid),
+        updatedAt = Value(updatedAt);
   static Insertable<CustomReminder> custom({
     Expression<int>? id,
     Expression<String>? babyId,
@@ -2068,6 +2509,9 @@ class CustomRemindersCompanion extends UpdateCompanion<CustomReminder> {
     Expression<int>? intervalDays,
     Expression<String>? completionSource,
     Expression<String>? frequencyDate,
+    Expression<String>? uuid,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2078,6 +2522,9 @@ class CustomRemindersCompanion extends UpdateCompanion<CustomReminder> {
       if (intervalDays != null) 'interval_days': intervalDays,
       if (completionSource != null) 'completion_source': completionSource,
       if (frequencyDate != null) 'frequency_date': frequencyDate,
+      if (uuid != null) 'uuid': uuid,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
     });
   }
 
@@ -2089,7 +2536,10 @@ class CustomRemindersCompanion extends UpdateCompanion<CustomReminder> {
       Value<String>? frequency,
       Value<int?>? intervalDays,
       Value<String>? completionSource,
-      Value<String?>? frequencyDate}) {
+      Value<String?>? frequencyDate,
+      Value<String>? uuid,
+      Value<int>? updatedAt,
+      Value<int?>? deletedAt}) {
     return CustomRemindersCompanion(
       id: id ?? this.id,
       babyId: babyId ?? this.babyId,
@@ -2099,6 +2549,9 @@ class CustomRemindersCompanion extends UpdateCompanion<CustomReminder> {
       intervalDays: intervalDays ?? this.intervalDays,
       completionSource: completionSource ?? this.completionSource,
       frequencyDate: frequencyDate ?? this.frequencyDate,
+      uuid: uuid ?? this.uuid,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
     );
   }
 
@@ -2129,6 +2582,15 @@ class CustomRemindersCompanion extends UpdateCompanion<CustomReminder> {
     if (frequencyDate.present) {
       map['frequency_date'] = Variable<String>(frequencyDate.value);
     }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
     return map;
   }
 
@@ -2142,7 +2604,10 @@ class CustomRemindersCompanion extends UpdateCompanion<CustomReminder> {
           ..write('frequency: $frequency, ')
           ..write('intervalDays: $intervalDays, ')
           ..write('completionSource: $completionSource, ')
-          ..write('frequencyDate: $frequencyDate')
+          ..write('frequencyDate: $frequencyDate, ')
+          ..write('uuid: $uuid, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
           ..write(')'))
         .toString();
   }
@@ -2194,9 +2659,36 @@ class $MeasurementsTable extends Measurements
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
       'notes', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, babyId, kind, value, unit, recordedAt, notes];
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+      'uuid', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        babyId,
+        kind,
+        value,
+        unit,
+        recordedAt,
+        notes,
+        uuid,
+        updatedAt,
+        deletedAt
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2244,6 +2736,22 @@ class $MeasurementsTable extends Measurements
       context.handle(
           _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
     }
+    if (data.containsKey('uuid')) {
+      context.handle(
+          _uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
     return context;
   }
 
@@ -2267,6 +2775,12 @@ class $MeasurementsTable extends Measurements
           .read(DriftSqlType.dateTime, data['${effectivePrefix}recorded_at'])!,
       notes: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}notes']),
+      uuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}deleted_at']),
     );
   }
 
@@ -2286,6 +2800,17 @@ class Measurement extends DataClass implements Insertable<Measurement> {
   final String unit;
   final DateTime recordedAt;
   final String? notes;
+
+  /// ── Phase A identity / stamp / tombstone (schema v15) ──
+  ///
+  /// Reasons as in `TrackingEvents`. One local difference worth stating: the
+  /// growth screen reads the **latest** value per kind by sorting a list and
+  /// taking its first row, so an unfiltered read here does not merely show one
+  /// extra row — a deleted measurement becomes the number on the card and the
+  /// prefill of the entry sheet (`SYNC-AUDIT-v150.md` §2.1 item 3).
+  final String uuid;
+  final int updatedAt;
+  final int? deletedAt;
   const Measurement(
       {required this.id,
       this.babyId,
@@ -2293,7 +2818,10 @@ class Measurement extends DataClass implements Insertable<Measurement> {
       required this.value,
       required this.unit,
       required this.recordedAt,
-      this.notes});
+      this.notes,
+      required this.uuid,
+      required this.updatedAt,
+      this.deletedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2307,6 +2835,11 @@ class Measurement extends DataClass implements Insertable<Measurement> {
     map['recorded_at'] = Variable<DateTime>(recordedAt);
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
+    }
+    map['uuid'] = Variable<String>(uuid);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
     }
     return map;
   }
@@ -2322,6 +2855,11 @@ class Measurement extends DataClass implements Insertable<Measurement> {
       recordedAt: Value(recordedAt),
       notes:
           notes == null && nullToAbsent ? const Value.absent() : Value(notes),
+      uuid: Value(uuid),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
     );
   }
 
@@ -2336,6 +2874,9 @@ class Measurement extends DataClass implements Insertable<Measurement> {
       unit: serializer.fromJson<String>(json['unit']),
       recordedAt: serializer.fromJson<DateTime>(json['recordedAt']),
       notes: serializer.fromJson<String?>(json['notes']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
     );
   }
   @override
@@ -2349,6 +2890,9 @@ class Measurement extends DataClass implements Insertable<Measurement> {
       'unit': serializer.toJson<String>(unit),
       'recordedAt': serializer.toJson<DateTime>(recordedAt),
       'notes': serializer.toJson<String?>(notes),
+      'uuid': serializer.toJson<String>(uuid),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
     };
   }
 
@@ -2359,7 +2903,10 @@ class Measurement extends DataClass implements Insertable<Measurement> {
           String? value,
           String? unit,
           DateTime? recordedAt,
-          Value<String?> notes = const Value.absent()}) =>
+          Value<String?> notes = const Value.absent(),
+          String? uuid,
+          int? updatedAt,
+          Value<int?> deletedAt = const Value.absent()}) =>
       Measurement(
         id: id ?? this.id,
         babyId: babyId.present ? babyId.value : this.babyId,
@@ -2368,6 +2915,9 @@ class Measurement extends DataClass implements Insertable<Measurement> {
         unit: unit ?? this.unit,
         recordedAt: recordedAt ?? this.recordedAt,
         notes: notes.present ? notes.value : this.notes,
+        uuid: uuid ?? this.uuid,
+        updatedAt: updatedAt ?? this.updatedAt,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
       );
   Measurement copyWithCompanion(MeasurementsCompanion data) {
     return Measurement(
@@ -2379,6 +2929,9 @@ class Measurement extends DataClass implements Insertable<Measurement> {
       recordedAt:
           data.recordedAt.present ? data.recordedAt.value : this.recordedAt,
       notes: data.notes.present ? data.notes.value : this.notes,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
     );
   }
 
@@ -2391,14 +2944,17 @@ class Measurement extends DataClass implements Insertable<Measurement> {
           ..write('value: $value, ')
           ..write('unit: $unit, ')
           ..write('recordedAt: $recordedAt, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('uuid: $uuid, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, babyId, kind, value, unit, recordedAt, notes);
+  int get hashCode => Object.hash(id, babyId, kind, value, unit, recordedAt,
+      notes, uuid, updatedAt, deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2409,7 +2965,10 @@ class Measurement extends DataClass implements Insertable<Measurement> {
           other.value == this.value &&
           other.unit == this.unit &&
           other.recordedAt == this.recordedAt &&
-          other.notes == this.notes);
+          other.notes == this.notes &&
+          other.uuid == this.uuid &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
 }
 
 class MeasurementsCompanion extends UpdateCompanion<Measurement> {
@@ -2420,6 +2979,9 @@ class MeasurementsCompanion extends UpdateCompanion<Measurement> {
   final Value<String> unit;
   final Value<DateTime> recordedAt;
   final Value<String?> notes;
+  final Value<String> uuid;
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
   const MeasurementsCompanion({
     this.id = const Value.absent(),
     this.babyId = const Value.absent(),
@@ -2428,6 +2990,9 @@ class MeasurementsCompanion extends UpdateCompanion<Measurement> {
     this.unit = const Value.absent(),
     this.recordedAt = const Value.absent(),
     this.notes = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
   });
   MeasurementsCompanion.insert({
     this.id = const Value.absent(),
@@ -2437,10 +3002,15 @@ class MeasurementsCompanion extends UpdateCompanion<Measurement> {
     required String unit,
     required DateTime recordedAt,
     this.notes = const Value.absent(),
+    required String uuid,
+    required int updatedAt,
+    this.deletedAt = const Value.absent(),
   })  : kind = Value(kind),
         value = Value(value),
         unit = Value(unit),
-        recordedAt = Value(recordedAt);
+        recordedAt = Value(recordedAt),
+        uuid = Value(uuid),
+        updatedAt = Value(updatedAt);
   static Insertable<Measurement> custom({
     Expression<int>? id,
     Expression<String>? babyId,
@@ -2449,6 +3019,9 @@ class MeasurementsCompanion extends UpdateCompanion<Measurement> {
     Expression<String>? unit,
     Expression<DateTime>? recordedAt,
     Expression<String>? notes,
+    Expression<String>? uuid,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2458,6 +3031,9 @@ class MeasurementsCompanion extends UpdateCompanion<Measurement> {
       if (unit != null) 'unit': unit,
       if (recordedAt != null) 'recorded_at': recordedAt,
       if (notes != null) 'notes': notes,
+      if (uuid != null) 'uuid': uuid,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
     });
   }
 
@@ -2468,7 +3044,10 @@ class MeasurementsCompanion extends UpdateCompanion<Measurement> {
       Value<String>? value,
       Value<String>? unit,
       Value<DateTime>? recordedAt,
-      Value<String?>? notes}) {
+      Value<String?>? notes,
+      Value<String>? uuid,
+      Value<int>? updatedAt,
+      Value<int?>? deletedAt}) {
     return MeasurementsCompanion(
       id: id ?? this.id,
       babyId: babyId ?? this.babyId,
@@ -2477,6 +3056,9 @@ class MeasurementsCompanion extends UpdateCompanion<Measurement> {
       unit: unit ?? this.unit,
       recordedAt: recordedAt ?? this.recordedAt,
       notes: notes ?? this.notes,
+      uuid: uuid ?? this.uuid,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
     );
   }
 
@@ -2504,6 +3086,15 @@ class MeasurementsCompanion extends UpdateCompanion<Measurement> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
     return map;
   }
 
@@ -2516,7 +3107,10 @@ class MeasurementsCompanion extends UpdateCompanion<Measurement> {
           ..write('value: $value, ')
           ..write('unit: $unit, ')
           ..write('recordedAt: $recordedAt, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('uuid: $uuid, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
           ..write(')'))
         .toString();
   }
@@ -2555,8 +3149,13 @@ class $ReminderCompletionsTable extends ReminderCompletions
   late final GeneratedColumn<DateTime> completedAt = GeneratedColumn<DateTime>(
       'completed_at', aliasedName, false,
       type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
   @override
-  List<GeneratedColumn> get $columns => [id, babyId, itemId, completedAt];
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+      'uuid', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [id, babyId, itemId, completedAt, uuid];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2588,6 +3187,12 @@ class $ReminderCompletionsTable extends ReminderCompletions
     } else if (isInserting) {
       context.missing(_completedAtMeta);
     }
+    if (data.containsKey('uuid')) {
+      context.handle(
+          _uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
     return context;
   }
 
@@ -2605,6 +3210,8 @@ class $ReminderCompletionsTable extends ReminderCompletions
           .read(DriftSqlType.string, data['${effectivePrefix}item_id'])!,
       completedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}completed_at'])!,
+      uuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
     );
   }
 
@@ -2620,11 +3227,23 @@ class ReminderCompletion extends DataClass
   final String babyId;
   final String itemId;
   final DateTime completedAt;
+
+  /// Cross-device identity (schema v15) — the section that carried **no row
+  /// identity at all** in the document (plan §0 fact 8), which is why this table
+  /// needs a uuid while its neighbours do not: without it a merge re-inserts every
+  /// completion on every pass, so the journal grows one lifetime per merge and
+  /// "last done" drifts.
+  ///
+  /// No `updated_at` and no `deleted_at`: an append-only journal, with no edit or
+  /// delete UI. If one is ever added, it takes D4 — it does not get to grow these
+  /// columns silently.
+  final String uuid;
   const ReminderCompletion(
       {required this.id,
       required this.babyId,
       required this.itemId,
-      required this.completedAt});
+      required this.completedAt,
+      required this.uuid});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2632,6 +3251,7 @@ class ReminderCompletion extends DataClass
     map['baby_id'] = Variable<String>(babyId);
     map['item_id'] = Variable<String>(itemId);
     map['completed_at'] = Variable<DateTime>(completedAt);
+    map['uuid'] = Variable<String>(uuid);
     return map;
   }
 
@@ -2641,6 +3261,7 @@ class ReminderCompletion extends DataClass
       babyId: Value(babyId),
       itemId: Value(itemId),
       completedAt: Value(completedAt),
+      uuid: Value(uuid),
     );
   }
 
@@ -2652,6 +3273,7 @@ class ReminderCompletion extends DataClass
       babyId: serializer.fromJson<String>(json['babyId']),
       itemId: serializer.fromJson<String>(json['itemId']),
       completedAt: serializer.fromJson<DateTime>(json['completedAt']),
+      uuid: serializer.fromJson<String>(json['uuid']),
     );
   }
   @override
@@ -2662,16 +3284,22 @@ class ReminderCompletion extends DataClass
       'babyId': serializer.toJson<String>(babyId),
       'itemId': serializer.toJson<String>(itemId),
       'completedAt': serializer.toJson<DateTime>(completedAt),
+      'uuid': serializer.toJson<String>(uuid),
     };
   }
 
   ReminderCompletion copyWith(
-          {int? id, String? babyId, String? itemId, DateTime? completedAt}) =>
+          {int? id,
+          String? babyId,
+          String? itemId,
+          DateTime? completedAt,
+          String? uuid}) =>
       ReminderCompletion(
         id: id ?? this.id,
         babyId: babyId ?? this.babyId,
         itemId: itemId ?? this.itemId,
         completedAt: completedAt ?? this.completedAt,
+        uuid: uuid ?? this.uuid,
       );
   ReminderCompletion copyWithCompanion(ReminderCompletionsCompanion data) {
     return ReminderCompletion(
@@ -2680,6 +3308,7 @@ class ReminderCompletion extends DataClass
       itemId: data.itemId.present ? data.itemId.value : this.itemId,
       completedAt:
           data.completedAt.present ? data.completedAt.value : this.completedAt,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
     );
   }
 
@@ -2689,13 +3318,14 @@ class ReminderCompletion extends DataClass
           ..write('id: $id, ')
           ..write('babyId: $babyId, ')
           ..write('itemId: $itemId, ')
-          ..write('completedAt: $completedAt')
+          ..write('completedAt: $completedAt, ')
+          ..write('uuid: $uuid')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, babyId, itemId, completedAt);
+  int get hashCode => Object.hash(id, babyId, itemId, completedAt, uuid);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2703,7 +3333,8 @@ class ReminderCompletion extends DataClass
           other.id == this.id &&
           other.babyId == this.babyId &&
           other.itemId == this.itemId &&
-          other.completedAt == this.completedAt);
+          other.completedAt == this.completedAt &&
+          other.uuid == this.uuid);
 }
 
 class ReminderCompletionsCompanion extends UpdateCompanion<ReminderCompletion> {
@@ -2711,30 +3342,36 @@ class ReminderCompletionsCompanion extends UpdateCompanion<ReminderCompletion> {
   final Value<String> babyId;
   final Value<String> itemId;
   final Value<DateTime> completedAt;
+  final Value<String> uuid;
   const ReminderCompletionsCompanion({
     this.id = const Value.absent(),
     this.babyId = const Value.absent(),
     this.itemId = const Value.absent(),
     this.completedAt = const Value.absent(),
+    this.uuid = const Value.absent(),
   });
   ReminderCompletionsCompanion.insert({
     this.id = const Value.absent(),
     this.babyId = const Value.absent(),
     required String itemId,
     required DateTime completedAt,
+    required String uuid,
   })  : itemId = Value(itemId),
-        completedAt = Value(completedAt);
+        completedAt = Value(completedAt),
+        uuid = Value(uuid);
   static Insertable<ReminderCompletion> custom({
     Expression<int>? id,
     Expression<String>? babyId,
     Expression<String>? itemId,
     Expression<DateTime>? completedAt,
+    Expression<String>? uuid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (babyId != null) 'baby_id': babyId,
       if (itemId != null) 'item_id': itemId,
       if (completedAt != null) 'completed_at': completedAt,
+      if (uuid != null) 'uuid': uuid,
     });
   }
 
@@ -2742,12 +3379,14 @@ class ReminderCompletionsCompanion extends UpdateCompanion<ReminderCompletion> {
       {Value<int>? id,
       Value<String>? babyId,
       Value<String>? itemId,
-      Value<DateTime>? completedAt}) {
+      Value<DateTime>? completedAt,
+      Value<String>? uuid}) {
     return ReminderCompletionsCompanion(
       id: id ?? this.id,
       babyId: babyId ?? this.babyId,
       itemId: itemId ?? this.itemId,
       completedAt: completedAt ?? this.completedAt,
+      uuid: uuid ?? this.uuid,
     );
   }
 
@@ -2766,6 +3405,9 @@ class ReminderCompletionsCompanion extends UpdateCompanion<ReminderCompletion> {
     if (completedAt.present) {
       map['completed_at'] = Variable<DateTime>(completedAt.value);
     }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
     return map;
   }
 
@@ -2775,7 +3417,8 @@ class ReminderCompletionsCompanion extends UpdateCompanion<ReminderCompletion> {
           ..write('id: $id, ')
           ..write('babyId: $babyId, ')
           ..write('itemId: $itemId, ')
-          ..write('completedAt: $completedAt')
+          ..write('completedAt: $completedAt, ')
+          ..write('uuid: $uuid')
           ..write(')'))
         .toString();
   }
@@ -2976,6 +3619,243 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   }
 }
 
+class $ProfileAliasesTable extends ProfileAliases
+    with TableInfo<$ProfileAliasesTable, ProfileAliase> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProfileAliasesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _sourceIdMeta =
+      const VerificationMeta('sourceId');
+  @override
+  late final GeneratedColumn<String> sourceId = GeneratedColumn<String>(
+      'source_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _localIdMeta =
+      const VerificationMeta('localId');
+  @override
+  late final GeneratedColumn<String> localId = GeneratedColumn<String>(
+      'local_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _mappedAtMeta =
+      const VerificationMeta('mappedAt');
+  @override
+  late final GeneratedColumn<int> mappedAt = GeneratedColumn<int>(
+      'mapped_at', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [sourceId, localId, mappedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'profile_aliases';
+  @override
+  VerificationContext validateIntegrity(Insertable<ProfileAliase> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('source_id')) {
+      context.handle(_sourceIdMeta,
+          sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta));
+    } else if (isInserting) {
+      context.missing(_sourceIdMeta);
+    }
+    if (data.containsKey('local_id')) {
+      context.handle(_localIdMeta,
+          localId.isAcceptableOrUnknown(data['local_id']!, _localIdMeta));
+    } else if (isInserting) {
+      context.missing(_localIdMeta);
+    }
+    if (data.containsKey('mapped_at')) {
+      context.handle(_mappedAtMeta,
+          mappedAt.isAcceptableOrUnknown(data['mapped_at']!, _mappedAtMeta));
+    } else if (isInserting) {
+      context.missing(_mappedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {sourceId};
+  @override
+  ProfileAliase map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProfileAliase(
+      sourceId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source_id'])!,
+      localId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}local_id'])!,
+      mappedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}mapped_at'])!,
+    );
+  }
+
+  @override
+  $ProfileAliasesTable createAlias(String alias) {
+    return $ProfileAliasesTable(attachedDatabase, alias);
+  }
+}
+
+class ProfileAliase extends DataClass implements Insertable<ProfileAliase> {
+  /// The profile id as it appears **in a file**.
+  final String sourceId;
+
+  /// The local `baby_profiles.id` the parent mapped it to.
+  final String localId;
+
+  /// Epoch ms of the mapping, for the audit trail and for a future "when did I
+  /// say these two were the same baby?" affordance.
+  final int mappedAt;
+  const ProfileAliase(
+      {required this.sourceId, required this.localId, required this.mappedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['source_id'] = Variable<String>(sourceId);
+    map['local_id'] = Variable<String>(localId);
+    map['mapped_at'] = Variable<int>(mappedAt);
+    return map;
+  }
+
+  ProfileAliasesCompanion toCompanion(bool nullToAbsent) {
+    return ProfileAliasesCompanion(
+      sourceId: Value(sourceId),
+      localId: Value(localId),
+      mappedAt: Value(mappedAt),
+    );
+  }
+
+  factory ProfileAliase.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProfileAliase(
+      sourceId: serializer.fromJson<String>(json['sourceId']),
+      localId: serializer.fromJson<String>(json['localId']),
+      mappedAt: serializer.fromJson<int>(json['mappedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'sourceId': serializer.toJson<String>(sourceId),
+      'localId': serializer.toJson<String>(localId),
+      'mappedAt': serializer.toJson<int>(mappedAt),
+    };
+  }
+
+  ProfileAliase copyWith({String? sourceId, String? localId, int? mappedAt}) =>
+      ProfileAliase(
+        sourceId: sourceId ?? this.sourceId,
+        localId: localId ?? this.localId,
+        mappedAt: mappedAt ?? this.mappedAt,
+      );
+  ProfileAliase copyWithCompanion(ProfileAliasesCompanion data) {
+    return ProfileAliase(
+      sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      localId: data.localId.present ? data.localId.value : this.localId,
+      mappedAt: data.mappedAt.present ? data.mappedAt.value : this.mappedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProfileAliase(')
+          ..write('sourceId: $sourceId, ')
+          ..write('localId: $localId, ')
+          ..write('mappedAt: $mappedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(sourceId, localId, mappedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProfileAliase &&
+          other.sourceId == this.sourceId &&
+          other.localId == this.localId &&
+          other.mappedAt == this.mappedAt);
+}
+
+class ProfileAliasesCompanion extends UpdateCompanion<ProfileAliase> {
+  final Value<String> sourceId;
+  final Value<String> localId;
+  final Value<int> mappedAt;
+  final Value<int> rowid;
+  const ProfileAliasesCompanion({
+    this.sourceId = const Value.absent(),
+    this.localId = const Value.absent(),
+    this.mappedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProfileAliasesCompanion.insert({
+    required String sourceId,
+    required String localId,
+    required int mappedAt,
+    this.rowid = const Value.absent(),
+  })  : sourceId = Value(sourceId),
+        localId = Value(localId),
+        mappedAt = Value(mappedAt);
+  static Insertable<ProfileAliase> custom({
+    Expression<String>? sourceId,
+    Expression<String>? localId,
+    Expression<int>? mappedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (sourceId != null) 'source_id': sourceId,
+      if (localId != null) 'local_id': localId,
+      if (mappedAt != null) 'mapped_at': mappedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProfileAliasesCompanion copyWith(
+      {Value<String>? sourceId,
+      Value<String>? localId,
+      Value<int>? mappedAt,
+      Value<int>? rowid}) {
+    return ProfileAliasesCompanion(
+      sourceId: sourceId ?? this.sourceId,
+      localId: localId ?? this.localId,
+      mappedAt: mappedAt ?? this.mappedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (sourceId.present) {
+      map['source_id'] = Variable<String>(sourceId.value);
+    }
+    if (localId.present) {
+      map['local_id'] = Variable<String>(localId.value);
+    }
+    if (mappedAt.present) {
+      map['mapped_at'] = Variable<int>(mappedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProfileAliasesCompanion(')
+          ..write('sourceId: $sourceId, ')
+          ..write('localId: $localId, ')
+          ..write('mappedAt: $mappedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2991,6 +3871,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ReminderCompletionsTable reminderCompletions =
       $ReminderCompletionsTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
+  late final $ProfileAliasesTable profileAliases = $ProfileAliasesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3003,7 +3884,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         customReminders,
         measurements,
         reminderCompletions,
-        appSettings
+        appSettings,
+        profileAliases
       ];
 }
 
@@ -3013,6 +3895,7 @@ typedef $$BabyProfilesTableCreateCompanionBuilder = BabyProfilesCompanion
   required String name,
   required int birthDate,
   Value<bool> isActive,
+  required int updatedAt,
   Value<int> rowid,
 });
 typedef $$BabyProfilesTableUpdateCompanionBuilder = BabyProfilesCompanion
@@ -3021,6 +3904,7 @@ typedef $$BabyProfilesTableUpdateCompanionBuilder = BabyProfilesCompanion
   Value<String> name,
   Value<int> birthDate,
   Value<bool> isActive,
+  Value<int> updatedAt,
   Value<int> rowid,
 });
 
@@ -3044,6 +3928,9 @@ class $$BabyProfilesTableFilterComposer
 
   ColumnFilters<bool> get isActive => $composableBuilder(
       column: $table.isActive, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
 }
 
 class $$BabyProfilesTableOrderingComposer
@@ -3066,6 +3953,9 @@ class $$BabyProfilesTableOrderingComposer
 
   ColumnOrderings<bool> get isActive => $composableBuilder(
       column: $table.isActive, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
 }
 
 class $$BabyProfilesTableAnnotationComposer
@@ -3088,6 +3978,9 @@ class $$BabyProfilesTableAnnotationComposer
 
   GeneratedColumn<bool> get isActive =>
       $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
 class $$BabyProfilesTableTableManager extends RootTableManager<
@@ -3120,6 +4013,7 @@ class $$BabyProfilesTableTableManager extends RootTableManager<
             Value<String> name = const Value.absent(),
             Value<int> birthDate = const Value.absent(),
             Value<bool> isActive = const Value.absent(),
+            Value<int> updatedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               BabyProfilesCompanion(
@@ -3127,6 +4021,7 @@ class $$BabyProfilesTableTableManager extends RootTableManager<
             name: name,
             birthDate: birthDate,
             isActive: isActive,
+            updatedAt: updatedAt,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -3134,6 +4029,7 @@ class $$BabyProfilesTableTableManager extends RootTableManager<
             required String name,
             required int birthDate,
             Value<bool> isActive = const Value.absent(),
+            required int updatedAt,
             Value<int> rowid = const Value.absent(),
           }) =>
               BabyProfilesCompanion.insert(
@@ -3141,6 +4037,7 @@ class $$BabyProfilesTableTableManager extends RootTableManager<
             name: name,
             birthDate: birthDate,
             isActive: isActive,
+            updatedAt: updatedAt,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
@@ -3179,6 +4076,9 @@ typedef $$TrackingEventsTableCreateCompanionBuilder = TrackingEventsCompanion
   Value<String?> babyId,
   Value<double?> quantity,
   required String unit,
+  required String uuid,
+  required int updatedAt,
+  Value<int?> deletedAt,
 });
 typedef $$TrackingEventsTableUpdateCompanionBuilder = TrackingEventsCompanion
     Function({
@@ -3194,6 +4094,9 @@ typedef $$TrackingEventsTableUpdateCompanionBuilder = TrackingEventsCompanion
   Value<String?> babyId,
   Value<double?> quantity,
   Value<String> unit,
+  Value<String> uuid,
+  Value<int> updatedAt,
+  Value<int?> deletedAt,
 });
 
 class $$TrackingEventsTableFilterComposer
@@ -3240,6 +4143,15 @@ class $$TrackingEventsTableFilterComposer
 
   ColumnFilters<String> get unit => $composableBuilder(
       column: $table.unit, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnFilters(column));
 }
 
 class $$TrackingEventsTableOrderingComposer
@@ -3286,6 +4198,15 @@ class $$TrackingEventsTableOrderingComposer
 
   ColumnOrderings<String> get unit => $composableBuilder(
       column: $table.unit, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnOrderings(column));
 }
 
 class $$TrackingEventsTableAnnotationComposer
@@ -3332,6 +4253,15 @@ class $$TrackingEventsTableAnnotationComposer
 
   GeneratedColumn<String> get unit =>
       $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 }
 
 class $$TrackingEventsTableTableManager extends RootTableManager<
@@ -3373,6 +4303,9 @@ class $$TrackingEventsTableTableManager extends RootTableManager<
             Value<String?> babyId = const Value.absent(),
             Value<double?> quantity = const Value.absent(),
             Value<String> unit = const Value.absent(),
+            Value<String> uuid = const Value.absent(),
+            Value<int> updatedAt = const Value.absent(),
+            Value<int?> deletedAt = const Value.absent(),
           }) =>
               TrackingEventsCompanion(
             id: id,
@@ -3387,6 +4320,9 @@ class $$TrackingEventsTableTableManager extends RootTableManager<
             babyId: babyId,
             quantity: quantity,
             unit: unit,
+            uuid: uuid,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -3401,6 +4337,9 @@ class $$TrackingEventsTableTableManager extends RootTableManager<
             Value<String?> babyId = const Value.absent(),
             Value<double?> quantity = const Value.absent(),
             required String unit,
+            required String uuid,
+            required int updatedAt,
+            Value<int?> deletedAt = const Value.absent(),
           }) =>
               TrackingEventsCompanion.insert(
             id: id,
@@ -3415,6 +4354,9 @@ class $$TrackingEventsTableTableManager extends RootTableManager<
             babyId: babyId,
             quantity: quantity,
             unit: unit,
+            uuid: uuid,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -3443,6 +4385,7 @@ typedef $$ReminderDismissalsTableCreateCompanionBuilder
   Value<String> babyId,
   required String itemId,
   required DateTime dismissedAt,
+  required int updatedAt,
   Value<int> rowid,
 });
 typedef $$ReminderDismissalsTableUpdateCompanionBuilder
@@ -3450,6 +4393,7 @@ typedef $$ReminderDismissalsTableUpdateCompanionBuilder
   Value<String> babyId,
   Value<String> itemId,
   Value<DateTime> dismissedAt,
+  Value<int> updatedAt,
   Value<int> rowid,
 });
 
@@ -3470,6 +4414,9 @@ class $$ReminderDismissalsTableFilterComposer
 
   ColumnFilters<DateTime> get dismissedAt => $composableBuilder(
       column: $table.dismissedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
 }
 
 class $$ReminderDismissalsTableOrderingComposer
@@ -3489,6 +4436,9 @@ class $$ReminderDismissalsTableOrderingComposer
 
   ColumnOrderings<DateTime> get dismissedAt => $composableBuilder(
       column: $table.dismissedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
 }
 
 class $$ReminderDismissalsTableAnnotationComposer
@@ -3508,6 +4458,9 @@ class $$ReminderDismissalsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get dismissedAt => $composableBuilder(
       column: $table.dismissedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
 class $$ReminderDismissalsTableTableManager extends RootTableManager<
@@ -3541,24 +4494,28 @@ class $$ReminderDismissalsTableTableManager extends RootTableManager<
             Value<String> babyId = const Value.absent(),
             Value<String> itemId = const Value.absent(),
             Value<DateTime> dismissedAt = const Value.absent(),
+            Value<int> updatedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ReminderDismissalsCompanion(
             babyId: babyId,
             itemId: itemId,
             dismissedAt: dismissedAt,
+            updatedAt: updatedAt,
             rowid: rowid,
           ),
           createCompanionCallback: ({
             Value<String> babyId = const Value.absent(),
             required String itemId,
             required DateTime dismissedAt,
+            required int updatedAt,
             Value<int> rowid = const Value.absent(),
           }) =>
               ReminderDismissalsCompanion.insert(
             babyId: babyId,
             itemId: itemId,
             dismissedAt: dismissedAt,
+            updatedAt: updatedAt,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
@@ -3596,6 +4553,7 @@ typedef $$ReminderSettingsTableCreateCompanionBuilder
   Value<String?> endDate,
   Value<int?> endAgeMonths,
   Value<bool> removed,
+  required int updatedAt,
   Value<int> rowid,
 });
 typedef $$ReminderSettingsTableUpdateCompanionBuilder
@@ -3611,6 +4569,7 @@ typedef $$ReminderSettingsTableUpdateCompanionBuilder
   Value<String?> endDate,
   Value<int?> endAgeMonths,
   Value<bool> removed,
+  Value<int> updatedAt,
   Value<int> rowid,
 });
 
@@ -3655,6 +4614,9 @@ class $$ReminderSettingsTableFilterComposer
 
   ColumnFilters<bool> get removed => $composableBuilder(
       column: $table.removed, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
 }
 
 class $$ReminderSettingsTableOrderingComposer
@@ -3701,6 +4663,9 @@ class $$ReminderSettingsTableOrderingComposer
 
   ColumnOrderings<bool> get removed => $composableBuilder(
       column: $table.removed, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
 }
 
 class $$ReminderSettingsTableAnnotationComposer
@@ -3744,6 +4709,9 @@ class $$ReminderSettingsTableAnnotationComposer
 
   GeneratedColumn<bool> get removed =>
       $composableBuilder(column: $table.removed, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
 class $$ReminderSettingsTableTableManager extends RootTableManager<
@@ -3784,6 +4752,7 @@ class $$ReminderSettingsTableTableManager extends RootTableManager<
             Value<String?> endDate = const Value.absent(),
             Value<int?> endAgeMonths = const Value.absent(),
             Value<bool> removed = const Value.absent(),
+            Value<int> updatedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ReminderSettingsCompanion(
@@ -3798,6 +4767,7 @@ class $$ReminderSettingsTableTableManager extends RootTableManager<
             endDate: endDate,
             endAgeMonths: endAgeMonths,
             removed: removed,
+            updatedAt: updatedAt,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -3812,6 +4782,7 @@ class $$ReminderSettingsTableTableManager extends RootTableManager<
             Value<String?> endDate = const Value.absent(),
             Value<int?> endAgeMonths = const Value.absent(),
             Value<bool> removed = const Value.absent(),
+            required int updatedAt,
             Value<int> rowid = const Value.absent(),
           }) =>
               ReminderSettingsCompanion.insert(
@@ -3826,6 +4797,7 @@ class $$ReminderSettingsTableTableManager extends RootTableManager<
             endDate: endDate,
             endAgeMonths: endAgeMonths,
             removed: removed,
+            updatedAt: updatedAt,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
@@ -3860,6 +4832,9 @@ typedef $$CustomRemindersTableCreateCompanionBuilder = CustomRemindersCompanion
   Value<int?> intervalDays,
   Value<String> completionSource,
   Value<String?> frequencyDate,
+  required String uuid,
+  required int updatedAt,
+  Value<int?> deletedAt,
 });
 typedef $$CustomRemindersTableUpdateCompanionBuilder = CustomRemindersCompanion
     Function({
@@ -3871,6 +4846,9 @@ typedef $$CustomRemindersTableUpdateCompanionBuilder = CustomRemindersCompanion
   Value<int?> intervalDays,
   Value<String> completionSource,
   Value<String?> frequencyDate,
+  Value<String> uuid,
+  Value<int> updatedAt,
+  Value<int?> deletedAt,
 });
 
 class $$CustomRemindersTableFilterComposer
@@ -3906,6 +4884,15 @@ class $$CustomRemindersTableFilterComposer
 
   ColumnFilters<String> get frequencyDate => $composableBuilder(
       column: $table.frequencyDate, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnFilters(column));
 }
 
 class $$CustomRemindersTableOrderingComposer
@@ -3944,6 +4931,15 @@ class $$CustomRemindersTableOrderingComposer
   ColumnOrderings<String> get frequencyDate => $composableBuilder(
       column: $table.frequencyDate,
       builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnOrderings(column));
 }
 
 class $$CustomRemindersTableAnnotationComposer
@@ -3978,6 +4974,15 @@ class $$CustomRemindersTableAnnotationComposer
 
   GeneratedColumn<String> get frequencyDate => $composableBuilder(
       column: $table.frequencyDate, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 }
 
 class $$CustomRemindersTableTableManager extends RootTableManager<
@@ -4015,6 +5020,9 @@ class $$CustomRemindersTableTableManager extends RootTableManager<
             Value<int?> intervalDays = const Value.absent(),
             Value<String> completionSource = const Value.absent(),
             Value<String?> frequencyDate = const Value.absent(),
+            Value<String> uuid = const Value.absent(),
+            Value<int> updatedAt = const Value.absent(),
+            Value<int?> deletedAt = const Value.absent(),
           }) =>
               CustomRemindersCompanion(
             id: id,
@@ -4025,6 +5033,9 @@ class $$CustomRemindersTableTableManager extends RootTableManager<
             intervalDays: intervalDays,
             completionSource: completionSource,
             frequencyDate: frequencyDate,
+            uuid: uuid,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -4035,6 +5046,9 @@ class $$CustomRemindersTableTableManager extends RootTableManager<
             Value<int?> intervalDays = const Value.absent(),
             Value<String> completionSource = const Value.absent(),
             Value<String?> frequencyDate = const Value.absent(),
+            required String uuid,
+            required int updatedAt,
+            Value<int?> deletedAt = const Value.absent(),
           }) =>
               CustomRemindersCompanion.insert(
             id: id,
@@ -4045,6 +5059,9 @@ class $$CustomRemindersTableTableManager extends RootTableManager<
             intervalDays: intervalDays,
             completionSource: completionSource,
             frequencyDate: frequencyDate,
+            uuid: uuid,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -4077,6 +5094,9 @@ typedef $$MeasurementsTableCreateCompanionBuilder = MeasurementsCompanion
   required String unit,
   required DateTime recordedAt,
   Value<String?> notes,
+  required String uuid,
+  required int updatedAt,
+  Value<int?> deletedAt,
 });
 typedef $$MeasurementsTableUpdateCompanionBuilder = MeasurementsCompanion
     Function({
@@ -4087,6 +5107,9 @@ typedef $$MeasurementsTableUpdateCompanionBuilder = MeasurementsCompanion
   Value<String> unit,
   Value<DateTime> recordedAt,
   Value<String?> notes,
+  Value<String> uuid,
+  Value<int> updatedAt,
+  Value<int?> deletedAt,
 });
 
 class $$MeasurementsTableFilterComposer
@@ -4118,6 +5141,15 @@ class $$MeasurementsTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
       column: $table.notes, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnFilters(column));
 }
 
 class $$MeasurementsTableOrderingComposer
@@ -4149,6 +5181,15 @@ class $$MeasurementsTableOrderingComposer
 
   ColumnOrderings<String> get notes => $composableBuilder(
       column: $table.notes, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnOrderings(column));
 }
 
 class $$MeasurementsTableAnnotationComposer
@@ -4180,6 +5221,15 @@ class $$MeasurementsTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 }
 
 class $$MeasurementsTableTableManager extends RootTableManager<
@@ -4215,6 +5265,9 @@ class $$MeasurementsTableTableManager extends RootTableManager<
             Value<String> unit = const Value.absent(),
             Value<DateTime> recordedAt = const Value.absent(),
             Value<String?> notes = const Value.absent(),
+            Value<String> uuid = const Value.absent(),
+            Value<int> updatedAt = const Value.absent(),
+            Value<int?> deletedAt = const Value.absent(),
           }) =>
               MeasurementsCompanion(
             id: id,
@@ -4224,6 +5277,9 @@ class $$MeasurementsTableTableManager extends RootTableManager<
             unit: unit,
             recordedAt: recordedAt,
             notes: notes,
+            uuid: uuid,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -4233,6 +5289,9 @@ class $$MeasurementsTableTableManager extends RootTableManager<
             required String unit,
             required DateTime recordedAt,
             Value<String?> notes = const Value.absent(),
+            required String uuid,
+            required int updatedAt,
+            Value<int?> deletedAt = const Value.absent(),
           }) =>
               MeasurementsCompanion.insert(
             id: id,
@@ -4242,6 +5301,9 @@ class $$MeasurementsTableTableManager extends RootTableManager<
             unit: unit,
             recordedAt: recordedAt,
             notes: notes,
+            uuid: uuid,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -4271,6 +5333,7 @@ typedef $$ReminderCompletionsTableCreateCompanionBuilder
   Value<String> babyId,
   required String itemId,
   required DateTime completedAt,
+  required String uuid,
 });
 typedef $$ReminderCompletionsTableUpdateCompanionBuilder
     = ReminderCompletionsCompanion Function({
@@ -4278,6 +5341,7 @@ typedef $$ReminderCompletionsTableUpdateCompanionBuilder
   Value<String> babyId,
   Value<String> itemId,
   Value<DateTime> completedAt,
+  Value<String> uuid,
 });
 
 class $$ReminderCompletionsTableFilterComposer
@@ -4300,6 +5364,9 @@ class $$ReminderCompletionsTableFilterComposer
 
   ColumnFilters<DateTime> get completedAt => $composableBuilder(
       column: $table.completedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnFilters(column));
 }
 
 class $$ReminderCompletionsTableOrderingComposer
@@ -4322,6 +5389,9 @@ class $$ReminderCompletionsTableOrderingComposer
 
   ColumnOrderings<DateTime> get completedAt => $composableBuilder(
       column: $table.completedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnOrderings(column));
 }
 
 class $$ReminderCompletionsTableAnnotationComposer
@@ -4344,6 +5414,9 @@ class $$ReminderCompletionsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get completedAt => $composableBuilder(
       column: $table.completedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
 }
 
 class $$ReminderCompletionsTableTableManager extends RootTableManager<
@@ -4380,24 +5453,28 @@ class $$ReminderCompletionsTableTableManager extends RootTableManager<
             Value<String> babyId = const Value.absent(),
             Value<String> itemId = const Value.absent(),
             Value<DateTime> completedAt = const Value.absent(),
+            Value<String> uuid = const Value.absent(),
           }) =>
               ReminderCompletionsCompanion(
             id: id,
             babyId: babyId,
             itemId: itemId,
             completedAt: completedAt,
+            uuid: uuid,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
             Value<String> babyId = const Value.absent(),
             required String itemId,
             required DateTime completedAt,
+            required String uuid,
           }) =>
               ReminderCompletionsCompanion.insert(
             id: id,
             babyId: babyId,
             itemId: itemId,
             completedAt: completedAt,
+            uuid: uuid,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -4544,6 +5621,150 @@ typedef $$AppSettingsTableProcessedTableManager = ProcessedTableManager<
     (AppSetting, BaseReferences<_$AppDatabase, $AppSettingsTable, AppSetting>),
     AppSetting,
     PrefetchHooks Function()>;
+typedef $$ProfileAliasesTableCreateCompanionBuilder = ProfileAliasesCompanion
+    Function({
+  required String sourceId,
+  required String localId,
+  required int mappedAt,
+  Value<int> rowid,
+});
+typedef $$ProfileAliasesTableUpdateCompanionBuilder = ProfileAliasesCompanion
+    Function({
+  Value<String> sourceId,
+  Value<String> localId,
+  Value<int> mappedAt,
+  Value<int> rowid,
+});
+
+class $$ProfileAliasesTableFilterComposer
+    extends Composer<_$AppDatabase, $ProfileAliasesTable> {
+  $$ProfileAliasesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get sourceId => $composableBuilder(
+      column: $table.sourceId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get localId => $composableBuilder(
+      column: $table.localId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get mappedAt => $composableBuilder(
+      column: $table.mappedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$ProfileAliasesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProfileAliasesTable> {
+  $$ProfileAliasesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get sourceId => $composableBuilder(
+      column: $table.sourceId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get localId => $composableBuilder(
+      column: $table.localId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get mappedAt => $composableBuilder(
+      column: $table.mappedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$ProfileAliasesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProfileAliasesTable> {
+  $$ProfileAliasesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get sourceId =>
+      $composableBuilder(column: $table.sourceId, builder: (column) => column);
+
+  GeneratedColumn<String> get localId =>
+      $composableBuilder(column: $table.localId, builder: (column) => column);
+
+  GeneratedColumn<int> get mappedAt =>
+      $composableBuilder(column: $table.mappedAt, builder: (column) => column);
+}
+
+class $$ProfileAliasesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $ProfileAliasesTable,
+    ProfileAliase,
+    $$ProfileAliasesTableFilterComposer,
+    $$ProfileAliasesTableOrderingComposer,
+    $$ProfileAliasesTableAnnotationComposer,
+    $$ProfileAliasesTableCreateCompanionBuilder,
+    $$ProfileAliasesTableUpdateCompanionBuilder,
+    (
+      ProfileAliase,
+      BaseReferences<_$AppDatabase, $ProfileAliasesTable, ProfileAliase>
+    ),
+    ProfileAliase,
+    PrefetchHooks Function()> {
+  $$ProfileAliasesTableTableManager(
+      _$AppDatabase db, $ProfileAliasesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProfileAliasesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProfileAliasesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProfileAliasesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> sourceId = const Value.absent(),
+            Value<String> localId = const Value.absent(),
+            Value<int> mappedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              ProfileAliasesCompanion(
+            sourceId: sourceId,
+            localId: localId,
+            mappedAt: mappedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String sourceId,
+            required String localId,
+            required int mappedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              ProfileAliasesCompanion.insert(
+            sourceId: sourceId,
+            localId: localId,
+            mappedAt: mappedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$ProfileAliasesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $ProfileAliasesTable,
+    ProfileAliase,
+    $$ProfileAliasesTableFilterComposer,
+    $$ProfileAliasesTableOrderingComposer,
+    $$ProfileAliasesTableAnnotationComposer,
+    $$ProfileAliasesTableCreateCompanionBuilder,
+    $$ProfileAliasesTableUpdateCompanionBuilder,
+    (
+      ProfileAliase,
+      BaseReferences<_$AppDatabase, $ProfileAliasesTable, ProfileAliase>
+    ),
+    ProfileAliase,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4564,4 +5785,6 @@ class $AppDatabaseManager {
       $$ReminderCompletionsTableTableManager(_db, _db.reminderCompletions);
   $$AppSettingsTableTableManager get appSettings =>
       $$AppSettingsTableTableManager(_db, _db.appSettings);
+  $$ProfileAliasesTableTableManager get profileAliases =>
+      $$ProfileAliasesTableTableManager(_db, _db.profileAliases);
 }

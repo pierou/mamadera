@@ -2,10 +2,12 @@ import 'package:drift/drift.dart';
 import 'package:logger/logger.dart';
 
 import '../../../../core/services/app_logger.dart';
+import '../../../../core/services/uuid.dart';
 import '../../../../core/utils/calendar_date.dart' show formatCalendarDate;
 // Alias for drift-generated row types (distinct from domain entities)
 import '../../../../data/local/app_db.dart' as db_app;
 import '../../../../data/local/db_constants.dart' as db_const;
+import '../../../../data/local/row_stamp.dart';
 import '../../domain/entities/custom_reminder.dart';
 import '../../domain/entities/reminder_frequency.dart';
 import '../../domain/entities/reminder_item.dart';
@@ -64,6 +66,10 @@ class RemindersRepositoryImpl implements RemindersRepository {
         ..where((t) {
           final exp = t.type.equals(item.trackingType.name) &
               t.subtype.equals(subtypeValue) &
+              // A deleted event must not settle a reminder: it would arm the
+              // "already done" state forever, and the parent can't undo it
+              // (SYNC-AUDIT-v150.md §2, read #2).
+              t.deletedAt.isNull() &
               (scope == db_const.sharedBabyId
                   ? t.babyId.isNull()
                   : t.babyId.equals(scope));
@@ -143,6 +149,7 @@ class RemindersRepositoryImpl implements RemindersRepository {
       final completedAt = at ?? DateTime.now();
       await database.into(database.reminderCompletions).insert(
             db_app.ReminderCompletionsCompanion.insert(
+              uuid: newUuid(),
               babyId: Value(scope),
               itemId: itemId,
               completedAt: completedAt,
@@ -176,6 +183,7 @@ class RemindersRepositoryImpl implements RemindersRepository {
             .go();
         await database.into(database.reminderDismissals).insert(
               db_app.ReminderDismissalsCompanion.insert(
+                updatedAt: rowStamp(),
                 babyId: Value(scope),
                 itemId: itemId,
                 dismissedAt: dismissedAt,
@@ -249,6 +257,7 @@ class RemindersRepositoryImpl implements RemindersRepository {
       // transaction used to buy now comes from the upsert itself.
       await database.into(database.reminderSettings).insert(
             db_app.ReminderSettingsCompanion.insert(
+              updatedAt: rowStamp(),
               babyId: Value(scope),
               itemId: itemId,
               enabled: enabled,
@@ -256,6 +265,7 @@ class RemindersRepositoryImpl implements RemindersRepository {
             onConflict: DoUpdate(
               (_) => db_app.ReminderSettingsCompanion.custom(
                 enabled: Variable(enabled),
+                updatedAt: Variable(rowStamp()),
               ),
             ),
           );
@@ -293,6 +303,7 @@ class RemindersRepositoryImpl implements RemindersRepository {
       // consent).
       await database.into(database.reminderSettings).insert(
             db_app.ReminderSettingsCompanion.insert(
+              updatedAt: rowStamp(),
               babyId: Value(scope),
               itemId: itemId,
               enabled: enabledIfNew,
@@ -301,6 +312,7 @@ class RemindersRepositoryImpl implements RemindersRepository {
             onConflict: DoUpdate(
               (_) => db_app.ReminderSettingsCompanion.custom(
                 time: Variable(timeOfDay),
+                updatedAt: Variable(rowStamp()),
               ),
             ),
           );
@@ -324,7 +336,10 @@ class RemindersRepositoryImpl implements RemindersRepository {
       await (database.update(database.reminderSettings)
             ..where((t) => t.babyId.equals(scope) & t.itemId.equals(itemId)))
           .write(
-        const db_app.ReminderSettingsCompanion(time: Value(null)),
+        db_app.ReminderSettingsCompanion(
+          time: const Value(null),
+          updatedAt: Value(rowStamp()),
+        ),
       );
       _logger.d('clearItemTime($itemId, $scope)');
     } catch (e, stack) {
@@ -383,6 +398,7 @@ class RemindersRepositoryImpl implements RemindersRepository {
         itemId,
         scope,
         insert: db_app.ReminderSettingsCompanion.insert(
+          updatedAt: rowStamp(),
           babyId: Value(scope),
           itemId: itemId,
           enabled: enabledIfNew,
@@ -390,6 +406,7 @@ class RemindersRepositoryImpl implements RemindersRepository {
         ),
         update: db_app.ReminderSettingsCompanion.custom(
           label: Variable(stored),
+          updatedAt: Variable(rowStamp()),
         ),
         operation: 'setItemLabel',
       );
@@ -435,6 +452,7 @@ class RemindersRepositoryImpl implements RemindersRepository {
           itemId,
           scope,
           insert: db_app.ReminderSettingsCompanion.insert(
+            updatedAt: rowStamp(),
             babyId: Value(scope),
             itemId: itemId,
             enabled: enabledIfNew,
@@ -446,6 +464,7 @@ class RemindersRepositoryImpl implements RemindersRepository {
             frequency: Variable(code),
             intervalDays: Variable(intervalDays),
             frequencyDate: Variable(frequencyDate),
+            updatedAt: Variable(rowStamp()),
           ),
           operation: 'setItemFrequency',
         );
@@ -453,9 +472,10 @@ class RemindersRepositoryImpl implements RemindersRepository {
           await (database.update(database.reminderSettings)
                 ..where(
                     (t) => t.babyId.equals(scope) & t.itemId.equals(itemId)))
-              .write(const db_app.ReminderSettingsCompanion(
-            endDate: Value(null),
-            endAgeMonths: Value(null),
+              .write(db_app.ReminderSettingsCompanion(
+            endDate: const Value(null),
+            endAgeMonths: const Value(null),
+            updatedAt: Value(rowStamp()),
           ));
         }
       });
@@ -502,6 +522,7 @@ class RemindersRepositoryImpl implements RemindersRepository {
         itemId,
         scope,
         insert: db_app.ReminderSettingsCompanion.insert(
+          updatedAt: rowStamp(),
           babyId: Value(scope),
           itemId: itemId,
           enabled: enabledIfNew,
@@ -511,6 +532,7 @@ class RemindersRepositoryImpl implements RemindersRepository {
         update: db_app.ReminderSettingsCompanion.custom(
           endDate: Variable(stored),
           endAgeMonths: Variable(endAgeMonths),
+          updatedAt: Variable(rowStamp()),
         ),
         operation: 'setItemEnd',
       );
@@ -537,6 +559,7 @@ class RemindersRepositoryImpl implements RemindersRepository {
         itemId,
         scope,
         insert: db_app.ReminderSettingsCompanion.insert(
+          updatedAt: rowStamp(),
           babyId: Value(scope),
           itemId: itemId,
           enabled: enabledIfNew,
@@ -544,6 +567,7 @@ class RemindersRepositoryImpl implements RemindersRepository {
         ),
         update: db_app.ReminderSettingsCompanion.custom(
           removed: Variable(removed),
+          updatedAt: Variable(rowStamp()),
         ),
         operation: 'setItemRemoved',
       );
@@ -615,7 +639,8 @@ class RemindersRepositoryImpl implements RemindersRepository {
       // without a profile.
       final scopes = _visibleScopes(babyId);
       final rows = await (database.select(database.customReminders)
-            ..where((t) => t.babyId.isIn(scopes))
+            // A tombstoned reminder keeps no slot and renders nowhere (audit §2, #7).
+            ..where((t) => t.babyId.isIn(scopes) & t.deletedAt.isNull())
             ..orderBy([(t) => OrderingTerm.asc(t.id)]))
           .get();
       return [for (final row in rows) _toDomain(row)];
@@ -642,6 +667,8 @@ class RemindersRepositoryImpl implements RemindersRepository {
 
       final id = await database.into(database.customReminders).insert(
             db_app.CustomRemindersCompanion.insert(
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
               label: _validatedLabel(reminder.label),
               subtypeValue: Value(reminder.subtypeValue),
               // The core principle, established here at the very beginning of the writing process, is a reminder without...
@@ -693,7 +720,7 @@ class RemindersRepositoryImpl implements RemindersRepository {
       final updated = await (database.update(database.customReminders)
             ..where((t) => t.id.equals(id)))
           .write(
-        db_app.CustomRemindersCompanion(
+        updatedCustomReminder(db_app.CustomRemindersCompanion(
           label: Value(_validatedLabel(reminder.label)),
           subtypeValue: Value(reminder.subtypeValue),
           // The same principle applies as before: switch from a detached state to a linked state.
@@ -710,7 +737,7 @@ class RemindersRepositoryImpl implements RemindersRepository {
           // half-changed frequency in the row (D-R5's exclusivity applies to the
           // write, not just to the picker).
           frequencyDate: Value(occurrenceDate),
-        ),
+        )),
       );
       _logger
           .d('updateCustomReminder($id, ${_scope(babyId)}) — rows: $updated');
@@ -733,9 +760,13 @@ class RemindersRepositoryImpl implements RemindersRepository {
       // It would leave an orphaned setting in each backup, and that's...
       // That is precisely what this method is designed to prevent.
       await database.transaction(() async {
-        await (database.delete(database.customReminders)
+        // The reminder row itself is a tombstone (D4): the deletion is a
+        // stamped fact, and the next merge deletes it on the other side too.
+        // The satellites stay hard (plan §6.1): they are bookkeeping for a
+        // reminder that no longer exists, and they do not travel.
+        await (database.update(database.customReminders)
               ..where((t) => t.id.equals(id)))
-            .go();
+            .write(deletedCustomReminder());
         // The settings, ignoring them, and the final touches are all being handled by **all the babies**.
         // The `custom_<id>` key is unique to each row; it is deleted when the row is deleted, and...
         // A single, orphaned line of code, imported through a different mechanism, would survive the export process.

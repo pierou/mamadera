@@ -3,7 +3,11 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/db_constants.dart' as db_const;
+import 'package:mamadera/data/local/row_stamp.dart';
+import 'user_version.dart';
 
 /// Empty [GeneratedDatabase] shell used solely for executing raw SQL queries.
 /// on a file, without any tables defined by Drift.
@@ -88,7 +92,7 @@ void main() {
     final db = AppDatabase(LazyDatabase(() => NativeDatabase(dbFile)));
     addTearDown(db.close);
 
-    expect(db.schemaVersion, equals(14));
+    expect(await userVersionOf(db), equals(db_const.currentSchemaVersion));
     expect(await db.getAllCustomReminders(), isEmpty);
 
     // The reminder that was active before the update remains so: the migration has...
@@ -118,6 +122,8 @@ void main() {
             frequency: 'every_n_days',
             intervalDays: const Value(3),
             completionSource: const Value('from_events'),
+            uuid: newUuid(),
+            updatedAt: rowStamp(),
           ),
         );
     // The deletion of the personalized reminder is stored in another table, under its corresponding key.
@@ -158,6 +164,8 @@ void main() {
               subtypeValue: const Value('nettoyage_nez'),
               frequency: 'daily',
               completionSource: const Value('from_events'),
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           );
     }

@@ -836,6 +836,52 @@ class AppLocalizationsEn extends AppLocalizations {
       'Restore failed. Your current data is unchanged.';
 
   @override
+  String get importModeTitle => 'What should this file do?';
+
+  @override
+  String get importModeMerge => 'Merge with this phone\'s data';
+
+  @override
+  String get importModeRestore => 'Replace this phone\'s data';
+
+  @override
+  String get importModeMergeHelp =>
+      'The two histories join: on every row, the newest one wins, a deletion travels, and no baby from the file becomes active here.';
+
+  @override
+  String get importModeRestoreHelp =>
+      'This phone\'s current data is erased first. The file becomes the only source of data.';
+
+  @override
+  String get importMappingTitle => 'Who is who?';
+
+  @override
+  String importMappingQuestion(String babyName) {
+    return '$babyName (from the file) — who are they here?';
+  }
+
+  @override
+  String get importMappingActiveTag => '· current';
+
+  @override
+  String get importMappingNewBaby => 'New baby';
+
+  @override
+  String get importMappingApply => 'Start the merge';
+
+  @override
+  String get importMergeResultTitle => 'Merge finished';
+
+  @override
+  String importMergeResult(int rows, int profiles) {
+    return '$rows row(s) written, $profiles profile(s) from the file.';
+  }
+
+  @override
+  String get importMergeLegacyNote =>
+      'This file predates synchronization: its rows carry no shared identity. Send it one export of this phone, once, so the two phones recognize each other next time.';
+
+  @override
   String get babyProfilesSectionTitle => 'Babies';
 
   @override

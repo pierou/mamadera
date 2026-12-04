@@ -4,7 +4,10 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mamadera/core/services/encryption_service.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/db_constants.dart' as db_const;
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/export/data/repositories/export_repository_impl.dart';
 import 'package:mamadera/features/import/data/repositories/import_repository_impl.dart';
 import 'package:mamadera/features/import/domain/repositories/import_repository.dart';
@@ -374,12 +377,65 @@ void main() {
     });
 
     test('rejects a format version it does not know', () async {
-      // Version 5 (1.4.0, the per-reminder hour) is the format of this build;
-      // only 6 and above belong to a future app whose design cannot be guessed at.
+      // Version 6 (1.5.0, row identity and merge state) is the format of this
+      // build; only 7 and above belong to a future app whose design cannot be
+      // guessed at.
       await expectRejected(
-        document: validDocument(formatVersion: 6),
+        document: validDocument(formatVersion: 7),
         reason: ImportRejectionReason.newerFormatVersion,
       );
+    });
+
+    group('the row identity (format 6)', () {
+      test('a uuid that is present but malformed refuses the file', () async {
+        // The parser mints nothing: a wrong value here would be replayed as an
+        // identity the other phone cannot recognise, so the gate is on shape,
+        // not on "looks like something".
+        for (final bogus in const [
+          '',
+          'NOT-A-UUID',
+          // Uppercase: this app only ever writes lowercase, so accepting it
+          // would import a value this build would then rewrite.
+          '05114C2F-9042-45F2-8370-16F7B92BE53E',
+          // Version 7: a real uuid, not the shape [newUuid] produces.
+          '019f0e6a-c1e0-7c4a-8f3d-1a2b3c4d5e6f',
+        ]) {
+          final doc = validDocument(formatVersion: 6);
+          (doc['trackingEvents'] as List<dynamic>).first['uuid'] = bogus;
+          await expectRejected(
+            document: doc,
+            reason: ImportRejectionReason.invalidRow,
+            section: 'trackingEvents',
+          );
+        }
+      });
+
+      test('a document stamp of the migration sentinel refuses the file',
+          () async {
+        // 0 is what the v15 backfill writes on a row whose original write
+        // never carried a clock; it is "no data", not a timestamp, and LWW
+        // compares it as older than everything.
+        final doc = validDocument(formatVersion: 6);
+        (doc['trackingEvents'] as List<dynamic>).first['updatedAtEpochMillis'] =
+            0;
+        await expectRejected(
+          document: doc,
+          reason: ImportRejectionReason.invalidRow,
+          section: 'trackingEvents',
+        );
+      });
+
+      test('a tombstone outside the plausible range refuses the file',
+          () async {
+        final doc = validDocument(formatVersion: 6);
+        (doc['trackingEvents'] as List<dynamic>).first['deletedAtEpochMillis'] =
+            12;
+        await expectRejected(
+          document: doc,
+          reason: ImportRejectionReason.invalidRow,
+          section: 'trackingEvents',
+        );
+      });
     });
 
     // BACKLOG B30, export format 5: the `reminderSettings` row carries the
@@ -950,7 +1006,7 @@ void main() {
       expect(counts.measurements, 2);
       expect(counts.reminderCompletions, 3);
 
-      // Same rows, same ids, same instants.
+      // Same rows, same ids, same event timestamps.
       final restoredEvents = await database.getAllTrackingEvents();
       final sourceEvents = await source.getAllTrackingEvents();
       expect(
@@ -959,9 +1015,30 @@ void main() {
         _sortedById(sourceEvents)
             .map((row) => (row.id, row.type, row.timestamp, row.babyId)),
       );
+      // Format 6 (M5): identity and LWW position travel with the row — the
+      // restored rows are the document's rows, not fresh copies. A restore
+      // that minted a second identity would double the history on the next
+      // merge (D9), and one that re-stamped would move the row to the top of
+      // every conflict on the receiving phone (D15).
+      final sourceProfiles = await source.getAllBabyProfiles();
       expect(
-        await database.getAllBabyProfiles(),
-        await source.getAllBabyProfiles(),
+        (await database.getAllBabyProfiles())
+            .map((p) => (p.id, p.name, p.birthDate, p.isActive, p.updatedAt)),
+        sourceProfiles
+            .map((p) => (p.id, p.name, p.birthDate, p.isActive, p.updatedAt)),
+      );
+      for (final profile in await database.getAllBabyProfiles()) {
+        expect(profile.updatedAt, greaterThan(db_const.phaseAStampSentinel),
+            reason: 'a restored profile without a stamp cannot take part in a '
+                'merge — it would lose every conflict to the phone it came '
+                'from (D15)');
+      }
+      final restoredEventUuids =
+          (await database.getAllTrackingEvents()).map((r) => r.uuid).toSet();
+      expect(
+        restoredEventUuids,
+        (await source.getAllTrackingEvents()).map((r) => r.uuid).toSet(),
+        reason: 'the document uuids replay — no row re-minted at restore (D9)',
       );
       final restoredReminders = await database.getAllCustomReminders();
       final linked = restoredReminders.firstWhere((r) => r.id == 4);
@@ -1061,6 +1138,8 @@ void main() {
         subtype: const Value('solid'),
         quantity: const Value(40.0),
         timestamp: DateTime.utc(2024, 3, 1, 12),
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       ));
       final first =
           await ExportRepositoryImpl(database: source, encryption: encryption)
@@ -1106,6 +1185,14 @@ void main() {
       expect(settings.where((s) => s.itemId != 'vitamine_d').single.babyId, '');
       expect(settings.where((s) => s.itemId == 'vitamine_d'), hasLength(2),
           reason: 'the sentinel scope and the file profile are both seeded');
+      for (final seeded in settings.where((s) => s.itemId == 'vitamine_d')) {
+        expect(seeded.updatedAt, greaterThan(db_const.phaseAStampSentinel),
+            reason: 'the seed writes a row the parent never typed, but it is '
+                'still a row a merge has to rank: the v15 column carries no '
+                'Dart default (D12), so a seed statement that does not name it '
+                'either fails the restore or leaves the row at 0, where it '
+                'loses every conflict it ever meets');
+      }
       expect((await database.getAllReminderDismissals()).single.babyId, '');
       expect(await database.getAllMeasurements(), isEmpty);
       expect(await database.getAllReminderCompletions(), isEmpty);
@@ -1145,12 +1232,198 @@ void main() {
         unit: 'min',
         type: 'dodo',
         timestamp: DateTime.utc(2024, 1, 1),
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       ));
       expect((await database.getAllTrackingEvents()).length, 4);
 
       await repository.restore(await repository.parseExport(exported));
 
       expect((await database.getAllTrackingEvents()).length, 3);
+    });
+
+    // Format 6 (M5): identity and merge state ride with the row. The restore
+    // replays them exactly; a row that carries none of them is legacy even in
+    // a format-6 document and takes a minted identity at insert (D9).
+    group('the row identity (format 6, M5)', () {
+      /// A format-6 document with fixed uuids and stamps: two events (one of
+      /// them a tombstone, one left legacy on purpose), the first profile,
+      /// the first reminder with its setting and dismissal, and one journal
+      /// entry.
+      Map<String, dynamic> phaseADocument() => validDocument(
+            formatVersion: 6,
+            babyProfiles: [
+              {
+                'id': 'baby_1',
+                'name': 'Bébé Test',
+                'birthDateEpochMs': 1700000000000,
+                'birthDateUtc': '2023-11-14T22:13:20.000Z',
+                'isActive': true,
+                'updatedAtEpochMillis': 1799000003000,
+              },
+            ],
+            trackingEvents: [
+              {
+                'id': 1,
+                'type': 'miam',
+                'timestampEpochSeconds': 1700000000,
+                'timestampUtc': '2023-11-14T22:13:20.000Z',
+                'durationMinutes': 10,
+                'subtype': 'natural',
+                'notes': '100 ml vers 8h',
+                'wasteType': null,
+                'color': null,
+                'texture': null,
+                'babyId': 'baby_1',
+                'quantity': 100,
+                'uuid': '11111111-1111-4111-8111-111111111111',
+                'updatedAtEpochMillis': 1799000000000,
+              },
+              {
+                'id': 2,
+                'type': 'caca',
+                'timestampEpochSeconds': 1700000060,
+                'timestampUtc': '2023-11-14T22:14:20.000Z',
+                'durationMinutes': null,
+                'subtype': null,
+                'notes': null,
+                'wasteType': 'liquide',
+                'color': null,
+                'texture': null,
+                'babyId': 'baby_1',
+                'quantity': null,
+                'uuid': '22222222-2222-4222-8222-222222222222',
+                'updatedAtEpochMillis': 1799000001000,
+                'deletedAtEpochMillis': 1799000002000,
+              },
+              {
+                // The legacy row of a format-6 document: no Phase A fields at
+                // all, so the insert mints its identity (D9).
+                'id': 3,
+                'type': 'dodo',
+                'timestampEpochSeconds': 1700000120,
+                'timestampUtc': '2023-11-14T22:15:20.000Z',
+                'durationMinutes': 30,
+                'subtype': null,
+                'notes': null,
+                'wasteType': null,
+                'color': null,
+                'texture': null,
+                'babyId': 'baby_1',
+                'quantity': null,
+              },
+            ],
+            customReminders: [
+              {
+                'id': 4,
+                'label': 'Nettoyage nez du soir',
+                'subtypeValue': 'nettoyage_nez',
+                'frequency': 'every_n_days',
+                'intervalDays': 2,
+                'babyId': '',
+                'completionSource': 'from_events',
+                'uuid': '33333333-3333-4333-8333-333333333333',
+                'updatedAtEpochMillis': 1799000004000,
+              },
+            ],
+            reminderSettings: [
+              {
+                'babyId': '',
+                'itemId': 'custom_4',
+                'enabled': true,
+                'updatedAtEpochMillis': 1799000005000,
+              },
+            ],
+            reminderDismissals: [
+              {
+                'babyId': '',
+                'itemId': 'vitamine_d',
+                'dismissedAtEpochSeconds': 1700000000,
+                'dismissedAtUtc': '2023-11-14T22:13:20.000Z',
+                'updatedAtEpochMillis': 1799000006000,
+              },
+            ],
+            reminderCompletions: [
+              {
+                'babyId': 'baby_1',
+                'itemId': 'custom_4',
+                'completedAtEpochSeconds': 1700000000,
+                'completedAtUtc': '2023-11-14T22:13:20.000Z',
+                'uuid': '44444444-4444-4444-8444-444444444444',
+              },
+            ],
+            counts: <String, dynamic>{
+              'babyProfiles': 1,
+              'trackingEvents': 3,
+              'customReminders': 1,
+              'reminderSettings': 1,
+              'reminderDismissals': 1,
+              'measurements': 0,
+              'reminderCompletions': 1,
+            },
+          );
+
+      test('replays the document uuids and stamps, tombstone included',
+          () async {
+        final parsed = await repository.parseExport(_jsonOf(phaseADocument()));
+        final counts = await repository.restore(parsed);
+        expect(counts.trackingEvents, 3,
+            reason: 'a tombstoned row is a row: the count says what the file '
+                'had, and the merge decides what it means');
+
+        final events = await database.getAllTrackingEvents();
+        final alive = events.firstWhere(
+            (e) => e.uuid == '11111111-1111-4111-8111-111111111111');
+        expect(alive.updatedAt, 1799000000000);
+        expect(alive.deletedAt, isNull);
+        final tombstone = events.firstWhere(
+            (e) => e.uuid == '22222222-2222-4222-8222-222222222222');
+        expect(tombstone.updatedAt, 1799000001000);
+        expect(tombstone.deletedAt, 1799000002000);
+        // The third row carried no Phase A fields: legacy inside a format-6
+        // document, minted at insert (D9) — a present, valid identity either
+        // way, never the sentinel.
+        final legacy = events.firstWhere((e) =>
+            e.uuid != '11111111-1111-4111-8111-111111111111' &&
+            e.uuid != '22222222-2222-4222-8222-222222222222');
+        expect(isUuid(legacy.uuid), isTrue);
+        expect(legacy.updatedAt, greaterThan(db_const.phaseAStampSentinel));
+
+        final profile = (await database.getAllBabyProfiles())
+            .firstWhere((p) => p.id == 'baby_1');
+        expect(profile.updatedAt, 1799000003000);
+        final reminder = (await database.getAllCustomReminders()).single;
+        expect(reminder.uuid, '33333333-3333-4333-8333-333333333333');
+        expect(reminder.updatedAt, 1799000004000);
+        expect(reminder.deletedAt, isNull);
+        final setting = (await database.getAllReminderSettings()).single;
+        expect(setting.updatedAt, 1799000005000);
+        final dismissal = (await database.getAllReminderDismissals()).single;
+        expect(dismissal.updatedAt, 1799000006000);
+        final completion = (await database.getAllReminderCompletions()).single;
+        expect(completion.uuid, '44444444-4444-4444-8444-444444444444');
+      });
+
+      test('a legacy document takes minted identities at insert (D9)',
+          () async {
+        // Format 5 is the newest document that carries no uuid at all: every
+        // row arrives anonymous, and the insert is the moment an identity
+        // first exists for it.
+        await repository
+            .restore(await repository.parseExport(_jsonOf(validDocument(
+          formatVersion: 5,
+        ))));
+        for (final event in await database.getAllTrackingEvents()) {
+          expect(isUuid(event.uuid), isTrue);
+          expect(event.updatedAt, greaterThan(db_const.phaseAStampSentinel));
+        }
+        for (final reminder in await database.getAllCustomReminders()) {
+          expect(isUuid(reminder.uuid), isTrue);
+        }
+        for (final completion in await database.getAllReminderCompletions()) {
+          expect(isUuid(completion.uuid), isTrue);
+        }
+      });
     });
 
     // B33 Part 1: a one-shot is `frequency: "one_time"` **plus** a day. The
@@ -1389,6 +1662,8 @@ void main() {
         unit: 'ml',
         type: 'caca',
         timestamp: DateTime.utc(2024, 2, 2),
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       ));
 
       expect(nextId, 43);
@@ -1402,6 +1677,8 @@ void main() {
         id: const Value(900),
         type: 'miam',
         timestamp: DateTime.utc(2024, 1, 1),
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       ));
       final parsed = await repository.parseExport(_jsonOf(validDocument(
         trackingEvents: [
@@ -1418,6 +1695,8 @@ void main() {
         unit: 'ml',
         type: 'caca',
         timestamp: DateTime.utc(2024, 2, 2),
+        uuid: newUuid(),
+        updatedAt: rowStamp(),
       ));
 
       // DELETE FROM does not reset sqlite_sequence, so the counter keeps the
@@ -1753,12 +2032,14 @@ Future<void> _seedRichDatabase(
     name: 'Bébé Test',
     birthDate: birth,
     isActive: const Value(true),
+    updatedAt: rowStamp(),
   ));
   await database.insertBabyProfile(BabyProfilesCompanion.insert(
     id: 'baby_2',
     name: 'Deuxième',
     birthDate: birth + 1000,
     isActive: const Value(false),
+    updatedAt: rowStamp(),
   ));
   await database.insertEvent(TrackingEventsCompanion.insert(
     unit: 'ml',
@@ -1769,6 +2050,8 @@ Future<void> _seedRichDatabase(
     notes: Value(encryption.encrypt('100 ml vers 8h')),
     babyId: const Value('baby_1'),
     quantity: const Value(100),
+    uuid: newUuid(),
+    updatedAt: rowStamp(),
   ));
   await database.insertEvent(TrackingEventsCompanion.insert(
     unit: 'ml',
@@ -1779,6 +2062,8 @@ Future<void> _seedRichDatabase(
     color: const Value('meconium'),
     texture: const Value('pateuse'),
     babyId: const Value('baby_2'),
+    uuid: newUuid(),
+    updatedAt: rowStamp(),
   ));
   await database.insertEvent(TrackingEventsCompanion.insert(
     unit: 'min',
@@ -1787,6 +2072,8 @@ Future<void> _seedRichDatabase(
     timestamp: timestamp,
     duration: const Value(50),
     babyId: const Value('baby_ghost'),
+    uuid: newUuid(),
+    updatedAt: rowStamp(),
   ));
   await database.into(database.customReminders).insert(
         CustomRemindersCompanion.insert(
@@ -1796,6 +2083,8 @@ Future<void> _seedRichDatabase(
           frequency: 'every_n_days',
           intervalDays: const Value(2),
           frequencyDate: const Value(null),
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
   // Recall notice for a detached scope (M4): the scope needs to be re-mounted.
@@ -1808,25 +2097,31 @@ Future<void> _seedRichDatabase(
           subtypeValue: const Value(null),
           completionSource: const Value('manual'),
           frequency: 'weekly',
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
   await database.into(database.reminderSettings).insert(
-        ReminderSettingsCompanion.insert(itemId: 'custom_4', enabled: true),
+        ReminderSettingsCompanion.insert(
+            itemId: 'custom_4', enabled: true, updatedAt: rowStamp()),
       );
   await database.into(database.reminderSettings).insert(
-        ReminderSettingsCompanion.insert(itemId: 'vitamine_k', enabled: false),
+        ReminderSettingsCompanion.insert(
+            itemId: 'vitamine_k', enabled: false, updatedAt: rowStamp()),
       );
   await database.into(database.reminderSettings).insert(
         ReminderSettingsCompanion.insert(
           babyId: const Value('baby_1'),
           itemId: 'custom_5',
           enabled: true,
+          updatedAt: rowStamp(),
         ),
       );
   await database.into(database.reminderDismissals).insert(
         ReminderDismissalsCompanion.insert(
           itemId: 'vitamine_d',
           dismissedAt: timestamp,
+          updatedAt: rowStamp(),
         ),
       );
   await database.into(database.measurements).insert(
@@ -1838,6 +2133,8 @@ Future<void> _seedRichDatabase(
           unit: 'g',
           recordedAt: timestamp,
           notes: Value(encryption.encrypt('Première pesée')),
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
   await database.into(database.measurements).insert(
@@ -1848,12 +2145,15 @@ Future<void> _seedRichDatabase(
           value: encryption.encrypt('48'),
           unit: 'cm',
           recordedAt: timestamp,
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
   await database.into(database.reminderCompletions).insert(
         ReminderCompletionsCompanion.insert(
           itemId: 'custom_4',
           completedAt: timestamp,
+          uuid: newUuid(),
         ),
       );
   await database.into(database.reminderCompletions).insert(
@@ -1861,6 +2161,7 @@ Future<void> _seedRichDatabase(
           babyId: const Value('baby_1'),
           itemId: 'custom_5',
           completedAt: timestamp,
+          uuid: newUuid(),
         ),
       );
   // The second tap on the same item, one day later — the append-only journal
@@ -1871,6 +2172,7 @@ Future<void> _seedRichDatabase(
           babyId: const Value('baby_1'),
           itemId: 'custom_5',
           completedAt: timestamp.add(const Duration(days: 1)),
+          uuid: newUuid(),
         ),
       );
   // The notification preferences (format 4, item 12): exported plaintext,

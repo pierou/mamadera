@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 // This covers the executable lines without requiring native file system access.
 import 'package:mamadera/data/local/app_db.dart';
 import 'package:mamadera/data/local/database.dart';
+import 'package:mamadera/data/local/db_constants.dart' as db_const;
+import 'user_version.dart';
 
 void main() {
   group('database creation - in-memory', () {
@@ -40,11 +42,13 @@ void main() {
 
     test('AppDatabase migrations run on creation', () async {
       // When creating a new in-memory database, onCreate migration should run
-      // and create indexes. We verify this by checking the schemaVersion > 0
+      // and create indexes. We verify this by checking that the file header was
+      // stamped with the current schema version.
       final connection = LazyDatabase(NativeDatabase.memory);
       final db = AppDatabase(connection);
 
-      expect(db.schemaVersion, equals(14));
+      expect(await userVersionOf(db), equals(db_const.currentSchemaVersion),
+          reason: 'onCreate must leave the file at the current schema version');
 
       await db.close();
     });

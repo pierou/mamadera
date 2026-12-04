@@ -5,11 +5,11 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _i5;
 
-import 'package:drift/drift.dart' as _i2;
+import 'package:drift/drift.dart' as _i3;
 import 'package:drift/src/runtime/executor/stream_queries.dart' as _i4;
 import 'package:encrypt/encrypt.dart' as _i6;
 import 'package:mamadera/core/services/encryption_service.dart' as _i8;
-import 'package:mamadera/data/local/app_db.dart' as _i3;
+import 'package:mamadera/data/local/app_db.dart' as _i2;
 import 'package:mockito/mockito.dart' as _i1;
 import 'package:mockito/src/dummies.dart' as _i7;
 
@@ -28,9 +28,9 @@ import 'package:mockito/src/dummies.dart' as _i7;
 // ignore_for_file: subtype_of_sealed_class
 // ignore_for_file: invalid_use_of_internal_member
 
-class _FakeMigrationStrategy_0 extends _i1.SmartFake
-    implements _i2.MigrationStrategy {
-  _FakeMigrationStrategy_0(
+class _Fake$AppDatabaseManager_0 extends _i1.SmartFake
+    implements _i2.$AppDatabaseManager {
+  _Fake$AppDatabaseManager_0(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -39,9 +39,9 @@ class _FakeMigrationStrategy_0 extends _i1.SmartFake
         );
 }
 
-class _Fake$AppDatabaseManager_1 extends _i1.SmartFake
-    implements _i3.$AppDatabaseManager {
-  _Fake$AppDatabaseManager_1(
+class _Fake$BabyProfilesTable_1 extends _i1.SmartFake
+    implements _i2.$BabyProfilesTable {
+  _Fake$BabyProfilesTable_1(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -50,9 +50,9 @@ class _Fake$AppDatabaseManager_1 extends _i1.SmartFake
         );
 }
 
-class _Fake$BabyProfilesTable_2 extends _i1.SmartFake
-    implements _i3.$BabyProfilesTable {
-  _Fake$BabyProfilesTable_2(
+class _Fake$TrackingEventsTable_2 extends _i1.SmartFake
+    implements _i2.$TrackingEventsTable {
+  _Fake$TrackingEventsTable_2(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -61,9 +61,9 @@ class _Fake$BabyProfilesTable_2 extends _i1.SmartFake
         );
 }
 
-class _Fake$TrackingEventsTable_3 extends _i1.SmartFake
-    implements _i3.$TrackingEventsTable {
-  _Fake$TrackingEventsTable_3(
+class _Fake$ReminderDismissalsTable_3 extends _i1.SmartFake
+    implements _i2.$ReminderDismissalsTable {
+  _Fake$ReminderDismissalsTable_3(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -72,9 +72,9 @@ class _Fake$TrackingEventsTable_3 extends _i1.SmartFake
         );
 }
 
-class _Fake$ReminderDismissalsTable_4 extends _i1.SmartFake
-    implements _i3.$ReminderDismissalsTable {
-  _Fake$ReminderDismissalsTable_4(
+class _Fake$ReminderSettingsTable_4 extends _i1.SmartFake
+    implements _i2.$ReminderSettingsTable {
+  _Fake$ReminderSettingsTable_4(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -83,9 +83,9 @@ class _Fake$ReminderDismissalsTable_4 extends _i1.SmartFake
         );
 }
 
-class _Fake$ReminderSettingsTable_5 extends _i1.SmartFake
-    implements _i3.$ReminderSettingsTable {
-  _Fake$ReminderSettingsTable_5(
+class _Fake$CustomRemindersTable_5 extends _i1.SmartFake
+    implements _i2.$CustomRemindersTable {
+  _Fake$CustomRemindersTable_5(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -94,9 +94,9 @@ class _Fake$ReminderSettingsTable_5 extends _i1.SmartFake
         );
 }
 
-class _Fake$CustomRemindersTable_6 extends _i1.SmartFake
-    implements _i3.$CustomRemindersTable {
-  _Fake$CustomRemindersTable_6(
+class _Fake$MeasurementsTable_6 extends _i1.SmartFake
+    implements _i2.$MeasurementsTable {
+  _Fake$MeasurementsTable_6(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -105,9 +105,9 @@ class _Fake$CustomRemindersTable_6 extends _i1.SmartFake
         );
 }
 
-class _Fake$MeasurementsTable_7 extends _i1.SmartFake
-    implements _i3.$MeasurementsTable {
-  _Fake$MeasurementsTable_7(
+class _Fake$ReminderCompletionsTable_7 extends _i1.SmartFake
+    implements _i2.$ReminderCompletionsTable {
+  _Fake$ReminderCompletionsTable_7(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -116,9 +116,9 @@ class _Fake$MeasurementsTable_7 extends _i1.SmartFake
         );
 }
 
-class _Fake$ReminderCompletionsTable_8 extends _i1.SmartFake
-    implements _i3.$ReminderCompletionsTable {
-  _Fake$ReminderCompletionsTable_8(
+class _Fake$AppSettingsTable_8 extends _i1.SmartFake
+    implements _i2.$AppSettingsTable {
+  _Fake$AppSettingsTable_8(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -127,9 +127,9 @@ class _Fake$ReminderCompletionsTable_8 extends _i1.SmartFake
         );
 }
 
-class _Fake$AppSettingsTable_9 extends _i1.SmartFake
-    implements _i3.$AppSettingsTable {
-  _Fake$AppSettingsTable_9(
+class _Fake$ProfileAliasesTable_9 extends _i1.SmartFake
+    implements _i2.$ProfileAliasesTable {
+  _Fake$ProfileAliasesTable_9(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -139,7 +139,7 @@ class _Fake$AppSettingsTable_9 extends _i1.SmartFake
 }
 
 class _FakeGeneratedDatabase_10 extends _i1.SmartFake
-    implements _i2.GeneratedDatabase {
+    implements _i3.GeneratedDatabase {
   _FakeGeneratedDatabase_10(
     Object parent,
     Invocation parentInvocation,
@@ -150,7 +150,7 @@ class _FakeGeneratedDatabase_10 extends _i1.SmartFake
 }
 
 class _FakeDriftDatabaseOptions_11 extends _i1.SmartFake
-    implements _i2.DriftDatabaseOptions {
+    implements _i3.DriftDatabaseOptions {
   _FakeDriftDatabaseOptions_11(
     Object parent,
     Invocation parentInvocation,
@@ -160,9 +160,9 @@ class _FakeDriftDatabaseOptions_11 extends _i1.SmartFake
         );
 }
 
-class _FakeStreamQueryUpdateRules_12 extends _i1.SmartFake
-    implements _i2.StreamQueryUpdateRules {
-  _FakeStreamQueryUpdateRules_12(
+class _FakeMigrationStrategy_12 extends _i1.SmartFake
+    implements _i3.MigrationStrategy {
+  _FakeMigrationStrategy_12(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -171,9 +171,9 @@ class _FakeStreamQueryUpdateRules_12 extends _i1.SmartFake
         );
 }
 
-class _FakeDatabaseConnection_13 extends _i1.SmartFake
-    implements _i2.DatabaseConnection {
-  _FakeDatabaseConnection_13(
+class _FakeStreamQueryUpdateRules_13 extends _i1.SmartFake
+    implements _i3.StreamQueryUpdateRules {
+  _FakeStreamQueryUpdateRules_13(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -182,8 +182,9 @@ class _FakeDatabaseConnection_13 extends _i1.SmartFake
         );
 }
 
-class _FakeQueryExecutor_14 extends _i1.SmartFake implements _i2.QueryExecutor {
-  _FakeQueryExecutor_14(
+class _FakeDatabaseConnection_14 extends _i1.SmartFake
+    implements _i3.DatabaseConnection {
+  _FakeDatabaseConnection_14(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -192,9 +193,19 @@ class _FakeQueryExecutor_14 extends _i1.SmartFake implements _i2.QueryExecutor {
         );
 }
 
-class _FakeStreamQueryStore_15 extends _i1.SmartFake
+class _FakeQueryExecutor_15 extends _i1.SmartFake implements _i3.QueryExecutor {
+  _FakeQueryExecutor_15(
+    Object parent,
+    Invocation parentInvocation,
+  ) : super(
+          parent,
+          parentInvocation,
+        );
+}
+
+class _FakeStreamQueryStore_16 extends _i1.SmartFake
     implements _i4.StreamQueryStore {
-  _FakeStreamQueryStore_15(
+  _FakeStreamQueryStore_16(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -203,9 +214,9 @@ class _FakeStreamQueryStore_15 extends _i1.SmartFake
         );
 }
 
-class _FakeDatabaseConnectionUser_16 extends _i1.SmartFake
-    implements _i2.DatabaseConnectionUser {
-  _FakeDatabaseConnectionUser_16(
+class _FakeDatabaseConnectionUser_17 extends _i1.SmartFake
+    implements _i3.DatabaseConnectionUser {
+  _FakeDatabaseConnectionUser_17(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -214,8 +225,8 @@ class _FakeDatabaseConnectionUser_16 extends _i1.SmartFake
         );
 }
 
-class _FakeMigrator_17 extends _i1.SmartFake implements _i2.Migrator {
-  _FakeMigrator_17(
+class _FakeMigrator_18 extends _i1.SmartFake implements _i3.Migrator {
+  _FakeMigrator_18(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -224,8 +235,8 @@ class _FakeMigrator_17 extends _i1.SmartFake implements _i2.Migrator {
         );
 }
 
-class _FakeFuture_18<T> extends _i1.SmartFake implements _i5.Future<T> {
-  _FakeFuture_18(
+class _FakeFuture_19<T> extends _i1.SmartFake implements _i5.Future<T> {
+  _FakeFuture_19(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -234,9 +245,9 @@ class _FakeFuture_18<T> extends _i1.SmartFake implements _i5.Future<T> {
         );
 }
 
-class _FakeInsertStatement_19<T1 extends _i2.Table, D1> extends _i1.SmartFake
-    implements _i2.InsertStatement<T1, D1> {
-  _FakeInsertStatement_19(
+class _FakeInsertStatement_20<T1 extends _i3.Table, D1> extends _i1.SmartFake
+    implements _i3.InsertStatement<T1, D1> {
+  _FakeInsertStatement_20(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -245,9 +256,9 @@ class _FakeInsertStatement_19<T1 extends _i2.Table, D1> extends _i1.SmartFake
         );
 }
 
-class _FakeUpdateStatement_20<T extends _i2.Table, D> extends _i1.SmartFake
-    implements _i2.UpdateStatement<T, D> {
-  _FakeUpdateStatement_20(
+class _FakeUpdateStatement_21<T extends _i3.Table, D> extends _i1.SmartFake
+    implements _i3.UpdateStatement<T, D> {
+  _FakeUpdateStatement_21(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -256,9 +267,9 @@ class _FakeUpdateStatement_20<T extends _i2.Table, D> extends _i1.SmartFake
         );
 }
 
-class _FakeSimpleSelectStatement_21<T1 extends _i2.HasResultSet, D>
-    extends _i1.SmartFake implements _i2.SimpleSelectStatement<T1, D> {
-  _FakeSimpleSelectStatement_21(
+class _FakeSimpleSelectStatement_22<T1 extends _i3.HasResultSet, D>
+    extends _i1.SmartFake implements _i3.SimpleSelectStatement<T1, D> {
+  _FakeSimpleSelectStatement_22(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -267,9 +278,9 @@ class _FakeSimpleSelectStatement_21<T1 extends _i2.HasResultSet, D>
         );
 }
 
-class _FakeJoinedSelectStatement_22<FirstT extends _i2.HasResultSet, FirstD>
-    extends _i1.SmartFake implements _i2.JoinedSelectStatement<FirstT, FirstD> {
-  _FakeJoinedSelectStatement_22(
+class _FakeJoinedSelectStatement_23<FirstT extends _i3.HasResultSet, FirstD>
+    extends _i1.SmartFake implements _i3.JoinedSelectStatement<FirstT, FirstD> {
+  _FakeJoinedSelectStatement_23(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -278,9 +289,9 @@ class _FakeJoinedSelectStatement_22<FirstT extends _i2.HasResultSet, FirstD>
         );
 }
 
-class _FakeBaseSelectStatement_23<Row> extends _i1.SmartFake
-    implements _i2.BaseSelectStatement<Row> {
-  _FakeBaseSelectStatement_23(
+class _FakeBaseSelectStatement_24<Row> extends _i1.SmartFake
+    implements _i3.BaseSelectStatement<Row> {
+  _FakeBaseSelectStatement_24(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -289,9 +300,9 @@ class _FakeBaseSelectStatement_23<Row> extends _i1.SmartFake
         );
 }
 
-class _FakeDeleteStatement_24<T1 extends _i2.Table, D1> extends _i1.SmartFake
-    implements _i2.DeleteStatement<T1, D1> {
-  _FakeDeleteStatement_24(
+class _FakeDeleteStatement_25<T1 extends _i3.Table, D1> extends _i1.SmartFake
+    implements _i3.DeleteStatement<T1, D1> {
+  _FakeDeleteStatement_25(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -300,8 +311,8 @@ class _FakeDeleteStatement_24<T1 extends _i2.Table, D1> extends _i1.SmartFake
         );
 }
 
-class _FakeSelectable_25<T> extends _i1.SmartFake implements _i2.Selectable<T> {
-  _FakeSelectable_25(
+class _FakeSelectable_26<T> extends _i1.SmartFake implements _i3.Selectable<T> {
+  _FakeSelectable_26(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -310,9 +321,9 @@ class _FakeSelectable_25<T> extends _i1.SmartFake implements _i2.Selectable<T> {
         );
 }
 
-class _FakeGenerationContext_26 extends _i1.SmartFake
-    implements _i2.GenerationContext {
-  _FakeGenerationContext_26(
+class _FakeGenerationContext_27 extends _i1.SmartFake
+    implements _i3.GenerationContext {
+  _FakeGenerationContext_27(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -321,8 +332,8 @@ class _FakeGenerationContext_26 extends _i1.SmartFake
         );
 }
 
-class _FakeKey_27 extends _i1.SmartFake implements _i6.Key {
-  _FakeKey_27(
+class _FakeKey_28 extends _i1.SmartFake implements _i6.Key {
+  _FakeKey_28(
     Object parent,
     Invocation parentInvocation,
   ) : super(
@@ -334,7 +345,7 @@ class _FakeKey_27 extends _i1.SmartFake implements _i6.Key {
 /// A class which mocks [AppDatabase].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
+class MockAppDatabase extends _i1.Mock implements _i2.AppDatabase {
   MockAppDatabase() {
     _i1.throwOnMissingStub(this);
   }
@@ -346,192 +357,201 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
       ) as int);
 
   @override
-  _i2.MigrationStrategy get migration => (super.noSuchMethod(
-        Invocation.getter(#migration),
-        returnValue: _FakeMigrationStrategy_0(
-          this,
-          Invocation.getter(#migration),
-        ),
-      ) as _i2.MigrationStrategy);
-
-  @override
-  _i3.$AppDatabaseManager get managers => (super.noSuchMethod(
+  _i2.$AppDatabaseManager get managers => (super.noSuchMethod(
         Invocation.getter(#managers),
-        returnValue: _Fake$AppDatabaseManager_1(
+        returnValue: _Fake$AppDatabaseManager_0(
           this,
           Invocation.getter(#managers),
         ),
-      ) as _i3.$AppDatabaseManager);
+      ) as _i2.$AppDatabaseManager);
 
   @override
-  _i3.$BabyProfilesTable get babyProfiles => (super.noSuchMethod(
+  _i2.$BabyProfilesTable get babyProfiles => (super.noSuchMethod(
         Invocation.getter(#babyProfiles),
-        returnValue: _Fake$BabyProfilesTable_2(
+        returnValue: _Fake$BabyProfilesTable_1(
           this,
           Invocation.getter(#babyProfiles),
         ),
-      ) as _i3.$BabyProfilesTable);
+      ) as _i2.$BabyProfilesTable);
 
   @override
-  _i3.$TrackingEventsTable get trackingEvents => (super.noSuchMethod(
+  _i2.$TrackingEventsTable get trackingEvents => (super.noSuchMethod(
         Invocation.getter(#trackingEvents),
-        returnValue: _Fake$TrackingEventsTable_3(
+        returnValue: _Fake$TrackingEventsTable_2(
           this,
           Invocation.getter(#trackingEvents),
         ),
-      ) as _i3.$TrackingEventsTable);
+      ) as _i2.$TrackingEventsTable);
 
   @override
-  _i3.$ReminderDismissalsTable get reminderDismissals => (super.noSuchMethod(
+  _i2.$ReminderDismissalsTable get reminderDismissals => (super.noSuchMethod(
         Invocation.getter(#reminderDismissals),
-        returnValue: _Fake$ReminderDismissalsTable_4(
+        returnValue: _Fake$ReminderDismissalsTable_3(
           this,
           Invocation.getter(#reminderDismissals),
         ),
-      ) as _i3.$ReminderDismissalsTable);
+      ) as _i2.$ReminderDismissalsTable);
 
   @override
-  _i3.$ReminderSettingsTable get reminderSettings => (super.noSuchMethod(
+  _i2.$ReminderSettingsTable get reminderSettings => (super.noSuchMethod(
         Invocation.getter(#reminderSettings),
-        returnValue: _Fake$ReminderSettingsTable_5(
+        returnValue: _Fake$ReminderSettingsTable_4(
           this,
           Invocation.getter(#reminderSettings),
         ),
-      ) as _i3.$ReminderSettingsTable);
+      ) as _i2.$ReminderSettingsTable);
 
   @override
-  _i3.$CustomRemindersTable get customReminders => (super.noSuchMethod(
+  _i2.$CustomRemindersTable get customReminders => (super.noSuchMethod(
         Invocation.getter(#customReminders),
-        returnValue: _Fake$CustomRemindersTable_6(
+        returnValue: _Fake$CustomRemindersTable_5(
           this,
           Invocation.getter(#customReminders),
         ),
-      ) as _i3.$CustomRemindersTable);
+      ) as _i2.$CustomRemindersTable);
 
   @override
-  _i3.$MeasurementsTable get measurements => (super.noSuchMethod(
+  _i2.$MeasurementsTable get measurements => (super.noSuchMethod(
         Invocation.getter(#measurements),
-        returnValue: _Fake$MeasurementsTable_7(
+        returnValue: _Fake$MeasurementsTable_6(
           this,
           Invocation.getter(#measurements),
         ),
-      ) as _i3.$MeasurementsTable);
+      ) as _i2.$MeasurementsTable);
 
   @override
-  _i3.$ReminderCompletionsTable get reminderCompletions => (super.noSuchMethod(
+  _i2.$ReminderCompletionsTable get reminderCompletions => (super.noSuchMethod(
         Invocation.getter(#reminderCompletions),
-        returnValue: _Fake$ReminderCompletionsTable_8(
+        returnValue: _Fake$ReminderCompletionsTable_7(
           this,
           Invocation.getter(#reminderCompletions),
         ),
-      ) as _i3.$ReminderCompletionsTable);
+      ) as _i2.$ReminderCompletionsTable);
 
   @override
-  _i3.$AppSettingsTable get appSettings => (super.noSuchMethod(
+  _i2.$AppSettingsTable get appSettings => (super.noSuchMethod(
         Invocation.getter(#appSettings),
-        returnValue: _Fake$AppSettingsTable_9(
+        returnValue: _Fake$AppSettingsTable_8(
           this,
           Invocation.getter(#appSettings),
         ),
-      ) as _i3.$AppSettingsTable);
+      ) as _i2.$AppSettingsTable);
 
   @override
-  Iterable<_i2.TableInfo<_i2.Table, Object?>> get allTables =>
+  _i2.$ProfileAliasesTable get profileAliases => (super.noSuchMethod(
+        Invocation.getter(#profileAliases),
+        returnValue: _Fake$ProfileAliasesTable_9(
+          this,
+          Invocation.getter(#profileAliases),
+        ),
+      ) as _i2.$ProfileAliasesTable);
+
+  @override
+  Iterable<_i3.TableInfo<_i3.Table, Object?>> get allTables =>
       (super.noSuchMethod(
         Invocation.getter(#allTables),
-        returnValue: <_i2.TableInfo<_i2.Table, Object?>>[],
-      ) as Iterable<_i2.TableInfo<_i2.Table, Object?>>);
+        returnValue: <_i3.TableInfo<_i3.Table, Object?>>[],
+      ) as Iterable<_i3.TableInfo<_i3.Table, Object?>>);
 
   @override
-  List<_i2.DatabaseSchemaEntity> get allSchemaEntities => (super.noSuchMethod(
+  List<_i3.DatabaseSchemaEntity> get allSchemaEntities => (super.noSuchMethod(
         Invocation.getter(#allSchemaEntities),
-        returnValue: <_i2.DatabaseSchemaEntity>[],
-      ) as List<_i2.DatabaseSchemaEntity>);
+        returnValue: <_i3.DatabaseSchemaEntity>[],
+      ) as List<_i3.DatabaseSchemaEntity>);
 
   @override
-  _i2.GeneratedDatabase get attachedDatabase => (super.noSuchMethod(
+  _i3.GeneratedDatabase get attachedDatabase => (super.noSuchMethod(
         Invocation.getter(#attachedDatabase),
         returnValue: _FakeGeneratedDatabase_10(
           this,
           Invocation.getter(#attachedDatabase),
         ),
-      ) as _i2.GeneratedDatabase);
+      ) as _i3.GeneratedDatabase);
 
   @override
-  _i2.DriftDatabaseOptions get options => (super.noSuchMethod(
+  _i3.DriftDatabaseOptions get options => (super.noSuchMethod(
         Invocation.getter(#options),
         returnValue: _FakeDriftDatabaseOptions_11(
           this,
           Invocation.getter(#options),
         ),
-      ) as _i2.DriftDatabaseOptions);
+      ) as _i3.DriftDatabaseOptions);
 
   @override
-  _i2.StreamQueryUpdateRules get streamUpdateRules => (super.noSuchMethod(
+  _i3.MigrationStrategy get migration => (super.noSuchMethod(
+        Invocation.getter(#migration),
+        returnValue: _FakeMigrationStrategy_12(
+          this,
+          Invocation.getter(#migration),
+        ),
+      ) as _i3.MigrationStrategy);
+
+  @override
+  _i3.StreamQueryUpdateRules get streamUpdateRules => (super.noSuchMethod(
         Invocation.getter(#streamUpdateRules),
-        returnValue: _FakeStreamQueryUpdateRules_12(
+        returnValue: _FakeStreamQueryUpdateRules_13(
           this,
           Invocation.getter(#streamUpdateRules),
         ),
-      ) as _i2.StreamQueryUpdateRules);
+      ) as _i3.StreamQueryUpdateRules);
 
   @override
-  _i2.DatabaseConnection get connection => (super.noSuchMethod(
+  _i3.DatabaseConnection get connection => (super.noSuchMethod(
         Invocation.getter(#connection),
-        returnValue: _FakeDatabaseConnection_13(
+        returnValue: _FakeDatabaseConnection_14(
           this,
           Invocation.getter(#connection),
         ),
-      ) as _i2.DatabaseConnection);
+      ) as _i3.DatabaseConnection);
 
   @override
-  _i2.SqlTypes get typeMapping => (super.noSuchMethod(
+  _i3.SqlTypes get typeMapping => (super.noSuchMethod(
         Invocation.getter(#typeMapping),
-        returnValue: _i7.dummyValue<_i2.SqlTypes>(
+        returnValue: _i7.dummyValue<_i3.SqlTypes>(
           this,
           Invocation.getter(#typeMapping),
         ),
-      ) as _i2.SqlTypes);
+      ) as _i3.SqlTypes);
 
   @override
-  _i2.QueryExecutor get executor => (super.noSuchMethod(
+  _i3.QueryExecutor get executor => (super.noSuchMethod(
         Invocation.getter(#executor),
-        returnValue: _FakeQueryExecutor_14(
+        returnValue: _FakeQueryExecutor_15(
           this,
           Invocation.getter(#executor),
         ),
-      ) as _i2.QueryExecutor);
+      ) as _i3.QueryExecutor);
 
   @override
   _i4.StreamQueryStore get streamQueries => (super.noSuchMethod(
         Invocation.getter(#streamQueries),
-        returnValue: _FakeStreamQueryStore_15(
+        returnValue: _FakeStreamQueryStore_16(
           this,
           Invocation.getter(#streamQueries),
         ),
       ) as _i4.StreamQueryStore);
 
   @override
-  _i2.DatabaseConnectionUser get resolvedEngine => (super.noSuchMethod(
+  _i3.DatabaseConnectionUser get resolvedEngine => (super.noSuchMethod(
         Invocation.getter(#resolvedEngine),
-        returnValue: _FakeDatabaseConnectionUser_16(
+        returnValue: _FakeDatabaseConnectionUser_17(
           this,
           Invocation.getter(#resolvedEngine),
         ),
-      ) as _i2.DatabaseConnectionUser);
+      ) as _i3.DatabaseConnectionUser);
 
   @override
-  _i5.Future<List<_i3.TrackingEvent>> getEvents() => (super.noSuchMethod(
+  _i5.Future<List<_i2.TrackingEvent>> getEvents() => (super.noSuchMethod(
         Invocation.method(
           #getEvents,
           [],
         ),
         returnValue:
-            _i5.Future<List<_i3.TrackingEvent>>.value(<_i3.TrackingEvent>[]),
-      ) as _i5.Future<List<_i3.TrackingEvent>>);
+            _i5.Future<List<_i2.TrackingEvent>>.value(<_i2.TrackingEvent>[]),
+      ) as _i5.Future<List<_i2.TrackingEvent>>);
 
   @override
-  _i5.Future<int> insertEvent(_i3.TrackingEventsCompanion? event) =>
+  _i5.Future<int> insertEvent(_i2.TrackingEventsCompanion? event) =>
       (super.noSuchMethod(
         Invocation.method(
           #insertEvent,
@@ -541,36 +561,36 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
       ) as _i5.Future<int>);
 
   @override
-  _i5.Future<List<_i3.TrackingEvent>> getFeedingEvents() => (super.noSuchMethod(
+  _i5.Future<List<_i2.TrackingEvent>> getFeedingEvents() => (super.noSuchMethod(
         Invocation.method(
           #getFeedingEvents,
           [],
         ),
         returnValue:
-            _i5.Future<List<_i3.TrackingEvent>>.value(<_i3.TrackingEvent>[]),
-      ) as _i5.Future<List<_i3.TrackingEvent>>);
+            _i5.Future<List<_i2.TrackingEvent>>.value(<_i2.TrackingEvent>[]),
+      ) as _i5.Future<List<_i2.TrackingEvent>>);
 
   @override
-  _i5.Future<List<_i3.TrackingEvent>> getAllEventsOrdered() =>
+  _i5.Future<List<_i2.TrackingEvent>> getAllEventsOrdered() =>
       (super.noSuchMethod(
         Invocation.method(
           #getAllEventsOrdered,
           [],
         ),
         returnValue:
-            _i5.Future<List<_i3.TrackingEvent>>.value(<_i3.TrackingEvent>[]),
-      ) as _i5.Future<List<_i3.TrackingEvent>>);
+            _i5.Future<List<_i2.TrackingEvent>>.value(<_i2.TrackingEvent>[]),
+      ) as _i5.Future<List<_i2.TrackingEvent>>);
 
   @override
-  _i5.Future<List<_i3.TrackingEvent>> getEventsByType(String? type) =>
+  _i5.Future<List<_i2.TrackingEvent>> getEventsByType(String? type) =>
       (super.noSuchMethod(
         Invocation.method(
           #getEventsByType,
           [type],
         ),
         returnValue:
-            _i5.Future<List<_i3.TrackingEvent>>.value(<_i3.TrackingEvent>[]),
-      ) as _i5.Future<List<_i3.TrackingEvent>>);
+            _i5.Future<List<_i2.TrackingEvent>>.value(<_i2.TrackingEvent>[]),
+      ) as _i5.Future<List<_i2.TrackingEvent>>);
 
   @override
   _i5.Future<DateTime?> getLastEventTimestamp(
@@ -589,7 +609,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
   @override
   _i5.Future<int> updateEvent(
     int? id,
-    _i3.TrackingEventsCompanion? companion,
+    _i2.TrackingEventsCompanion? companion,
   ) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -612,15 +632,15 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
       ) as _i5.Future<bool>);
 
   @override
-  _i5.Future<List<_i3.TrackingEvent>> getAllTrackingEvents() =>
+  _i5.Future<List<_i2.TrackingEvent>> getAllTrackingEvents() =>
       (super.noSuchMethod(
         Invocation.method(
           #getAllTrackingEvents,
           [],
         ),
         returnValue:
-            _i5.Future<List<_i3.TrackingEvent>>.value(<_i3.TrackingEvent>[]),
-      ) as _i5.Future<List<_i3.TrackingEvent>>);
+            _i5.Future<List<_i2.TrackingEvent>>.value(<_i2.TrackingEvent>[]),
+      ) as _i5.Future<List<_i2.TrackingEvent>>);
 
   @override
   _i5.Future<int> updateNotesForEvent(
@@ -639,35 +659,35 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
       ) as _i5.Future<int>);
 
   @override
-  _i5.Future<List<_i3.BabyProfile>> getAllBabyProfiles() => (super.noSuchMethod(
+  _i5.Future<List<_i2.BabyProfile>> getAllBabyProfiles() => (super.noSuchMethod(
         Invocation.method(
           #getAllBabyProfiles,
           [],
         ),
         returnValue:
-            _i5.Future<List<_i3.BabyProfile>>.value(<_i3.BabyProfile>[]),
-      ) as _i5.Future<List<_i3.BabyProfile>>);
+            _i5.Future<List<_i2.BabyProfile>>.value(<_i2.BabyProfile>[]),
+      ) as _i5.Future<List<_i2.BabyProfile>>);
 
   @override
-  _i5.Future<_i3.BabyProfile?> getActiveBabyProfile() => (super.noSuchMethod(
+  _i5.Future<_i2.BabyProfile?> getActiveBabyProfile() => (super.noSuchMethod(
         Invocation.method(
           #getActiveBabyProfile,
           [],
         ),
-        returnValue: _i5.Future<_i3.BabyProfile?>.value(),
-      ) as _i5.Future<_i3.BabyProfile?>);
+        returnValue: _i5.Future<_i2.BabyProfile?>.value(),
+      ) as _i5.Future<_i2.BabyProfile?>);
 
   @override
-  _i5.Future<_i3.BabyProfile?> healActiveProfileIfLost() => (super.noSuchMethod(
+  _i5.Future<_i2.BabyProfile?> healActiveProfileIfLost() => (super.noSuchMethod(
         Invocation.method(
           #healActiveProfileIfLost,
           [],
         ),
-        returnValue: _i5.Future<_i3.BabyProfile?>.value(),
-      ) as _i5.Future<_i3.BabyProfile?>);
+        returnValue: _i5.Future<_i2.BabyProfile?>.value(),
+      ) as _i5.Future<_i2.BabyProfile?>);
 
   @override
-  _i5.Future<int> insertBabyProfile(_i3.BabyProfilesCompanion? profile) =>
+  _i5.Future<int> insertBabyProfile(_i2.BabyProfilesCompanion? profile) =>
       (super.noSuchMethod(
         Invocation.method(
           #insertBabyProfile,
@@ -679,7 +699,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
   @override
   _i5.Future<int> updateBabyProfile(
     String? id,
-    _i3.BabyProfilesCompanion? companion,
+    _i2.BabyProfilesCompanion? companion,
   ) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -688,6 +708,20 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
             id,
             companion,
           ],
+        ),
+        returnValue: _i5.Future<int>.value(0),
+      ) as _i5.Future<int>);
+
+  @override
+  _i5.Future<int> setActiveProfileFlag(
+    String? id, {
+    required bool? active,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #setActiveProfileFlag,
+          [id],
+          {#active: active},
         ),
         returnValue: _i5.Future<int>.value(0),
       ) as _i5.Future<int>);
@@ -762,78 +796,89 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
       ) as _i5.Future<int>);
 
   @override
-  _i5.Future<List<_i3.TrackingEvent>> getEventsByBabyId(String? babyId) =>
+  _i5.Future<List<_i2.TrackingEvent>> getEventsByBabyId(String? babyId) =>
       (super.noSuchMethod(
         Invocation.method(
           #getEventsByBabyId,
           [babyId],
         ),
         returnValue:
-            _i5.Future<List<_i3.TrackingEvent>>.value(<_i3.TrackingEvent>[]),
-      ) as _i5.Future<List<_i3.TrackingEvent>>);
+            _i5.Future<List<_i2.TrackingEvent>>.value(<_i2.TrackingEvent>[]),
+      ) as _i5.Future<List<_i2.TrackingEvent>>);
 
   @override
-  _i5.Future<List<_i3.ReminderSetting>> getAllReminderSettings() =>
+  _i5.Future<List<_i2.ReminderSetting>> getAllReminderSettings() =>
       (super.noSuchMethod(
         Invocation.method(
           #getAllReminderSettings,
           [],
         ),
-        returnValue: _i5.Future<List<_i3.ReminderSetting>>.value(
-            <_i3.ReminderSetting>[]),
-      ) as _i5.Future<List<_i3.ReminderSetting>>);
+        returnValue: _i5.Future<List<_i2.ReminderSetting>>.value(
+            <_i2.ReminderSetting>[]),
+      ) as _i5.Future<List<_i2.ReminderSetting>>);
 
   @override
-  _i5.Future<List<_i3.ReminderDismissal>> getAllReminderDismissals() =>
+  _i5.Future<List<_i2.ReminderDismissal>> getAllReminderDismissals() =>
       (super.noSuchMethod(
         Invocation.method(
           #getAllReminderDismissals,
           [],
         ),
-        returnValue: _i5.Future<List<_i3.ReminderDismissal>>.value(
-            <_i3.ReminderDismissal>[]),
-      ) as _i5.Future<List<_i3.ReminderDismissal>>);
+        returnValue: _i5.Future<List<_i2.ReminderDismissal>>.value(
+            <_i2.ReminderDismissal>[]),
+      ) as _i5.Future<List<_i2.ReminderDismissal>>);
 
   @override
-  _i5.Future<List<_i3.CustomReminder>> getAllCustomReminders() =>
+  _i5.Future<List<_i2.CustomReminder>> getAllCustomReminders() =>
       (super.noSuchMethod(
         Invocation.method(
           #getAllCustomReminders,
           [],
         ),
         returnValue:
-            _i5.Future<List<_i3.CustomReminder>>.value(<_i3.CustomReminder>[]),
-      ) as _i5.Future<List<_i3.CustomReminder>>);
+            _i5.Future<List<_i2.CustomReminder>>.value(<_i2.CustomReminder>[]),
+      ) as _i5.Future<List<_i2.CustomReminder>>);
 
   @override
-  _i5.Future<List<_i3.Measurement>> getAllMeasurements() => (super.noSuchMethod(
+  _i5.Future<List<_i2.Measurement>> getAllMeasurements() => (super.noSuchMethod(
         Invocation.method(
           #getAllMeasurements,
           [],
         ),
         returnValue:
-            _i5.Future<List<_i3.Measurement>>.value(<_i3.Measurement>[]),
-      ) as _i5.Future<List<_i3.Measurement>>);
+            _i5.Future<List<_i2.Measurement>>.value(<_i2.Measurement>[]),
+      ) as _i5.Future<List<_i2.Measurement>>);
 
   @override
-  _i5.Future<List<_i3.ReminderCompletion>> getAllReminderCompletions() =>
+  _i5.Future<List<_i2.Measurement>> getAliveMeasurements() =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getAliveMeasurements,
+          [],
+        ),
+        returnValue:
+            _i5.Future<List<_i2.Measurement>>.value(<_i2.Measurement>[]),
+      ) as _i5.Future<List<_i2.Measurement>>);
+
+  @override
+  _i5.Future<List<_i2.ReminderCompletion>> getAllReminderCompletions() =>
       (super.noSuchMethod(
         Invocation.method(
           #getAllReminderCompletions,
           [],
         ),
-        returnValue: _i5.Future<List<_i3.ReminderCompletion>>.value(
-            <_i3.ReminderCompletion>[]),
-      ) as _i5.Future<List<_i3.ReminderCompletion>>);
+        returnValue: _i5.Future<List<_i2.ReminderCompletion>>.value(
+            <_i2.ReminderCompletion>[]),
+      ) as _i5.Future<List<_i2.ReminderCompletion>>);
 
   @override
-  _i5.Future<List<_i3.AppSetting>> getAllAppSettings() => (super.noSuchMethod(
+  _i5.Future<List<_i2.AppSetting>> getAllAppSettings() => (super.noSuchMethod(
         Invocation.method(
           #getAllAppSettings,
           [],
         ),
-        returnValue: _i5.Future<List<_i3.AppSetting>>.value(<_i3.AppSetting>[]),
-      ) as _i5.Future<List<_i3.AppSetting>>);
+        returnValue: _i5.Future<List<_i2.AppSetting>>.value(<_i2.AppSetting>[]),
+      ) as _i5.Future<List<_i2.AppSetting>>);
 
   @override
   _i5.Future<int> deleteReminderSettingsByItemIds(List<String>? itemIds) =>
@@ -866,24 +911,24 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
       ) as _i5.Future<int>);
 
   @override
-  _i2.Migrator createMigrator() => (super.noSuchMethod(
+  _i3.Migrator createMigrator() => (super.noSuchMethod(
         Invocation.method(
           #createMigrator,
           [],
         ),
-        returnValue: _FakeMigrator_17(
+        returnValue: _FakeMigrator_18(
           this,
           Invocation.method(
             #createMigrator,
             [],
           ),
         ),
-      ) as _i2.Migrator);
+      ) as _i3.Migrator);
 
   @override
   _i5.Future<void> beforeOpen(
-    _i2.QueryExecutor? executor,
-    _i2.OpeningDetails? details,
+    _i3.QueryExecutor? executor,
+    _i3.OpeningDetails? details,
   ) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -908,9 +953,9 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
       ) as _i5.Future<void>);
 
   @override
-  _i5.Future<Ret> computeWithDatabase<Ret, DB extends _i2.GeneratedDatabase>({
+  _i5.Future<Ret> computeWithDatabase<Ret, DB extends _i3.GeneratedDatabase>({
     required _i5.FutureOr<Ret> Function(DB)? computation,
-    required DB Function(_i2.DatabaseConnection)? connect,
+    required DB Function(_i3.DatabaseConnection)? connect,
   }) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -935,7 +980,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
               ),
               (Ret v) => _i5.Future<Ret>.value(v),
             ) ??
-            _FakeFuture_18<Ret>(
+            _FakeFuture_19<Ret>(
               this,
               Invocation.method(
                 #computeWithDatabase,
@@ -961,7 +1006,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
 
   @override
   T alias<T, D>(
-    _i2.ResultSetImplementation<T, D>? table,
+    _i3.ResultSetImplementation<T, D>? table,
     String? alias,
   ) =>
       (super.noSuchMethod(
@@ -985,7 +1030,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
       ) as T);
 
   @override
-  void markTablesUpdated(Iterable<_i2.TableInfo<_i2.Table, dynamic>>? tables) =>
+  void markTablesUpdated(Iterable<_i3.TableInfo<_i3.Table, dynamic>>? tables) =>
       super.noSuchMethod(
         Invocation.method(
           #markTablesUpdated,
@@ -995,7 +1040,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
       );
 
   @override
-  void notifyUpdates(Set<_i2.TableUpdate>? updates) => super.noSuchMethod(
+  void notifyUpdates(Set<_i3.TableUpdate>? updates) => super.noSuchMethod(
         Invocation.method(
           #notifyUpdates,
           [updates],
@@ -1004,19 +1049,19 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
       );
 
   @override
-  _i5.Stream<Set<_i2.TableUpdate>> tableUpdates(
-          [_i2.TableUpdateQuery? query = const _i2.TableUpdateQuery.any()]) =>
+  _i5.Stream<Set<_i3.TableUpdate>> tableUpdates(
+          [_i3.TableUpdateQuery? query = const _i3.TableUpdateQuery.any()]) =>
       (super.noSuchMethod(
         Invocation.method(
           #tableUpdates,
           [query],
         ),
-        returnValue: _i5.Stream<Set<_i2.TableUpdate>>.empty(),
-      ) as _i5.Stream<Set<_i2.TableUpdate>>);
+        returnValue: _i5.Stream<Set<_i3.TableUpdate>>.empty(),
+      ) as _i5.Stream<Set<_i3.TableUpdate>>);
 
   @override
   _i5.Future<T> doWhenOpened<T>(
-          _i5.FutureOr<T> Function(_i2.QueryExecutor)? fn) =>
+          _i5.FutureOr<T> Function(_i3.QueryExecutor)? fn) =>
       (super.noSuchMethod(
         Invocation.method(
           #doWhenOpened,
@@ -1032,7 +1077,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
               ),
               (T v) => _i5.Future<T>.value(v),
             ) ??
-            _FakeFuture_18<T>(
+            _FakeFuture_19<T>(
               this,
               Invocation.method(
                 #doWhenOpened,
@@ -1042,42 +1087,42 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
       ) as _i5.Future<T>);
 
   @override
-  _i2.InsertStatement<T, D> into<T extends _i2.Table, D>(
-          _i2.TableInfo<T, D>? table) =>
+  _i3.InsertStatement<T, D> into<T extends _i3.Table, D>(
+          _i3.TableInfo<T, D>? table) =>
       (super.noSuchMethod(
         Invocation.method(
           #into,
           [table],
         ),
-        returnValue: _FakeInsertStatement_19<T, D>(
+        returnValue: _FakeInsertStatement_20<T, D>(
           this,
           Invocation.method(
             #into,
             [table],
           ),
         ),
-      ) as _i2.InsertStatement<T, D>);
+      ) as _i3.InsertStatement<T, D>);
 
   @override
-  _i2.UpdateStatement<Tbl, R> update<Tbl extends _i2.Table, R>(
-          _i2.TableInfo<Tbl, R>? table) =>
+  _i3.UpdateStatement<Tbl, R> update<Tbl extends _i3.Table, R>(
+          _i3.TableInfo<Tbl, R>? table) =>
       (super.noSuchMethod(
         Invocation.method(
           #update,
           [table],
         ),
-        returnValue: _FakeUpdateStatement_20<Tbl, R>(
+        returnValue: _FakeUpdateStatement_21<Tbl, R>(
           this,
           Invocation.method(
             #update,
             [table],
           ),
         ),
-      ) as _i2.UpdateStatement<Tbl, R>);
+      ) as _i3.UpdateStatement<Tbl, R>);
 
   @override
-  _i2.SimpleSelectStatement<T, R> select<T extends _i2.HasResultSet, R>(
-    _i2.ResultSetImplementation<T, R>? table, {
+  _i3.SimpleSelectStatement<T, R> select<T extends _i3.HasResultSet, R>(
+    _i3.ResultSetImplementation<T, R>? table, {
     bool? distinct = false,
   }) =>
       (super.noSuchMethod(
@@ -1086,7 +1131,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
           [table],
           {#distinct: distinct},
         ),
-        returnValue: _FakeSimpleSelectStatement_21<T, R>(
+        returnValue: _FakeSimpleSelectStatement_22<T, R>(
           this,
           Invocation.method(
             #select,
@@ -1094,11 +1139,11 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
             {#distinct: distinct},
           ),
         ),
-      ) as _i2.SimpleSelectStatement<T, R>);
+      ) as _i3.SimpleSelectStatement<T, R>);
 
   @override
-  _i2.JoinedSelectStatement<T, R> selectOnly<T extends _i2.HasResultSet, R>(
-    _i2.ResultSetImplementation<T, R>? table, {
+  _i3.JoinedSelectStatement<T, R> selectOnly<T extends _i3.HasResultSet, R>(
+    _i3.ResultSetImplementation<T, R>? table, {
     bool? distinct = false,
   }) =>
       (super.noSuchMethod(
@@ -1107,7 +1152,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
           [table],
           {#distinct: distinct},
         ),
-        returnValue: _FakeJoinedSelectStatement_22<T, R>(
+        returnValue: _FakeJoinedSelectStatement_23<T, R>(
           this,
           Invocation.method(
             #selectOnly,
@@ -1115,48 +1160,48 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
             {#distinct: distinct},
           ),
         ),
-      ) as _i2.JoinedSelectStatement<T, R>);
+      ) as _i3.JoinedSelectStatement<T, R>);
 
   @override
-  _i2.BaseSelectStatement<_i2.TypedResult> selectExpressions(
-          Iterable<_i2.Expression<Object>>? columns) =>
+  _i3.BaseSelectStatement<_i3.TypedResult> selectExpressions(
+          Iterable<_i3.Expression<Object>>? columns) =>
       (super.noSuchMethod(
         Invocation.method(
           #selectExpressions,
           [columns],
         ),
-        returnValue: _FakeBaseSelectStatement_23<_i2.TypedResult>(
+        returnValue: _FakeBaseSelectStatement_24<_i3.TypedResult>(
           this,
           Invocation.method(
             #selectExpressions,
             [columns],
           ),
         ),
-      ) as _i2.BaseSelectStatement<_i2.TypedResult>);
+      ) as _i3.BaseSelectStatement<_i3.TypedResult>);
 
   @override
-  _i2.DeleteStatement<T, D> delete<T extends _i2.Table, D>(
-          _i2.TableInfo<T, D>? table) =>
+  _i3.DeleteStatement<T, D> delete<T extends _i3.Table, D>(
+          _i3.TableInfo<T, D>? table) =>
       (super.noSuchMethod(
         Invocation.method(
           #delete,
           [table],
         ),
-        returnValue: _FakeDeleteStatement_24<T, D>(
+        returnValue: _FakeDeleteStatement_25<T, D>(
           this,
           Invocation.method(
             #delete,
             [table],
           ),
         ),
-      ) as _i2.DeleteStatement<T, D>);
+      ) as _i3.DeleteStatement<T, D>);
 
   @override
   _i5.Future<int> customUpdate(
     String? query, {
-    List<_i2.Variable<Object>>? variables = const [],
-    Set<_i2.ResultSetImplementation<dynamic, dynamic>>? updates,
-    _i2.UpdateKind? updateKind,
+    List<_i3.Variable<Object>>? variables = const [],
+    Set<_i3.ResultSetImplementation<dynamic, dynamic>>? updates,
+    _i3.UpdateKind? updateKind,
   }) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -1174,8 +1219,8 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
   @override
   _i5.Future<int> customInsert(
     String? query, {
-    List<_i2.Variable<Object>>? variables = const [],
-    Set<_i2.ResultSetImplementation<dynamic, dynamic>>? updates,
+    List<_i3.Variable<Object>>? variables = const [],
+    Set<_i3.ResultSetImplementation<dynamic, dynamic>>? updates,
   }) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -1190,11 +1235,11 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
       ) as _i5.Future<int>);
 
   @override
-  _i5.Future<List<_i2.QueryRow>> customWriteReturning(
+  _i5.Future<List<_i3.QueryRow>> customWriteReturning(
     String? query, {
-    List<_i2.Variable<Object>>? variables = const [],
-    Set<_i2.ResultSetImplementation<dynamic, dynamic>>? updates,
-    _i2.UpdateKind? updateKind,
+    List<_i3.Variable<Object>>? variables = const [],
+    Set<_i3.ResultSetImplementation<dynamic, dynamic>>? updates,
+    _i3.UpdateKind? updateKind,
   }) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -1206,14 +1251,14 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
             #updateKind: updateKind,
           },
         ),
-        returnValue: _i5.Future<List<_i2.QueryRow>>.value(<_i2.QueryRow>[]),
-      ) as _i5.Future<List<_i2.QueryRow>>);
+        returnValue: _i5.Future<List<_i3.QueryRow>>.value(<_i3.QueryRow>[]),
+      ) as _i5.Future<List<_i3.QueryRow>>);
 
   @override
-  _i2.Selectable<_i2.QueryRow> customSelect(
+  _i3.Selectable<_i3.QueryRow> customSelect(
     String? query, {
-    List<_i2.Variable<Object>>? variables = const [],
-    Set<_i2.ResultSetImplementation<dynamic, dynamic>>? readsFrom = const {},
+    List<_i3.Variable<Object>>? variables = const [],
+    Set<_i3.ResultSetImplementation<dynamic, dynamic>>? readsFrom = const {},
   }) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -1224,7 +1269,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
             #readsFrom: readsFrom,
           },
         ),
-        returnValue: _FakeSelectable_25<_i2.QueryRow>(
+        returnValue: _FakeSelectable_26<_i3.QueryRow>(
           this,
           Invocation.method(
             #customSelect,
@@ -1235,13 +1280,13 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
             },
           ),
         ),
-      ) as _i2.Selectable<_i2.QueryRow>);
+      ) as _i3.Selectable<_i3.QueryRow>);
 
   @override
-  _i2.Selectable<_i2.QueryRow> customSelectQuery(
+  _i3.Selectable<_i3.QueryRow> customSelectQuery(
     String? query, {
-    List<_i2.Variable<Object>>? variables = const [],
-    Set<_i2.ResultSetImplementation<dynamic, dynamic>>? readsFrom = const {},
+    List<_i3.Variable<Object>>? variables = const [],
+    Set<_i3.ResultSetImplementation<dynamic, dynamic>>? readsFrom = const {},
   }) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -1252,7 +1297,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
             #readsFrom: readsFrom,
           },
         ),
-        returnValue: _FakeSelectable_25<_i2.QueryRow>(
+        returnValue: _FakeSelectable_26<_i3.QueryRow>(
           this,
           Invocation.method(
             #customSelectQuery,
@@ -1263,7 +1308,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
             },
           ),
         ),
-      ) as _i2.Selectable<_i2.QueryRow>);
+      ) as _i3.Selectable<_i3.QueryRow>);
 
   @override
   _i5.Future<void> customStatement(
@@ -1304,7 +1349,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
               ),
               (T v) => _i5.Future<T>.value(v),
             ) ??
-            _FakeFuture_18<T>(
+            _FakeFuture_19<T>(
               this,
               Invocation.method(
                 #transaction,
@@ -1331,7 +1376,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
               ),
               (T v) => _i5.Future<T>.value(v),
             ) ??
-            _FakeFuture_18<T>(
+            _FakeFuture_19<T>(
               this,
               Invocation.method(
                 #exclusively,
@@ -1341,7 +1386,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
       ) as _i5.Future<T>);
 
   @override
-  _i5.Future<void> batch(_i5.FutureOr<void> Function(_i2.Batch)? runInBatch) =>
+  _i5.Future<void> batch(_i5.FutureOr<void> Function(_i3.Batch)? runInBatch) =>
       (super.noSuchMethod(
         Invocation.method(
           #batch,
@@ -1354,7 +1399,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
   @override
   _i5.Future<T> runWithInterceptor<T>(
     _i5.Future<T> Function()? action, {
-    required _i2.QueryInterceptor? interceptor,
+    required _i3.QueryInterceptor? interceptor,
   }) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -1373,7 +1418,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
               ),
               (T v) => _i5.Future<T>.value(v),
             ) ??
-            _FakeFuture_18<T>(
+            _FakeFuture_19<T>(
               this,
               Invocation.method(
                 #runWithInterceptor,
@@ -1384,8 +1429,8 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
       ) as _i5.Future<T>);
 
   @override
-  _i2.GenerationContext $write(
-    _i2.Component? component, {
+  _i3.GenerationContext $write(
+    _i3.Component? component, {
     bool? hasMultipleTables,
     int? startIndex,
   }) =>
@@ -1398,7 +1443,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
             #startIndex: startIndex,
           },
         ),
-        returnValue: _FakeGenerationContext_26(
+        returnValue: _FakeGenerationContext_27(
           this,
           Invocation.method(
             #$write,
@@ -1409,12 +1454,12 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
             },
           ),
         ),
-      ) as _i2.GenerationContext);
+      ) as _i3.GenerationContext);
 
   @override
-  _i2.GenerationContext $writeInsertable(
-    _i2.TableInfo<_i2.Table, dynamic>? table,
-    _i2.Insertable<dynamic>? insertable, {
+  _i3.GenerationContext $writeInsertable(
+    _i3.TableInfo<_i3.Table, dynamic>? table,
+    _i3.Insertable<dynamic>? insertable, {
     int? startIndex,
   }) =>
       (super.noSuchMethod(
@@ -1426,7 +1471,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
           ],
           {#startIndex: startIndex},
         ),
-        returnValue: _FakeGenerationContext_26(
+        returnValue: _FakeGenerationContext_27(
           this,
           Invocation.method(
             #$writeInsertable,
@@ -1437,7 +1482,7 @@ class MockAppDatabase extends _i1.Mock implements _i3.AppDatabase {
             {#startIndex: startIndex},
           ),
         ),
-      ) as _i2.GenerationContext);
+      ) as _i3.GenerationContext);
 
   @override
   String $expandVar(
@@ -1476,7 +1521,7 @@ class MockEncryptionService extends _i1.Mock implements _i8.EncryptionService {
   @override
   _i6.Key get key => (super.noSuchMethod(
         Invocation.getter(#key),
-        returnValue: _FakeKey_27(
+        returnValue: _FakeKey_28(
           this,
           Invocation.getter(#key),
         ),

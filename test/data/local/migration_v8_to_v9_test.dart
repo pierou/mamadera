@@ -3,7 +3,11 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/db_constants.dart' as db_const;
+import 'package:mamadera/data/local/row_stamp.dart';
+import 'user_version.dart';
 
 /// Empty [GeneratedDatabase] shell used solely for executing raw SQL queries.
 /// on a file, without any tables defined by Drift.
@@ -90,7 +94,7 @@ void main() {
     expect(events.first.color, equals('jaune_moutarde'));
     expect(events.first.texture, equals(null));
     // The file has been updated to the current version, not just to version 9.
-    expect(db.schemaVersion, equals(14));
+    expect(await userVersionOf(db), equals(db_const.currentSchemaVersion));
   });
 
   test('a diaper saved after the upgrade can store a texture', () async {
@@ -104,6 +108,8 @@ void main() {
           wasteType: const Value('caca'),
           color: const Value('vert_olive'),
           texture: const Value('pateuse'),
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ));
 
     final rows = await db.select(db.trackingEvents).get();

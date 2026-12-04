@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mamadera/data/local/database.dart';
+import 'package:mamadera/data/local/db_constants.dart' as db_const;
+import 'phase_a_columns.dart';
+import 'user_version.dart';
 
 /// Perform a migration from version 11 to version 12 on a **real version 11 file**.
 ///
@@ -33,10 +36,12 @@ void main() {
     });
 
     /// Upgrade the fixture from version 10 to the current schema, then revert it
-    /// to a genuine version 11: the `unit` column and the eight v14 columns are
-    /// dropped, the vitamin D seed rows are deleted, and the `''` sentinel is
-    /// re-injected. A file that only pretends to be v11 makes the next upgrade
-    /// fail on a duplicate column instead of doing the migration's work.
+    /// to a genuine version 11: the `unit` column, the eight v14 columns and the
+    /// v15 Phase A columns/indexes are dropped, the vitamin D seed rows are
+    /// deleted, and the `''` sentinel is re-injected. A file that only pretends
+    /// to be v11 makes the next upgrade fail on a duplicate column instead of
+    /// doing the migration's work — or, since v15 added `_addColumnIfMissing`,
+    /// silently skip work it was supposed to do.
     Future<void> rollBackToV11({bool addSecondBaby = false}) async {
       final db = await createAppDatabase(directoryPath: tmp.path);
       // The second profile is inserted **before** the backward movement: the base.
@@ -70,6 +75,20 @@ void main() {
       // moment this helper opens a database written by the current schema.
       await db.customStatement(
           'ALTER TABLE custom_reminders DROP COLUMN frequency_date');
+      // And the v15 Phase A columns, same obligation, same reason. The uuid
+      // indexes go first because SQLite refuses to drop a column an index names.
+      for (final index in phaseAUuidIndexes) {
+        await db.customStatement('DROP INDEX IF EXISTS $index');
+      }
+      for (final entry in phaseAColumnsByTable.entries) {
+        for (final column in entry.value) {
+          await db.customStatement(
+              'ALTER TABLE "${entry.key}" DROP COLUMN "$column"');
+        }
+      }
+      // The v15 table itself: an empty `profile_aliases` is not harmless — it is
+      // a table the v15 step would then try to `createTable` again.
+      await db.customStatement('DROP TABLE IF EXISTS profile_aliases');
       // And no vitamin D seed row: it comes from a migration this file now
       // pretends never ran, so the v14 step must find its real job here too.
       await db.customStatement(
@@ -104,6 +123,28 @@ void main() {
           .getSingle();
       expect(customColumns.read<int>('n'), 7,
           reason: 'and the same for custom_reminders: v11 had seven columns');
+      // One more lie the helper could tell: dropping the v12/v14 columns and
+      // forgetting the v15 ones. A file that still carries `uuid` makes the v15
+      // step skip its own work, so the test would pass having proved nothing.
+      for (final entry in phaseAColumnsByTable.entries) {
+        final left = await db
+            .customSelect(
+              "SELECT COUNT(*) AS n FROM pragma_table_info('${entry.key}') "
+              'WHERE name IN (${entry.value.map((c) => "'$c'").join(', ')})',
+            )
+            .getSingle();
+        expect(left.read<int>('n'), 0,
+            reason: 'a file that claims v11 must not carry v15 columns: '
+                '${entry.key}');
+      }
+      expect(
+        await db
+            .customSelect("SELECT name FROM sqlite_master WHERE type = 'table' "
+                "AND name = 'profile_aliases'")
+            .get(),
+        isEmpty,
+        reason: 'profile_aliases belongs to v15, not to the file being forged',
+      );
       await db.close();
     }
 
@@ -131,8 +172,7 @@ void main() {
             reason: 'type=$type subtype=$subtype');
       }
 
-      final version = await db.customSelect('PRAGMA user_version').get();
-      expect(version.first.read<int>('user_version'), 14);
+      expect(await userVersionOf(db), db_const.currentSchemaVersion);
 
       final babies = await db.select(db.babyProfiles).get();
       expect(babies.length, 1);

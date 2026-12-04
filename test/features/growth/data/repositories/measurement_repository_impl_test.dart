@@ -2,8 +2,12 @@ import 'package:drift/drift.dart' show LazyDatabase, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mamadera/core/services/encryption_service.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/row_stamp.dart';
+import 'package:mamadera/data/local/db_constants.dart' as db_const;
 import 'package:mamadera/features/growth/data/repositories/measurement_repository_impl.dart';
+import 'package:mamadera/features/growth/domain/entities/growth_measurement.dart';
 import 'package:mamadera/features/growth/domain/entities/measure_kind.dart';
 
 /// Deterministic encryption spoof: `enc:<text>` → `<text>`.
@@ -56,6 +60,8 @@ void main() {
                 unit: unit,
                 recordedAt: recordedAt ?? DateTime.utc(2025, 6, 1),
                 notes: Value(notes),
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
 
@@ -237,6 +243,62 @@ void main() {
         final rows = await repository.allForBaby('baby_1');
         expect(rows, hasLength(1));
         expect(rows.single.kind, MeasureKind.poids);
+      });
+    });
+
+    group('update and deleteById (D4/D11)', () {
+      test('update writes through the stamped choke point', () async {
+        final id = await seedRow(value: 'enc:3500.0');
+        final before = await database.getAliveMeasurements();
+        expect(before.single.uuid, isNot(db_const.phaseAUuidSentinel));
+        final previousStamp = before.single.updatedAt;
+
+        await repository.update(GrowthMeasurement(
+          id: id,
+          kind: MeasureKind.poids,
+          unit: 'g',
+          value: 3600,
+          recordedAt: DateTime.utc(2025, 6, 1),
+          babyId: 'baby_1',
+        ));
+
+        final after = await database.getAliveMeasurements();
+        expect(after.single.updatedAt, greaterThan(previousStamp));
+        // The update never re-identifies the row: same uuid as before.
+        expect(after.single.uuid, before.single.uuid);
+        await assertNoPhaseASentinel(database);
+      });
+
+      test('deleteById tombstones: the row stays for the export, leaves the UI',
+          () async {
+        final id = await seedRow(value: 'enc:3500.0');
+
+        expect(await repository.deleteById(id), isTrue);
+
+        // The raw row is still here, stamped, and not on the sentinel.
+        final all = await database.getAllMeasurements();
+        expect(all, hasLength(1));
+        expect(all.single.deletedAt, isNotNull);
+        expect(
+            all.single.deletedAt!, greaterThan(db_const.phaseAStampSentinel));
+        await assertNoPhaseASentinel(database);
+
+        // The filtered reads no longer see it.
+        expect(await database.getAliveMeasurements(), isEmpty);
+        expect(
+            await repository.latestOfKind('baby_1', MeasureKind.poids), isNull);
+        expect(await repository.allForBaby('baby_1'), isEmpty);
+      });
+
+      test('deleteById of an unknown id returns false and writes nothing',
+          () async {
+        await seedRow(value: 'enc:3500.0');
+
+        expect(await repository.deleteById(999), isFalse);
+
+        final all = await database.getAllMeasurements();
+        expect(all, hasLength(1));
+        expect(all.single.deletedAt, isNull);
       });
     });
   });

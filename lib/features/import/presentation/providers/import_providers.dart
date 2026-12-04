@@ -14,7 +14,9 @@ import '../../../home/presentation/providers/repository_provider.dart';
 import '../../../menu/presentation/providers/menu_repository_provider.dart';
 import '../../../reminders/presentation/providers/reminder_providers.dart';
 import '../../data/repositories/import_repository_impl.dart';
+import '../../data/repositories/merge_repository_impl.dart';
 import '../../domain/repositories/import_repository.dart';
+import '../../domain/repositories/merge_repository.dart';
 
 /// Provider for the import repository implementation.
 ///
@@ -27,6 +29,16 @@ final importRepositoryProvider = FutureProvider<ImportRepository>((ref) async {
   final encryption = await ref.read(encryptionServiceProvider.future);
   final database = await ref.watch(databaseProvider.future);
   return ImportRepositoryImpl(database: database, encryption: encryption);
+});
+
+/// Provider for the merge (sync) repository implementation, exposed under the
+/// domain interface [MergeRepository] like [importRepositoryProvider] — same
+/// database, same key, a different write path. See the class for the two-step
+/// contract (prepare read-only, merge in one transaction).
+final mergeRepositoryProvider = FutureProvider<MergeRepository>((ref) async {
+  final encryption = await ref.read(encryptionServiceProvider.future);
+  final database = await ref.watch(databaseProvider.future);
+  return MergeRepositoryImpl(database: database, encryption: encryption);
 });
 
 /// Result of an import attempt, surfaced to the UI.
@@ -72,6 +84,14 @@ class ImportFailed extends ImportOutcome {
   const ImportFailed();
 }
 
+/// A merge committed; carries the applied plan's counters for the result
+/// screen and the D9 legacy flag (the one line about the other phone).
+class MergeSuccess extends ImportOutcome {
+  const MergeSuccess({required this.outcome});
+
+  final MergeOutcome outcome;
+}
+
 /// Drives the two-step restore: inspect a file (pure) → show the summary →
 /// apply it (the one destructive call).
 ///
@@ -114,6 +134,38 @@ class ImportController extends AsyncNotifier<ImportOutcome> {
       _invalidateRestoredState();
       _logger.d('applyRestore: restored ${counts.trackingEvents} events');
       return ImportSuccess(counts: counts);
+    });
+  }
+
+  /// Prepares the merge of the pending document: projects the local state and
+  /// assembles the mapping-step data (§7.2). Performs no write, and returns
+  /// `null` when nothing is pending rather than guessing — the dialog only
+  /// asks right after a successful inspection, so `null` means "the document
+  /// went away" and the merge mode is not offered.
+  Future<MergeMappingData?> prepareMerge() async {
+    final pending = _pending;
+    if (pending == null) return null;
+    final repository = await ref.read(mergeRepositoryProvider.future);
+    return repository.prepareMapping(pending);
+  }
+
+  /// Applies the pending document as a MERGE with the confirmed [aliases] —
+  /// one transaction (M7), the union instead of the replace. Returns
+  /// [ImportIdle] when nothing is pending, like [applyRestore] does: a merge
+  /// confirmed twice is the same no-op as a restore confirmed twice.
+  Future<ImportOutcome> applyMerge(Map<String, String> aliases) async {
+    final pending = _pending;
+    if (pending == null) return const ImportIdle();
+    return _run(() async {
+      final repository = await ref.read(mergeRepositoryProvider.future);
+      final outcome = await repository.merge(pending, aliases);
+      _pending = null;
+      _invalidateRestoredState();
+      final counters = outcome.counters;
+      _logger.d(
+          'applyMerge: wrote ${counters.rowsInserted + counters.rowsUpdated} '
+          'rows, ${counters.profilesImported + counters.profilesMapped} profiles');
+      return MergeSuccess(outcome: outcome);
     });
   }
 

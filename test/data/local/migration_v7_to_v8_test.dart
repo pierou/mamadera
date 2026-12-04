@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/row_stamp.dart';
 
 /// Empty [GeneratedDatabase] shell used solely for executing raw SQL queries.
 /// on a file, without any tables defined by Drift.
@@ -84,10 +85,13 @@ void main() {
 
     // The table now exists and can be modified.
     await db.into(db.reminderSettings).insert(
-          const ReminderSettingsCompanion(
-            babyId: Value(''),
-            itemId: Value('test-reminder'),
-            enabled: Value(true),
+          ReminderSettingsCompanion(
+            babyId: const Value(''),
+            itemId: const Value('test-reminder'),
+            enabled: const Value(true),
+            // v15: `reminder_settings` carries a write stamp and D12 gives it no
+            // Dart default, so even a hand-built companion has to name it.
+            updatedAt: Value(rowStamp()),
           ),
         );
     final rows = await db.select(db.reminderSettings).get();

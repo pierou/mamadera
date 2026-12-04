@@ -147,6 +147,10 @@ class BabyProfileRepositoryImpl implements BabyProfileRepository {
   @override
   Future<void> setActiveProfile(String id) async {
     try {
+      // D10: `is_active` is which baby this phone shows, not an edit of the baby.
+      // These two writes go through `setActiveProfileFlag`, which deliberately does
+      // not stamp `updated_at` — a stamped picker tap would outrank a rename made
+      // on the other phone and push the old name back across (`PLAN-v1.5.0.md`).
       // Disabling everything and then enabling the selected option must be an atomic operation: without...
       // transaction, a failure between the two UPDATE statements leaves the application without any...
       // active baby (the previous attempt left the door open).
@@ -155,17 +159,11 @@ class BabyProfileRepositoryImpl implements BabyProfileRepository {
         final all = await getAllProfiles();
         for (final profile in all) {
           if (!profile.isActive) continue;
-          await database.updateBabyProfile(
-            profile.id,
-            const db_app.BabyProfilesCompanion(isActive: Value(false)),
-          );
+          await database.setActiveProfileFlag(profile.id, active: false);
         }
 
         // Then activate the selected one.
-        await database.updateBabyProfile(
-          id,
-          const db_app.BabyProfilesCompanion(isActive: Value(true)),
-        );
+        await database.setActiveProfileFlag(id, active: true);
       });
       _logger.d('Set active profile to $id');
     } catch (e, stack) {

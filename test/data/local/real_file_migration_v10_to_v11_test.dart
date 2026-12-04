@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mamadera/data/local/database.dart';
+import 'package:mamadera/data/local/db_constants.dart' as db_const;
+import 'user_version.dart';
 
 /// Migration process applied to a genuine v10 file.
 ///
@@ -118,8 +120,7 @@ void main() {
       expect(dismissals.length, 1);
       expect(dismissals.first.read<String>('baby_id'), babyId);
 
-      final userVersion = await db.customSelect('PRAGMA user_version').get();
-      expect(userVersion.first.read<int>('user_version'), 14);
+      expect(await userVersionOf(db), db_const.currentSchemaVersion);
 
       // An index that is missing after a migration is invisible to the user and can be costly.
       // Perform a full table scan on every recall query, every time.
@@ -145,8 +146,7 @@ void main() {
       final events = await second.select(second.trackingEvents).get();
       expect(events.length, 4,
           reason: 'ouvrir deux fois ne doit ni dupliquer ni perdre de lignes');
-      final version = await second.customSelect('PRAGMA user_version').get();
-      expect(version.first.read<int>('user_version'), 14);
+      expect(await userVersionOf(second), db_const.currentSchemaVersion);
       await second.close();
     });
   });

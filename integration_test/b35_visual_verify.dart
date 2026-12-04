@@ -29,7 +29,9 @@ import 'package:mamadera/core/providers/locale_provider.dart';
 import 'package:mamadera/core/providers/theme_provider.dart';
 import 'package:mamadera/core/services/encryption_service.dart';
 import 'package:mamadera/core/services/theme_service.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/reminders/presentation/widgets/custom_reminder_tile.dart';
 import 'package:mamadera/features/reminders/presentation/widgets/reminder_hour_control.dart';
 import 'package:mamadera/main.dart';
@@ -137,7 +139,7 @@ Future<void> main() async {
     final birth = now.subtract(const Duration(days: 320));
 
     await db.into(db.babyProfiles).insert(BabyProfilesCompanion.insert(
-        id: 'b1', name: 'Lucie', birthDate: ms(birth)));
+        id: 'b1', name: 'Lucie', birthDate: ms(birth), updatedAt: rowStamp()));
 
     await db.into(db.trackingEvents).insert(TrackingEventsCompanion.insert(
         type: 'miam',
@@ -145,38 +147,50 @@ Future<void> main() async {
         duration: const Value(20),
         quantity: const Value(120),
         unit: 'ml',
-        babyId: const Value('b1')));
+        babyId: const Value('b1'),
+        uuid: newUuid(),
+        updatedAt: rowStamp()));
     await db.into(db.trackingEvents).insert(TrackingEventsCompanion.insert(
         type: 'dodo',
         timestamp: now.subtract(const Duration(hours: 6)),
         duration: const Value(45),
         quantity: const Value(45),
         unit: 'min',
-        babyId: const Value('b1')));
+        babyId: const Value('b1'),
+        uuid: newUuid(),
+        updatedAt: rowStamp()));
     await db.into(db.trackingEvents).insert(TrackingEventsCompanion.insert(
         type: 'caca',
         timestamp: now.subtract(const Duration(hours: 2)),
         wasteType: const Value('pipi'),
         unit: 'ml',
-        babyId: const Value('b1')));
+        babyId: const Value('b1'),
+        uuid: newUuid(),
+        updatedAt: rowStamp()));
     await db.into(db.trackingEvents).insert(TrackingEventsCompanion.insert(
         type: 'caca',
         timestamp: now.subtract(const Duration(hours: 5)),
         wasteType: const Value('caca'),
         unit: 'ml',
-        babyId: const Value('b1')));
+        babyId: const Value('b1'),
+        uuid: newUuid(),
+        updatedAt: rowStamp()));
     await db.into(db.trackingEvents).insert(TrackingEventsCompanion.insert(
         type: 'sante',
         timestamp: now.subtract(const Duration(hours: 9)),
         subtype: const Value('vitamine_d'),
         unit: 'ml',
-        babyId: const Value('b1')));
+        babyId: const Value('b1'),
+        uuid: newUuid(),
+        updatedAt: rowStamp()));
     await db.into(db.measurements).insert(MeasurementsCompanion.insert(
         babyId: const Value('b1'),
         kind: 'poids',
         value: enc.encrypt('3550'),
         unit: 'g',
-        recordedAt: now.subtract(const Duration(days: 1))));
+        recordedAt: now.subtract(const Duration(days: 1)),
+        uuid: newUuid(),
+        updatedAt: rowStamp()));
 
     // Vitamine D with a stored hour (09:30) — the sheet must show it (B35 §1);
     // the custom reminder inherits the global hour instead.
@@ -184,9 +198,14 @@ Future<void> main() async {
         babyId: const Value('b1'),
         itemId: 'vitamine_d',
         enabled: true,
-        time: const Value('09:30')));
+        time: const Value('09:30'),
+        updatedAt: rowStamp()));
     await db.into(db.customReminders).insert(CustomRemindersCompanion.insert(
-        babyId: const Value('b1'), label: 'Bain', frequency: 'daily'));
+        babyId: const Value('b1'),
+        label: 'Bain',
+        frequency: 'daily',
+        uuid: newUuid(),
+        updatedAt: rowStamp()));
 
     // ── POSE 1: history, light ──────────────────────────────────────────
     await pumpApp(tester, db, enc, 'light');

@@ -1,5 +1,5 @@
 -- Mamadera Database Schema
--- Version: 14
+-- Version: 15
 -- Generated reference from lib/data/local/app_db.dart — do not edit directly.
 -- Source of truth is app_db.dart (Drift table definitions).
 --
@@ -33,6 +33,16 @@
 --        `removed` (the third state: hidden and restorable, D-R2) — and seeded an
 --        explicit `enabled = 1` vitamin D row for every pre-existing scope that
 --        had none, so B6's off-by-default applies only to new babies
+--   v15: Phase A row identity / write stamp / tombstone (PLAN-sync-phase-a.md
+--        §3, PLAN-v1.5.0.md D12/D13): `uuid` + `updated_at` + `deleted_at` on
+--        `tracking_events`, `measurements`, `custom_reminders` (uuid UNIQUE-
+--        indexed); `uuid` on `reminder_completions` (append-only journal — no
+--        stamp, no tombstone, uuid UNIQUE-indexed); `updated_at` alone on
+--        `reminder_settings`, `reminder_dismissals`, `baby_profiles` (identity is
+--        already the primary key). New `profile_aliases` table (file baby id →
+--        local baby id, D2). Fresh-install spelling: **no DEFAULT** on any of
+--        these — the sentinel `DEFAULT ''` / `DEFAULT 0` exist only in the v15
+--        ALTER TABLEs, where SQLite needs them to touch a populated table (D12)
 
 -- ── Baby Profiles ────────────────────────────────────────────────
 
@@ -40,7 +50,16 @@ CREATE TABLE baby_profiles (
     id          TEXT PRIMARY KEY NOT NULL,         -- UUID for the baby profile
     name        TEXT               NOT NULL,       -- Display name of the baby
     birth_date  INTEGER            NOT NULL,       -- Unix timestamp (milliseconds) for drift compatibility
-    is_active   BOOLEAN DEFAULT 1 NOT NULL         -- Whether this is the currently active baby
+    is_active   BOOLEAN DEFAULT 1 NOT NULL,        -- Whether this is the currently active baby
+    updated_at  INTEGER            NOT NULL        -- v15: epoch ms of the last edit of the baby (rename, corrected birth date) — is_active flips deliberately do NOT stamp (D10)
+);
+
+-- ── Profile Aliases (v15) ───────────────────────────────────────
+
+CREATE TABLE profile_aliases (
+    source_id   TEXT    PRIMARY KEY NOT NULL,     -- v15: the baby id as it appears in a file
+    local_id    TEXT    NOT NULL,                 -- v15: the local baby_profiles.id the parent mapped it to
+    mapped_at   INTEGER NOT NULL                  -- v15: epoch ms of the mapping (audit trail)
 );
 
 -- ── Tracking Events ────────────────────────────────────────────────
@@ -57,12 +76,17 @@ CREATE TABLE tracking_events (
     texture     TEXT,                             -- stool texture: aqueuse|grumeleuse|pateuse|moulee|dure (see tracking_enums.dart)
     baby_id     TEXT,                             -- nullable FK to baby_profiles(id), backward compatible
     quantity    REAL,                            -- volume in ml (feeding) or minutes (sleep)
-    unit        TEXT    NOT NULL                  -- v12: 'ml' | 'min' | 'g' (the unit of quantity)
+    unit        TEXT    NOT NULL,                 -- v12: 'ml' | 'min' | 'g' (the unit of quantity)
+    uuid        TEXT    NOT NULL,                 -- v15: cross-device row identity (random v4, never derived from content) — the PK cannot serve, it is a local autoincrement
+    updated_at  INTEGER NOT NULL,                 -- v15: epoch ms of the last write — the merge's latest-write-wins rule is a comparison of this number
+    deleted_at  INTEGER                           -- v15: tombstone — NULL = alive, epoch ms = the parent's delete, which can then travel (D4)
 );
 
 CREATE INDEX idx_tracking_events_type ON tracking_events(type);
 
 CREATE INDEX idx_tracking_events_timestamp_type ON tracking_events(timestamp DESC, type);
+
+CREATE UNIQUE INDEX idx_tracking_events_uuid ON tracking_events(uuid);  -- v15
 
 -- ── Reminder Dismissals ──────────────────────────────────────────
 
@@ -70,6 +94,7 @@ CREATE TABLE reminder_dismissals (
     baby_id      TEXT    NOT NULL DEFAULT '',      -- '' = shared by all babies (sentinel), never NULL
     item_id      TEXT    NOT NULL,                -- matches ReminderItem.id
     dismissed_at TIMESTAMP NOT NULL,              -- when the user last dismissed this reminder for this baby
+    updated_at  INTEGER NOT NULL,                -- v15: epoch ms of the last write (identity is already the (baby_id, item_id) primary key)
     PRIMARY KEY (baby_id, item_id)
 );
 
@@ -87,6 +112,7 @@ CREATE TABLE reminder_settings (
     end_date     TEXT,                            -- v14: 'yyyy-MM-dd' — 'until a date', inclusive last day the series may fire
     end_age_months INTEGER,                       -- v14: 'until an age', canonical whole months 0-180, resolved at read time against the birth date
     removed      INTEGER NOT NULL DEFAULT 0,      -- v14: 1 = the parent removed this preset: hidden, never due, restorable (distinct from enabled = 0)
+    updated_at   INTEGER NOT NULL,               -- v15: epoch ms of the last write (identity is already the (baby_id, item_id) primary key)
     PRIMARY KEY (baby_id, item_id)
 );
 
@@ -102,7 +128,13 @@ CREATE TABLE custom_reminders (
     completion_source TEXT    NOT NULL DEFAULT 'from_events',  -- from_events | manual: what settles the reminder (migrated rows default to 'from_events', fresh installs to '')
     -- v14, and last on purpose: ALTER TABLE appends, so a migrated file has it
     -- in the same position (schema_parity_test compares column order).
-    frequency_date   TEXT                                   -- only for one_time: the occurrence day, yyyy-MM-dd
+    frequency_date   TEXT,                          -- only for one_time: the occurrence day, yyyy-MM-dd
+    -- v15, appended after frequency_date for the same reason recorded there:
+    -- ALTER TABLE appends, so a migrated file has them in this position
+    -- (schema_parity_test compares column order).
+    uuid             TEXT    NOT NULL,              -- v15: cross-device row identity (random v4, never derived from content)
+    updated_at       INTEGER NOT NULL,              -- v15: epoch ms of the last write — the merge's latest-write-wins rule
+    deleted_at       INTEGER                        -- v15: tombstone — NULL = alive, epoch ms = the parent's delete (D4)
 );
 
 -- ── Measurements ───────────────────────────────────────────────
@@ -114,10 +146,15 @@ CREATE TABLE measurements (
     value       TEXT                              NOT NULL,  -- AES-GCM ciphertext (iv:ciphertext base64), not a number
     unit        TEXT                              NOT NULL,  -- g | cm | degC
     recorded_at TIMESTAMP                         NOT NULL,
-    notes       TEXT                                -- encrypted, same pipeline as tracking events
+    notes       TEXT,                              -- encrypted, same pipeline as tracking events
+    uuid        TEXT    NOT NULL,                  -- v15: cross-device row identity (random v4, never derived from content)
+    updated_at  INTEGER NOT NULL,                  -- v15: epoch ms of the last write — the merge's latest-write-wins rule
+    deleted_at  INTEGER                            -- v15: tombstone — NULL = alive, epoch ms = the parent's delete (D4)
 );
 
 CREATE INDEX idx_measurements_baby_kind_recorded ON measurements(baby_id, kind, recorded_at DESC);
+
+CREATE UNIQUE INDEX idx_measurements_uuid ON measurements(uuid);  -- v15
 
 -- ── Reminder Completions ───────────────────────────────────────
 
@@ -125,10 +162,13 @@ CREATE TABLE reminder_completions (
     id          INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
     baby_id     TEXT                              NOT NULL,  -- '' = shared by all babies (sentinel), never NULL
     item_id     TEXT                              NOT NULL,  -- matches ReminderItem.id
-    completed_at TIMESTAMP                        NOT NULL   -- append-only log: one row per "done" tap
+    completed_at TIMESTAMP                        NOT NULL,  -- append-only log: one row per "done" tap
+    uuid        TEXT                              NOT NULL   -- v15: cross-device identity (no stamp, no tombstone: the journal is append-only)
 );
 
 CREATE INDEX idx_reminder_completions_baby_item ON reminder_completions(baby_id, item_id, completed_at DESC);
+
+CREATE UNIQUE INDEX idx_reminder_completions_uuid ON reminder_completions(uuid);  -- v15
 
 CREATE INDEX idx_reminder_dismissals_baby_item ON reminder_dismissals(baby_id, item_id);
 
@@ -137,6 +177,8 @@ CREATE INDEX idx_reminder_settings_baby_item ON reminder_settings(baby_id, item_
 CREATE INDEX idx_custom_reminders_baby_id ON custom_reminders(baby_id);
 
 CREATE INDEX idx_custom_reminders_label ON custom_reminders(label);
+
+CREATE UNIQUE INDEX idx_custom_reminders_uuid ON custom_reminders(uuid);  -- v15
 
 -- ── App Settings (v13) ─────────────────────────────────────────
 

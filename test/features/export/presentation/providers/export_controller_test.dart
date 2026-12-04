@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mamadera/core/providers/database_provider.dart';
 import 'package:mamadera/core/services/encryption_service.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/export/data/repositories/export_repository_impl.dart';
 import 'package:mamadera/features/export/presentation/providers/export_providers.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -107,6 +109,7 @@ void main() {
           id: 'baby_1',
           name: 'Bébé Test',
           birthDate: 1700000000000,
+          updatedAt: rowStamp(),
         ),
       );
       await database.insertEvent(
@@ -118,6 +121,8 @@ void main() {
             isUtc: true,
           ),
           duration: const Value(45),
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
 

@@ -446,6 +446,36 @@
   "importDataErrorEmpty": "This file contains no data to restore.",
   "importDataErrorUnreadable": "The chosen file could not be read.",
   "importDataErrorFailed": "Restore failed. Your current data is unchanged.",
+  "importModeTitle": "What should this file do?",
+  "importModeMerge": "Merge with this phone's data",
+  "importModeRestore": "Replace this phone's data",
+  "importModeMergeHelp": "The two histories join: on every row, the newest one wins, a deletion travels, and no baby from the file becomes active here.",
+  "importModeRestoreHelp": "This phone's current data is erased first. The file becomes the only source of data.",
+  "importMappingTitle": "Who is who?",
+  "importMappingQuestion": "{babyName} (from the file) — who are they here?",
+  "@importMappingQuestion": {
+    "placeholders": {
+      "babyName": {
+        "type": "String"
+      }
+    }
+  },
+  "importMappingActiveTag": "· current",
+  "importMappingNewBaby": "New baby",
+  "importMappingApply": "Start the merge",
+  "importMergeResultTitle": "Merge finished",
+  "importMergeResult": "{rows} row(s) written, {profiles} profile(s) from the file.",
+  "@importMergeResult": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "profiles": {
+        "type": "int"
+      }
+    }
+  },
+  "importMergeLegacyNote": "This file predates synchronization: its rows carry no shared identity. Send it one export of this phone, once, so the two phones recognize each other next time.",
 
   "babyProfilesSectionTitle": "Babies",
   "babyProfilesEmpty": "No baby profiles yet",

@@ -6,9 +6,11 @@ import 'package:logger/logger.dart';
 
 import '../../../../core/services/app_logger.dart';
 import '../../../../core/services/encryption_service.dart';
+import '../../../../core/services/uuid.dart';
 import '../../../../core/utils/calendar_date.dart';
 import '../../../../data/local/app_db.dart' as db_app;
 import '../../../../data/local/db_constants.dart' as db_const;
+import '../../../../data/local/row_stamp.dart';
 import '../../../../shared/domain/entities/quantity_unit.dart';
 import '../../../../shared/domain/entities/tracking_enums.dart';
 // The reminders feature owns these settings; the importer validates them with
@@ -33,10 +35,17 @@ part 'import_repository_restore_inserts.dart';
 /// `reminderSettings` rows (B30); M4 extends the same format with the preset
 /// overrides, the end and the removal state — one bump per release, not per field.
 ///
+/// 6 (v1.5.0, schema v15, PLAN-sync-phase-a.md §4) adds row identity and
+/// merge state: `uuid` on the four tables whose rows can exist on two phones,
+/// `updatedAtEpochMillis` on every stamped table, `deletedAtEpochMillis` on
+/// the three tombstonable sections. Rows without a `uuid` (any format ≤ 5)
+/// take one generated at insert (D9); a `uuid` that is present but malformed
+/// rejects the file (strict gate, `core/services/uuid.dart`).
+///
 /// Bumped in the same change as `ExportRepositoryImpl._exportFormatVersion`:
 /// an importer that lags its own exporter refuses the backups this very build
 /// writes.
-const int _supportedFormatVersion = 5;
+const int _supportedFormatVersion = 6;
 
 /// Oldest document format this build can still restore.
 ///
@@ -278,6 +287,8 @@ ImportedBabyProfile _parseProfile(
         _milliseconds(row, 'birthDateEpochMs', 'birthDateUtc', section),
     // Absent means "true" — the same default as the table column.
     isActive: _boolWithTrueDefault(row, 'isActive', section),
+    // Format 6: the rename/birth-date edit stamp.
+    updatedAt: _optionalEpochMillis(row, 'updatedAtEpochMillis', section),
   );
 }
 
@@ -330,6 +341,11 @@ ImportedTrackingEvent _parseEvent(Map<String, dynamic> row, Set<int> seenIds) {
     // would rewrite history.
     babyId: _optionalString(row, 'babyId', section),
     quantity: _optionalFiniteDouble(row, 'quantity', section),
+    // Format 6: identity, LWW stamp, tombstone. Absent uuid is the legacy
+    // path (D9) — generated at insert; present-but-malformed rejects (strict).
+    uuid: _optionalUuid(row, 'uuid', section),
+    updatedAt: _optionalEpochMillis(row, 'updatedAtEpochMillis', section),
+    deletedAt: _optionalEpochMillis(row, 'deletedAtEpochMillis', section),
   );
 }
 
@@ -387,6 +403,10 @@ ImportedCustomReminder _parseCustomReminder(
     // Absent (format 1): A shared memory accessible to all babies.
     babyId: _optionalString(row, 'babyId', section) ?? db_const.sharedBabyId,
     completionSource: completionSource,
+    // Format 6: identity, stamp, tombstone (same legacy/strict rules as events).
+    uuid: _optionalUuid(row, 'uuid', section),
+    updatedAt: _optionalEpochMillis(row, 'updatedAtEpochMillis', section),
+    deletedAt: _optionalEpochMillis(row, 'deletedAtEpochMillis', section),
   );
 }
 
@@ -428,6 +448,10 @@ ImportedMeasurement _parseMeasurement(
     recordedAt:
         _seconds(row, 'recordedAtEpochSeconds', 'recordedAtUtc', section),
     notes: _optionalString(row, 'notes', section),
+    // Format 6: identity, stamp, tombstone (same legacy/strict rules as events).
+    uuid: _optionalUuid(row, 'uuid', section),
+    updatedAt: _optionalEpochMillis(row, 'updatedAtEpochMillis', section),
+    deletedAt: _optionalEpochMillis(row, 'deletedAtEpochMillis', section),
   );
 }
 
@@ -453,6 +477,9 @@ ImportedReminderCompletion _parseCompletion(Map<String, dynamic> row) {
     itemId: itemId,
     completedAt:
         _seconds(row, 'completedAtEpochSeconds', 'completedAtUtc', section),
+    // Format 6: the journal's one row identity. The auto-increment `id` is
+    // never in the document; only this travels, and absent means legacy.
+    uuid: _optionalUuid(row, 'uuid', section),
   );
 }
 
@@ -573,105 +600,18 @@ class ImportRepositoryImpl implements ImportRepository {
       // opt-in the parent turned off before restoring must not survive it.
       await database.delete(database.appSettings).go();
 
-      for (final profile in parsed.babyProfiles) {
-        await database.insertBabyProfile(db_app.BabyProfilesCompanion.insert(
-          id: profile.id,
-          name: profile.name,
-          birthDate: profile.birthDateEpochMs,
-          isActive: Value(profile.isActive),
-        ));
-      }
+      await _insertBabyProfiles(database, parsed.babyProfiles);
 
-      for (final event in parsed.trackingEvents) {
-        await database.insertEvent(db_app.TrackingEventsCompanion.insert(
-          // Explicit rowid: the autoincrement column is a plain `Value<int>`
-          // in the companion, so the id survives without raw SQL.
-          id: Value(event.id),
-          type: event.type,
-          timestamp: event.timestamp,
-          duration: Value(event.duration),
-          subtype: Value(event.subtype),
-          // The file holds plaintext (the export decrypted it); the database
-          // invariant is ciphertext at rest, so it goes back through the same
-          // service with a fresh IV. An empty note encrypts to '' and reads
-          // back as no note — that is the encryption service's behaviour, not
-          // something this restore invents.
-          notes: Value(
-              event.notes == null ? null : encryption.encrypt(event.notes!)),
-          wasteType: Value(event.wasteType),
-          color: Value(event.color),
-          texture: Value(event.texture),
-          babyId: Value(event.babyId),
-          quantity: Value(event.quantity),
-          // Written from the parsed entity: present in the file (format 3).
-          // or backfilled by the parser (formats 1-2). The DEFAULT value should never be:
-          // The column, which has no knowledge of the row's subtype.
-          unit: event.unit.dbValue,
-        ));
-      }
+      await _insertTrackingEvents(database, encryption, parsed.trackingEvents);
 
-      for (final reminder in parsed.customReminders) {
-        await database.into(database.customReminders).insert(
-              db_app.CustomRemindersCompanion.insert(
-                id: Value(reminder.id),
-                label: reminder.label,
-                subtypeValue: Value(reminder.subtypeValue),
-                // M4: The nullable column exists, and the derivation becomes a reality.
-                // — The same rule applies as for all other text (D2): single-spaced.
-                // (`subtypeValue == null`) ⟺ `manual`. The value it holds is:
-                // The file is validated during parsing, but it is not written as is.
-                // It is inconsistent with the `subtypeValue` and therefore cannot...
-                // to settle in by renovating.
-                completionSource: Value(
-                  reminder.subtypeValue == null
-                      ? db_const.completionManual
-                      : db_const.completionFromEvents,
-                ),
-                frequency: reminder.frequency,
-                intervalDays: Value(reminder.intervalDays),
-                // `null` for every file before v14 — see the entity's field.
-                frequencyDate: Value(reminder.frequencyDate),
-                // Absent in format 1 backups: shared.
-                babyId: Value(reminder.babyId),
-              ),
-            );
-      }
+      await _insertCustomReminders(database, parsed.customReminders);
 
       await _insertReminderSettings(
           database, parsed.reminderSettings, parsed.formatVersion);
 
-      for (final dismissal in parsed.reminderDismissals) {
-        await database.into(database.reminderDismissals).insert(
-              db_app.ReminderDismissalsCompanion.insert(
-                babyId: Value(dismissal.babyId),
-                itemId: dismissal.itemId,
-                dismissedAt: dismissal.dismissedAt,
-              ),
-            );
-      }
+      await _insertReminderDismissals(database, parsed.reminderDismissals);
 
-      for (final measurement in parsed.measurements) {
-        await database.into(database.measurements).insert(
-              db_app.MeasurementsCompanion.insert(
-                // Explicit rowid, similar to events: the file ID is...
-                // l'id de la table.
-                id: Value(measurement.id),
-                babyId: Value(measurement.babyId),
-                kind: measurement.kind,
-                // The file contains the number in plain text (the export process decrypted it).
-                // The "resting state" invariant value is being processed again by the same department.
-                // IV. Expenses, such as event costs.
-                value: encryption.encrypt(measurement.value),
-                unit: measurement.unit,
-                recordedAt: measurement.recordedAt,
-                notes: Value(
-                  measurement.notes == null
-                      ? null
-                      : encryption.encrypt(measurement.notes!),
-                ),
-              ),
-            );
-      }
+      await _insertMeasurements(database, encryption, parsed.measurements);
 
       await _insertReminderCompletions(database, parsed.reminderCompletions);
 

@@ -446,6 +446,36 @@
   "importDataErrorEmpty": "Ce fichier ne contient aucune donnée à restaurer.",
   "importDataErrorUnreadable": "Impossible de lire le fichier choisi.",
   "importDataErrorFailed": "Échec de la restauration. Vos données actuelles sont intactes.",
+  "importModeTitle": "Que faire avec ce fichier ?",
+  "importModeMerge": "Fusionner avec les données de ce téléphone",
+  "importModeRestore": "Remplacer les données de ce téléphone",
+  "importModeMergeHelp": "Les deux historiques se rejoignent : sur chaque ligne, la plus récente gagne, une suppression se propage, et aucun bébé du fichier ne devient actif ici.",
+  "importModeRestoreHelp": "Les données actuelles de ce téléphone sont effacées d'abord. Le fichier devient la seule source de données.",
+  "importMappingTitle": "Qui est qui ?",
+  "importMappingQuestion": "{babyName} (du fichier) — c'est qui ici ?",
+  "@importMappingQuestion": {
+    "placeholders": {
+      "babyName": {
+        "type": "String"
+      }
+    }
+  },
+  "importMappingActiveTag": "· actif",
+  "importMappingNewBaby": "Nouveau bébé",
+  "importMappingApply": "Lancer la fusion",
+  "importMergeResultTitle": "Fusion terminée",
+  "importMergeResult": "{rows} ligne(s) écrite(s), {profiles} profil(s) du fichier.",
+  "@importMergeResult": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "profiles": {
+        "type": "int"
+      }
+    }
+  },
+  "importMergeLegacyNote": "Ce fichier est antérieur à la synchronisation : ses lignes n'ont pas d'identité commune. Envoyez-lui un export de ce téléphone, une fois, pour que les deux téléphones se reconnaissent la prochaine fois.",
 
   "babyProfilesSectionTitle": "Bébés",
   "babyProfilesEmpty": "Aucun profil bébé",

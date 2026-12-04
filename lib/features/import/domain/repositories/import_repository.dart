@@ -61,6 +61,7 @@ class ImportedBabyProfile {
     required this.name,
     required this.birthDateEpochMs,
     required this.isActive,
+    this.updatedAt,
   });
 
   /// Stable profile identifier, preserved from the file.
@@ -74,6 +75,10 @@ class ImportedBabyProfile {
 
   /// Whether this profile was the active one when the file was written.
   final bool isActive;
+
+  /// LWW stamp from the file (format 6, epoch ms); `null` on every older
+  /// format, where the restore mints its own.
+  final int? updatedAt;
 }
 
 /// A `tracking_events` row as read from a backup document.
@@ -100,10 +105,28 @@ class ImportedTrackingEvent {
     /// the unit the parent saw on screen, so the restore below never has to
     /// guess.
     required this.unit,
+    this.uuid,
+    this.updatedAt,
+    this.deletedAt,
   });
 
   /// Event identifier, preserved from the file (explicit rowid on insert).
   final int id;
+
+  /// Stable cross-device identity from the file (format 6). `null` on every
+  /// older format — the legacy path (D9): the restore generates one at insert,
+  /// and that generated identity is what subsequent merges will rank by.
+  final String? uuid;
+
+  /// LWW stamp from the file (format 6, epoch ms); `null` on older formats,
+  /// where the restore mints its own.
+  final int? updatedAt;
+
+  /// Tombstone instant (format 6, epoch ms). `null` = alive — which is also
+  /// the only value an older format can have, since it predates soft delete.
+  /// A restore that dropped the tombstone would resurrect a row the source
+  /// phone deliberately deleted.
+  final int? deletedAt;
 
   /// Stored type code (`miam` | `caca` | `dodo` | `sante`), validated against
   /// `db_const.allTypeValues` by the parser.
@@ -153,11 +176,24 @@ class ImportedCustomReminder {
     required this.frequencyDate,
     required this.babyId,
     required this.completionSource,
+    this.uuid,
+    this.updatedAt,
+    this.deletedAt,
   });
 
   /// Reminder identifier, preserved so the `custom_<id>` keys in
   /// `reminder_settings` keep pointing at the right reminder.
   final int id;
+
+  /// Stable cross-device identity from the file (format 6); `null` on older
+  /// formats, generated at insert (D9).
+  final String? uuid;
+
+  /// LWW stamp from the file (format 6, epoch ms); `null` on older formats.
+  final int? updatedAt;
+
+  /// Tombstone instant (format 6, epoch ms); `null` = alive.
+  final int? deletedAt;
 
   /// Parent-typed name, never translated.
   final String label;
@@ -208,6 +244,7 @@ class ImportedReminderSetting {
     this.endDate,
     this.endAgeMonths,
     this.removed = false,
+    this.updatedAt,
   });
 
   /// `''` = shared by every baby (sentinel); format-1 files omit the field
@@ -257,6 +294,9 @@ class ImportedReminderSetting {
 
   /// The removed state (D-R2/D-R4): hidden and unscheduled, still restorable.
   final bool removed;
+
+  /// LWW stamp from the file (format 6, epoch ms); `null` on older formats.
+  final int? updatedAt;
 }
 
 /// A `reminder_dismissals` row as read from a backup document.
@@ -265,6 +305,7 @@ class ImportedReminderDismissal {
     required this.babyId,
     required this.itemId,
     required this.dismissedAt,
+    this.updatedAt,
   });
 
   /// `''` = shared by every baby (sentinel); format-1 files omit the field
@@ -276,6 +317,9 @@ class ImportedReminderDismissal {
 
   /// When the parent dismissed it.
   final DateTime dismissedAt;
+
+  /// LWW stamp from the file (format 6, epoch ms); `null` on older formats.
+  final int? updatedAt;
 }
 
 /// A `measurements` row as read from a backup document.
@@ -293,10 +337,23 @@ class ImportedMeasurement {
     required this.unit,
     required this.recordedAt,
     required this.notes,
+    this.uuid,
+    this.updatedAt,
+    this.deletedAt,
   });
 
   /// Row identifier, preserved from the file (explicit rowid on insert).
   final int id;
+
+  /// Stable cross-device identity from the file (format 6); `null` on older
+  /// formats, generated at insert (D9).
+  final String? uuid;
+
+  /// LWW stamp from the file (format 6, epoch ms); `null` on older formats.
+  final int? updatedAt;
+
+  /// Tombstone instant (format 6, epoch ms); `null` = alive.
+  final int? deletedAt;
 
   /// Owning profile id, or null (orphan, kept as the export kept it).
   final String? babyId;
@@ -329,11 +386,17 @@ class ImportedReminderCompletion {
     required this.babyId,
     required this.itemId,
     required this.completedAt,
+    this.uuid,
   });
 
   /// `''` = shared by every baby (sentinel, never null); format-1 files do
   /// not have this section at all.
   final String babyId;
+
+  /// Row identity from the file (format 6); `null` on older formats, where the
+  /// restore mints one. The journal's auto-increment `id` never travels in the
+  /// document — only this does.
+  final String? uuid;
 
   /// Reminder key (`custom_<id>` for a detached reminder).
   final String itemId;

@@ -3,7 +3,9 @@ import 'package:logger/logger.dart';
 
 import '../../../../core/services/app_logger.dart';
 import '../../../../core/services/encryption_service.dart';
+import '../../../../core/services/uuid.dart';
 import '../../../../data/local/app_db.dart' as db_app;
+import '../../../../data/local/row_stamp.dart';
 import '../../domain/entities/growth_measurement.dart';
 import '../../domain/entities/measure_kind.dart';
 import '../../domain/repositories/measurement_repository.dart';
@@ -43,6 +45,8 @@ class MeasurementRepositoryImpl implements MeasurementRepository {
     // Encryption before insertion: the column never contains the unencrypted data.
     await _database.into(_database.measurements).insert(
           db_app.MeasurementsCompanion.insert(
+            uuid: newUuid(),
+            updatedAt: rowStamp(),
             babyId: Value(babyId),
             kind: kind.dbValue,
             value: _encryption.encrypt(value.toString()),
@@ -58,11 +62,12 @@ class MeasurementRepositoryImpl implements MeasurementRepository {
   /// Baby lines (and potentially just one [kind]), sorted from the longest to the shortest.
   /// Most recent to oldest (equal: then decreasing).
   ///
-  /// Unfiltered reading, followed by processing in Dart: `app_db.dart` is the source.
-  /// The validity of the schema is not affected by version 1.2.
+  /// UI read, filtered: a tombstoned measurement is not a number a parent can
+  /// act on, so `latestOfKind` and `allForBaby` build on `getAliveMeasurements`
+  /// (D11) — the export keeps the row, the screen drops it.
   Future<List<db_app.Measurement>> _rows(
       String? babyId, MeasureKind? kind) async {
-    final rows = await _database.getAllMeasurements();
+    final rows = await _database.getAliveMeasurements();
     // `babyId == null` = "all babies" - same meaning as the...
     // Event repository: a strict filter will show you nothing.
     final scoped = [
@@ -135,22 +140,25 @@ class MeasurementRepositoryImpl implements MeasurementRepository {
     }
     await (_database.update(_database.measurements)
           ..where((t) => t.id.equals(id)))
-        .write(db_app.MeasurementsCompanion(
+        .write(updatedMeasurement(db_app.MeasurementsCompanion(
       value: Value(_encryption.encrypt(value.toString())),
       recordedAt: Value(measurement.recordedAt),
       notes: Value(measurement.notes == null
           ? null
           : _encryption.encrypt(measurement.notes!)),
-    ));
+    )));
     // Kind and ID only – never the value (health data).
     _logger.d('mesure mise à jour id=$id kind=${measurement.kind.dbValue}');
   }
 
   @override
   Future<bool> deleteById(int id) async {
-    final deleted = await (_database.delete(_database.measurements)
+    // Tombstone, not a physical delete (D4): the row travels and is deleted on
+    // the other side at the next merge; [getAllMeasurements] (export) still
+    // sees it, [_rows] (UI) no longer does.
+    final deleted = await (_database.update(_database.measurements)
           ..where((t) => t.id.equals(id)))
-        .go();
+        .write(deletedMeasurement());
     if (deleted > 0) _logger.d('mesure supprimée id=$id');
     return deleted > 0;
   }

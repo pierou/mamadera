@@ -35,6 +35,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:mamadera/core/providers/active_baby_provider.dart';
 import 'package:mamadera/core/providers/database_provider.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/home/presentation/providers/last_event_by_type_provider.dart';
 import 'package:mamadera/features/home/presentation/widgets/onboarding_dialog.dart';
 import 'package:mamadera/features/home/presentation/widgets/track_button.dart';
@@ -90,6 +91,7 @@ void main() {
           name: 'Nala',
           birthDate:
               now.subtract(const Duration(days: 90)).millisecondsSinceEpoch,
+          updatedAt: rowStamp(),
         ));
     for (final (type, age) in [
       ('miam', const Duration(minutes: 40)),

@@ -843,6 +843,52 @@ class AppLocalizationsFr extends AppLocalizations {
       'Échec de la restauration. Vos données actuelles sont intactes.';
 
   @override
+  String get importModeTitle => 'Que faire avec ce fichier ?';
+
+  @override
+  String get importModeMerge => 'Fusionner avec les données de ce téléphone';
+
+  @override
+  String get importModeRestore => 'Remplacer les données de ce téléphone';
+
+  @override
+  String get importModeMergeHelp =>
+      'Les deux historiques se rejoignent : sur chaque ligne, la plus récente gagne, une suppression se propage, et aucun bébé du fichier ne devient actif ici.';
+
+  @override
+  String get importModeRestoreHelp =>
+      'Les données actuelles de ce téléphone sont effacées d\'abord. Le fichier devient la seule source de données.';
+
+  @override
+  String get importMappingTitle => 'Qui est qui ?';
+
+  @override
+  String importMappingQuestion(String babyName) {
+    return '$babyName (du fichier) — c\'est qui ici ?';
+  }
+
+  @override
+  String get importMappingActiveTag => '· actif';
+
+  @override
+  String get importMappingNewBaby => 'Nouveau bébé';
+
+  @override
+  String get importMappingApply => 'Lancer la fusion';
+
+  @override
+  String get importMergeResultTitle => 'Fusion terminée';
+
+  @override
+  String importMergeResult(int rows, int profiles) {
+    return '$rows ligne(s) écrite(s), $profiles profil(s) du fichier.';
+  }
+
+  @override
+  String get importMergeLegacyNote =>
+      'Ce fichier est antérieur à la synchronisation : ses lignes n\'ont pas d\'identité commune. Envoyez-lui un export de ce téléphone, une fois, pour que les deux téléphones se reconnaissent la prochaine fois.';
+
+  @override
   String get babyProfilesSectionTitle => 'Bébés';
 
   @override

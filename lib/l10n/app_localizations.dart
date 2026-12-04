@@ -1576,6 +1576,84 @@ abstract class AppLocalizations {
   /// **'Échec de la restauration. Vos données actuelles sont intactes.'**
   String get importDataErrorFailed;
 
+  /// No description provided for @importModeTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Que faire avec ce fichier ?'**
+  String get importModeTitle;
+
+  /// No description provided for @importModeMerge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fusionner avec les données de ce téléphone'**
+  String get importModeMerge;
+
+  /// No description provided for @importModeRestore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remplacer les données de ce téléphone'**
+  String get importModeRestore;
+
+  /// No description provided for @importModeMergeHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les deux historiques se rejoignent : sur chaque ligne, la plus récente gagne, une suppression se propage, et aucun bébé du fichier ne devient actif ici.'**
+  String get importModeMergeHelp;
+
+  /// No description provided for @importModeRestoreHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les données actuelles de ce téléphone sont effacées d\'abord. Le fichier devient la seule source de données.'**
+  String get importModeRestoreHelp;
+
+  /// No description provided for @importMappingTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Qui est qui ?'**
+  String get importMappingTitle;
+
+  /// No description provided for @importMappingQuestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'{babyName} (du fichier) — c\'est qui ici ?'**
+  String importMappingQuestion(String babyName);
+
+  /// No description provided for @importMappingActiveTag.
+  ///
+  /// In fr, this message translates to:
+  /// **'· actif'**
+  String get importMappingActiveTag;
+
+  /// No description provided for @importMappingNewBaby.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau bébé'**
+  String get importMappingNewBaby;
+
+  /// No description provided for @importMappingApply.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lancer la fusion'**
+  String get importMappingApply;
+
+  /// No description provided for @importMergeResultTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fusion terminée'**
+  String get importMergeResultTitle;
+
+  /// No description provided for @importMergeResult.
+  ///
+  /// In fr, this message translates to:
+  /// **'{rows} ligne(s) écrite(s), {profiles} profil(s) du fichier.'**
+  String importMergeResult(int rows, int profiles);
+
+  /// No description provided for @importMergeLegacyNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier est antérieur à la synchronisation : ses lignes n\'ont pas d\'identité commune. Envoyez-lui un export de ce téléphone, une fois, pour que les deux téléphones se reconnaissent la prochaine fois.'**
+  String get importMergeLegacyNote;
+
   /// No description provided for @babyProfilesSectionTitle.
   ///
   /// In fr, this message translates to:

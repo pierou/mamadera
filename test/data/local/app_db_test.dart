@@ -18,9 +18,13 @@ void main() {
   });
 
   group('schema migrations', () {
-    test('schemaVersion is 14 (v14 extends reminder_settings per baby+item)',
+    test('schemaVersion is 15 (v15 adds Phase A identity, stamps, tombstones)',
         () {
-      expect(db.schemaVersion, equals(14));
+      // The one deliberate pin of the schema number in the suite: a bump must be a
+      // conscious act. Every other test that cares about where a file landed
+      // compares against `AppDatabase.schemaVersion` rather than a literal, so the
+      // next bump breaks this test instead of nine of them.
+      expect(db.schemaVersion, equals(15));
     });
   });
 

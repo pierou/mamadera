@@ -57,7 +57,14 @@ class ExportRepositoryImpl implements ExportRepository {
   /// per-reminder notification hour (`timeOfDay`, B30) — and, at M4, the preset
   /// overrides, the end and the removal state. Absent keys are the defaults, so a
   /// format ≤4 file still restores byte-for-byte.
-  static const int _exportFormatVersion = 5;
+  /// 6 (v1.5.0, schema v15, PLAN-sync-phase-a.md §4): row identity and merge
+  /// state. `uuid` + `updatedAtEpochMillis` on every row that can exist on two
+  /// phones, plus `deletedAtEpochMillis` on the three tombstonable sections;
+  /// `uuid` on `reminderCompletions`; the stamp alone on `reminderSettings`,
+  /// `reminderDismissals` and `babyProfiles`. Tombstoned rows stay in the
+  /// document — they ARE the delete propagation, and `counts` keeps counting
+  /// them. `profileAliases` is deliberately not a section (D2: importer-local).
+  static const int _exportFormatVersion = 6;
 
   @override
   Future<String> buildExportJson() async {
@@ -122,6 +129,11 @@ class ExportRepositoryImpl implements ExportRepository {
             // As it is initially defined; the import re-derives the value from `subtypeValue`, so...
             // An inconsistent value cannot take root here.
             'completionSource': reminder.completionSource,
+            // Format 6: the reminder's own identity and merge state, same
+            // tombstone rule as events and measurements.
+            'uuid': reminder.uuid,
+            'updatedAtEpochMillis': reminder.updatedAt,
+            'deletedAtEpochMillis': reminder.deletedAt,
           },
       ],
       'reminderSettings': [
@@ -145,6 +157,8 @@ class ExportRepositoryImpl implements ExportRepository {
             'endDate': setting.endDate,
             'endAgeMonths': setting.endAgeMonths,
             'removed': setting.removed,
+            // Format 6: the stamp (the row's identity is the (baby, item) pair).
+            'updatedAtEpochMillis': setting.updatedAt,
           },
       ],
       'reminderDismissals': [
@@ -155,9 +169,15 @@ class ExportRepositoryImpl implements ExportRepository {
             'dismissedAtEpochSeconds':
                 dismissal.dismissedAt.millisecondsSinceEpoch ~/ 1000,
             'dismissedAtUtc': dismissal.dismissedAt.toUtc().toIso8601String(),
+            // Format 6: the stamp (identity is the (baby, item) primary key).
+            'updatedAtEpochMillis': dismissal.updatedAt,
           },
       ],
       'measurements': [for (final row in measurements) _mapMeasurement(row)],
+      // The document ends where the plan says it ends: no `profileAliases`
+      // section (D2). Aliases are importer-local state — a mapping of "this
+      // file's profile id is this phone's id", rebuilt by the importer that
+      // reads the file, never transmitted.
       // Key/value, already plaintext: nothing here is encrypted at rest, so
       // nothing here needs the mapper. Ordered by key (see getAllAppSettings)
       // so two exports of an unchanged database are byte-identical.
@@ -170,8 +190,11 @@ class ExportRepositoryImpl implements ExportRepository {
           <String, Object?>{
             'babyId': completion.babyId,
             'itemId': completion.itemId,
-            // Journal without an ID in the document: the table is append-only.
-            // The restoration process should not be able to re-associate an ID that is already in use.
+            // Journal without a row id in the document: the table is
+            // append-only and restore re-inserts with fresh auto-increment
+            // ids. The `uuid` (format 6) is the one identity it does carry —
+            // the completion journal's rows can exist on two phones.
+            'uuid': completion.uuid,
             'completedAtEpochSeconds':
                 completion.completedAt.millisecondsSinceEpoch ~/ 1000,
             'completedAtUtc': completion.completedAt.toUtc().toIso8601String(),
@@ -219,6 +242,8 @@ class ExportRepositoryImpl implements ExportRepository {
               isUtc: true,
             ).toIso8601String(),
             'isActive': profile.isActive,
+            // The LWW stamp for rename and birth-date edits (format 6).
+            'updatedAtEpochMillis': profile.updatedAt,
           },
       ];
 
@@ -257,6 +282,12 @@ class ExportRepositoryImpl implements ExportRepository {
       // A number without its unit of measurement leaves the importer to guess – and that's exactly the problem.
       // The flaw that this version fixes.
       'unit': row.unit,
+      // Format 6 (Phase A): the row identity and the merge state. `deletedAt`
+      // null = alive; set = tombstone, and the row stays in the document —
+      // dropping it here would make the other phone unable to delete.
+      'uuid': row.uuid,
+      'updatedAtEpochMillis': row.updatedAt,
+      'deletedAtEpochMillis': row.deletedAt,
     };
     if (notesUndecryptable) {
       event['notesUndecryptable'] = true;
@@ -301,6 +332,10 @@ class ExportRepositoryImpl implements ExportRepository {
       'recordedAtEpochSeconds': row.recordedAt.millisecondsSinceEpoch ~/ 1000,
       'recordedAtUtc': row.recordedAt.toUtc().toIso8601String(),
       'notes': notes,
+      // Format 6: identity and merge state, the same tombstone rule as events.
+      'uuid': row.uuid,
+      'updatedAtEpochMillis': row.updatedAt,
+      'deletedAtEpochMillis': row.deletedAt,
     };
     if (valueUndecryptable) {
       measurement['valueUndecryptable'] = true;

@@ -4,8 +4,25 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mamadera/core/services/encryption_service.dart';
+import 'package:mamadera/core/services/uuid.dart';
 import 'package:mamadera/data/local/app_db.dart';
+import 'package:mamadera/data/local/row_stamp.dart';
 import 'package:mamadera/features/export/data/repositories/export_repository_impl.dart';
+
+/// Format 6's identity and merge-state keys: the fields a restore must replay
+/// rather than re-derive, which the row-strictness tests therefore filter out
+/// of the base-shape assertion and check for shape instead.
+const Set<String> _phaseAKeys = {
+  'uuid',
+  'updatedAtEpochMillis',
+  'deletedAtEpochMillis',
+};
+
+/// [row] minus the format-6 identity and merge-state fields, for a
+/// base-shape assertion that does not depend on the stamp of the test run.
+Map<String, dynamic> _baseShape(Map<String, dynamic> row) => row.map(
+      (key, value) => MapEntry(key, value),
+    )..removeWhere((key, _) => _phaseAKeys.contains(key));
 
 /// Deterministic encryption spoof: `enc:<text>` → `<text>`.
 /// Any value that starts with `BAD:` (or any text that cannot be interpreted as a number).
@@ -48,6 +65,7 @@ void main() {
           id: 'baby_1',
           name: 'Bébé Test',
           birthDate: 1700000000000, // millisecondes — nombre rond de l'audit
+          updatedAt: rowStamp(),
         ),
       );
       // timestamp stored in seconds → 1700000000000 ms = 1700000000 s.
@@ -62,6 +80,8 @@ void main() {
           notes: Value(encryption.encrypt('100 ml vers 8h')),
           babyId: const Value('baby_1'),
           quantity: const Value(100),
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
       await database.insertEvent(
@@ -74,6 +94,8 @@ void main() {
           color: const Value('meconium'),
           texture: const Value('pateuse'),
           babyId: const Value(null), // orphan row: must be exported.
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
       await database.insertEvent(
@@ -84,11 +106,14 @@ void main() {
           duration: const Value(60),
           notes: const Value('BAD:rotated-key-ciphertext'),
           babyId: const Value('baby_1'),
+          uuid: newUuid(),
+          updatedAt: rowStamp(),
         ),
       );
       await database.customStatement(
-        'INSERT INTO reminder_settings (item_id, enabled) VALUES (?, ?)',
-        ['vitaminD', 1],
+        'INSERT INTO reminder_settings (item_id, enabled, updated_at) '
+        'VALUES (?, ?, ?)',
+        ['vitaminD', 1, rowStamp()],
       );
       await database.into(database.customReminders).insert(
             CustomRemindersCompanion.insert(
@@ -97,6 +122,8 @@ void main() {
               subtypeValue: const Value('nettoyage_nez'),
               frequency: 'every_n_days',
               intervalDays: const Value(3),
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           );
       // Notification preferences (item 12): plaintext key/value, no mapper,
@@ -121,24 +148,29 @@ void main() {
               subtypeValue: const Value(null),
               completionSource: const Value('manual'),
               frequency: 'weekly',
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           );
       // The reminder itself holds the key to this personalized reminder: it is the...
       // A couple should be presented as a single entity, not as two separate lists.
       await database.customStatement(
-        'INSERT INTO reminder_settings (item_id, enabled) VALUES (?, ?)',
-        ['custom_1', 0],
+        'INSERT INTO reminder_settings (item_id, enabled, updated_at) '
+        'VALUES (?, ?, ?)',
+        ['custom_1', 0, rowStamp()],
       );
       // Scoped setting for baby (M4): The `baby_id` column must be preserved.
       // Instead of focusing on internal collaboration, prioritize export activities.
       await database.customStatement(
-        'INSERT INTO reminder_settings (baby_id, item_id, enabled) VALUES (?, ?, ?)',
-        ['baby_1', 'vitamine_d', 1],
+        'INSERT INTO reminder_settings (baby_id, item_id, enabled, updated_at) '
+        'VALUES (?, ?, ?, ?)',
+        ['baby_1', 'vitamine_d', 1, rowStamp()],
       );
       await database.into(database.reminderDismissals).insert(
             ReminderDismissalsCompanion.insert(
               itemId: 'vitaminK',
               dismissedAt: timestamp,
+              updatedAt: rowStamp(),
             ),
           );
       await database.into(database.reminderDismissals).insert(
@@ -146,6 +178,7 @@ void main() {
               babyId: const Value('baby_1'),
               itemId: 'vitamine_d',
               dismissedAt: timestamp,
+              updatedAt: rowStamp(),
             ),
           );
       await database.into(database.measurements).insert(
@@ -158,6 +191,8 @@ void main() {
               recordedAt: timestamp,
               notes: Value(encryption
                   .encrypt('Première pesée')), // nombre rond de l'audit
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           );
       // Orphaned measure: the export function never filters.
@@ -168,6 +203,8 @@ void main() {
               value: encryption.encrypt('48'),
               unit: 'cm',
               recordedAt: timestamp,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           );
       // Key turned: the counter starts at zero, as indicated by the flag.
@@ -179,12 +216,15 @@ void main() {
               value: 'BAD:rotated-key-ciphertext',
               unit: 'degC',
               recordedAt: timestamp,
+              uuid: newUuid(),
+              updatedAt: rowStamp(),
             ),
           );
       await database.into(database.reminderCompletions).insert(
             ReminderCompletionsCompanion.insert(
               itemId: 'custom_1',
               completedAt: timestamp,
+              uuid: newUuid(),
             ),
           );
       await database.into(database.reminderCompletions).insert(
@@ -192,6 +232,7 @@ void main() {
               babyId: const Value('baby_1'),
               itemId: 'custom_2',
               completedAt: timestamp,
+              uuid: newUuid(),
             ),
           );
     }
@@ -234,13 +275,15 @@ void main() {
         final doc = jsonDecode(await repository.buildExportJson())
             as Map<String, dynamic>;
 
-        // Format 5 (1.4.0, schema v14) adds the per-reminder hour to the
-        // `reminderSettings` rows. Format 4 (v1.3.0, item 12) added `appSettings`,
-        // format 3 (v1.2.x) gave every event its own `unit`, format 2 (M4) added
-        // the two new sections and the `babyId` fields. This build writes 5 and
-        // its own importer must accept 5 — the assertion that catches a version
-        // bump that forgot `ImportRepositoryImpl._supportedFormatVersion`.
-        expect(doc['exportFormatVersion'], 5);
+        // Format 6 (1.5.0, schema v15) adds the row identity and merge state
+        // — `uuid`, `updatedAtEpochMillis`, `deletedAtEpochMillis` — to the
+        // tables that will be merged. Format 5 (1.4.0) added the per-reminder
+        // hour, format 4 (v1.3.0, item 12) `appSettings`, format 3 (v1.2.x)
+        // every event's `unit`, format 2 (M4) the two new sections and the
+        // `babyId` fields. This build writes 6 and its own importer must
+        // accept 6 — the assertion that catches a version bump that forgot
+        // `ImportRepositoryImpl._supportedFormatVersion`.
+        expect(doc['exportFormatVersion'], 6);
         expect(doc['generator'], 'mamadera');
         // Informational: Tracks the actual version of the schema, not a mock-up.
         // export contract (a schema change should not break this test).
@@ -379,8 +422,9 @@ void main() {
         // From the Settings screen, specifically the Reminders section, if the line `enabled = 0` is present, it means that reminders are disabled.
         // Currently: SQLite stores it as 0, so a restore operation should return "false".
         await database.customStatement(
-          'INSERT INTO reminder_settings (item_id, enabled) VALUES (?, ?)',
-          ['vitamine_d', 0],
+          'INSERT INTO reminder_settings (item_id, enabled, updated_at) '
+          'VALUES (?, ?, ?)',
+          ['vitamine_d', 0, rowStamp()],
         );
 
         final doc = jsonDecode(await repository.buildExportJson())
@@ -399,12 +443,14 @@ void main() {
         // spellings of one field is the importer footgun the plan names, so the
         // exported name is pinned here as well as in the importer's tests.
         await database.customStatement(
-          'INSERT INTO reminder_settings (item_id, enabled, time) VALUES (?, ?, ?)',
-          ['eye_cleaning', 1, '21:05'],
+          'INSERT INTO reminder_settings (item_id, enabled, time, updated_at) '
+          'VALUES (?, ?, ?, ?)',
+          ['eye_cleaning', 1, '21:05', rowStamp()],
         );
         await database.customStatement(
-          'INSERT INTO reminder_settings (item_id, enabled) VALUES (?, ?)',
-          ['vitamine_k', 1],
+          'INSERT INTO reminder_settings (item_id, enabled, updated_at) '
+          'VALUES (?, ?, ?)',
+          ['vitamine_k', 1, rowStamp()],
         );
 
         final doc = jsonDecode(await repository.buildExportJson())
@@ -461,7 +507,7 @@ void main() {
         final reminders =
             (doc['customReminders'] as List).cast<Map<String, dynamic>>();
 
-        expect(reminders.firstWhere((r) => r['id'] == 1), {
+        expect(_baseShape(reminders.firstWhere((r) => r['id'] == 1)), {
           'id': 1,
           'label': 'Crème du change',
           'subtypeValue': 'nettoyage_nez',
@@ -473,7 +519,7 @@ void main() {
         });
         // Detached: The `subtypeValue` being null indicates that this is a reminder without a specific subtype.
         // soin (D2), et l'export ne l'invente pas en 'from_events'.
-        expect(reminders.firstWhere((r) => r['id'] == 2), {
+        expect(_baseShape(reminders.firstWhere((r) => r['id'] == 2)), {
           'id': 2,
           'label': 'Vitamine du soir',
           'subtypeValue': null,
@@ -483,6 +529,48 @@ void main() {
           'babyId': '',
           'completionSource': 'manual',
         });
+      });
+
+      test(
+          'chaque ligne exportée porte son identité et son horodatage (format 6)',
+          () async {
+        await seedFullDatabase();
+
+        final doc = jsonDecode(await repository.buildExportJson())
+            as Map<String, dynamic>;
+
+        for (final section in const [
+          'trackingEvents',
+          'customReminders',
+          'measurements',
+        ]) {
+          for (final row
+              in (doc[section] as List).cast<Map<String, dynamic>>()) {
+            expect(isUuid(row['uuid'] as String), isTrue,
+                reason: '$section row ${row['id']} carries no valid identity');
+            expect(row['updatedAtEpochMillis'], greaterThan(0),
+                reason:
+                    '$section row ${row['id']} carries the migration sentinel');
+          }
+        }
+        for (final row in (doc['reminderCompletions'] as List)
+            .cast<Map<String, dynamic>>()) {
+          expect(isUuid(row['uuid'] as String), isTrue);
+        }
+        for (final section in const [
+          'reminderSettings',
+          'reminderDismissals'
+        ]) {
+          for (final row
+              in (doc[section] as List).cast<Map<String, dynamic>>()) {
+            expect(row['updatedAtEpochMillis'], greaterThan(0),
+                reason: '$section rows carry the merge state, not a uuid');
+          }
+        }
+        for (final row
+            in (doc['babyProfiles'] as List).cast<Map<String, dynamic>>()) {
+          expect(row['updatedAtEpochMillis'], greaterThan(0));
+        }
       });
 
       // A monthly rhythm doesn't have a defined interval; the key still needs to be...
@@ -495,6 +583,8 @@ void main() {
                 label: 'Crème des pieds',
                 subtypeValue: const Value('autre'),
                 frequency: 'monthly',
+                uuid: newUuid(),
+                updatedAt: rowStamp(),
               ),
             );
 
