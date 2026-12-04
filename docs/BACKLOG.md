@@ -8,8 +8,19 @@ re-decide instead of re-discovering. Nothing here is hidden; nothing here is app
 > (append-only history). **MOVED 2026-10-20:** **B2** (coarse + fine slider pair — shipped v1.2.1,
 > reverted 2026-10-13) and **B5** (out-of-range input swallowed without a message — resolved v1.2.1), bodies
 > moved verbatim, numbers preserved. **B1** and **B7** stay here: B1 keeps its full evidence under a
-> corrected status line, and B7 still carries open work (the `HistoryFilter.measurements` chip,
-> re-requested by the owner 2026-10-17).
+> corrected status line; B7's remaining part (the `HistoryFilter.measurements` chip, re-requested by
+> the owner 2026-10-17) shipped in v1.4.0, so the ticket is closed.
+
+> **Status reconciliation, 2026-11-29** (against `develop` @ `d203144`, Flutter tree unchanged since
+> the `v1.4.0` tag). Every ticket carrying an `open`-flavoured status line was re-checked **against
+> the code**, not against its own status line, because v1.4.0's definition of done —
+> `docs/PLAN-v1.4.0.md` §8, "the backlog statuses updated in the release PR: B6/B30/B33/B15/B22/B9/
+> B13/B16/B17/B26/B27/B29/B7 closed-or-shipped, B23/B25 status lines corrected" — was not carried by
+> that release's PR. **22 status lines corrected**: shipped → B6, B7, B9, B13, B15, B16, B22, B23,
+> B25, B26, B27, B29, B30, B33 (14) · partial, with the remainder named → B4, B17 (2) · still open,
+> figures refreshed from a re-count → B8, B19, B20, B21, B32, B34 (6). Ticket bodies are untouched: each is a
+> decision record and stays verbatim. Where a status line and the code disagreed, the code won and
+> the file:line is written into the status line.
 
 ---
 
@@ -158,6 +169,13 @@ names · **Priority:** real accessibility · **Cost:** paid — no identity colo
 — **updated 2026-11-03:** the `+N`-pill part of the scope is removed by **B23** (the pills no
 longer exist, so there is nothing left to fix their contrast); the button labels, the quantity
 readout and the segmented toggles remain
+— **re-checked 2026-11-29, residual only:** the label pin is in place and holds —
+`track_button.dart:177` paints the label `theme.colorScheme.onSurface`, with the accent kept only in
+background, border, icon and shadow. What is genuinely left: the secondary « last tracked » line
+paints hardcoded `Colors.white70` / `Colors.black54` (`track_button.dart:196-200`) instead of a
+`colorScheme` role, so it is the one line on that card whose contrast is not guaranteed by the
+theme; and the accent-tinted home icons remain an owner palette call, not a contrast fix (recorded
+below). **Status: open, residual.**
 **Found:** 2026-10-04, by eye on Android (light) and iOS (dark) captures
 
 ### The problem, seen and not guessed
@@ -288,8 +306,15 @@ per-theme palette), not a contrast fix.
 
 ## B6 — The Vitamin D reminder is on by default; WHO 2022 (Rec 36): research only
 
-**Status:** open, high priority (clinical) — **decision A made** (owner, 2026-10-06: no
-migration, new default only) · **Cost:** small — one field + one filter fallback + tests
+**Status:** ~~open~~ **resolved in v1.4.0** — **decision A** (owner, 2026-10-06: no migration, new
+default only) shipped as `enabledByDefault`. `ReminderItemPresets.vitaminD` carries
+`enabledByDefault: false` (`lib/features/reminders/domain/entities/reminder_item.dart:94`) and the
+"missing row ⇒ enabled" assumption is gone from every read site: `settings[item.id]?.enabled ??
+item.enabledByDefault` (`reminder_providers.dart:100`), `setting?.enabled ?? item.enabledByDefault`
+(`reminder_scheduler.dart:219`), the two settings switches (`reminder_settings_screen.dart:149,262`)
+and the notifier's write fallbacks. Observed on device, not assumed: v1.4.0 M9 gate leg **test2** —
+a baby created after the upgrade shows Vitamin D **OFF** on the settings screen. · **Cost:** paid
+*(was: open, high priority (clinical))*
 **Found:** 2026-10-05, research archive (`docs/research/2026-10-05-clinical-evidence.md`, Rec 36);
 removal request to the backlog by the owner, 2026-10-06.
 **Files:** `lib/features/reminders/domain/entities/reminder_item.dart:51` (preset `vitamine_d`),
@@ -367,8 +392,10 @@ Vit. K) is care hygiene,
 
 ## B7 — The History tab does not have *all* event types: measurements are absent from it
 
-**Status (v1.4.0 update):** the remaining part — the dedicated `HistoryFilter.measurements` chip —
-is **implemented on `release/v1.4.0` (M6)**. `HistoryFilter.measurements` added (last in
+**Status:** **closed — shipped in v1.4.0** (verified on `develop` 2026-11-29:
+`HistoryFilter.measurements` at `lib/shared/domain/entities/tracking_enums.dart:368`, in the pill row
+at `history_screen.dart:30,238`, rendered by `MeasurementHistoryTile`). The remaining part — the
+dedicated `HistoryFilter.measurements` chip — was **implemented as v1.4.0 M6**. `HistoryFilter.measurements` added (last in
 `values`, so it sits after the tracking types instead of among them), `fromString` resolving the
 French spelling `mesures`, `labelKey: filterMeasurements` in fr/en/es, and the chip in the History
 pill row (neutral accent: the ticket says measurements are neither a type nor an existing colour).
@@ -444,6 +471,16 @@ tables have
 **Status:** open, found during the v1.4.0 M7 l10n sweep (2026-11-18) · **Severity:** low (product
 polish, one screen at a time) · **Cost:** small but it touches shipped copy, so it wants its own
 release rather than a ride-along
+**Re-counted 2026-11-29 — the body's figures are stale, use these:** `app_fr.arb` — 315 string values,
+**36** carrying a straight `'`, **0** carrying `’`; `assets/patch_notes/fr.json` — 140 strings, **70**
+with `'`, **0** with `’` (en 23/0, es 1/0). Space before `:` is missing in **three** of the four named
+keys — `reminderLastDone` « Dernière fois: », `errorMessage` « Erreur: », `durationPrefix` « Durée: » —
+because `quantityPrefix` already has it (« Quantité : »); so "two strings" in the body is a count, not a
+list. `@durationPrefix` / `@quantityPrefix` placeholder blocks are absent in **all three** arbs, so the
+untyped-`Object` getters are an en/es problem too, not a fr one.
+**Sequencing (decided 2026-11-29):** not a 1.4.1 while F-Droid MR !53740 is under review — every
+version bump costs a recipe push plus an MR re-pin on an MR that is already green-but-waiting.
+Proposed home: **v1.6.0**, after the merge release.
 **Found:** `app_fr.arb` audit, v1.4.0 M7.
 **Files:** `lib/l10n/app_fr.arb`, `assets/patch_notes/fr.json`, `lib/l10n/app_localizations*.dart`,
 `lib/features/history/presentation/widgets/history_tile.dart` (`durationPrefix`), `store/**` fr copy
@@ -484,6 +521,13 @@ a wrong-typed argument there compiles.
 
 **Status:** open (owner request, 2026-10-06: « un onglet de visualisation pour les mesures ») ·
 **Cost:** small on the router side, medium on the chart side (dependency or `CustomPainter`)
+**Re-checked 2026-11-29 — still open, and both halves:** `/growth` is still a `GoRoute` *outside* the
+`ShellRoute` (`lib/core/router.dart:141-145`; the shell holds exactly 3 destinations, hence the 3-item
+`BottomNavigationBar` at `:277-296`), and `GrowthScreen` renders value cards + tiles with **no chart**
+(no `CustomPainter` under `lib/features/growth/`, no chart package in `pubspec.yaml`). Deferred out of
+v1.4.0 and out of v1.5.0 (Phase A sync is its own schema release); proposed target **v1.6.0**, where
+the chart-dependency question gets its own decision — no release since v1.3.0 has had to face a new
+dependency, and this ticket is where that changes or explicitly does not.
 **Files:** `lib/core/router.dart:23` (`AppRoute`: home/history/menu), `:137` (route `/growth`
 **outside** the shell), `lib/features/menu/presentation/screens/menu_screen.dart:111` (`context.push('/growth')`),
 `lib/features/growth/presentation/screens/growth_screen.dart` (3 last-value cards + flat list, no
@@ -531,8 +575,11 @@ into
 
 ## B9 — Baby selection at the top of the app: the app bar's name is inert
 
-**Status:** open (owner request, 2026-10-06: « baby selection in the top of app ») ·
-**Cost:** small — one sheet + a clickable AppBar title
+**Status:** ~~open~~ **resolved in v1.4.0 (M6.1)** — `showBabyPickerSheet` /
+`BabyPickerSheet` (`lib/features/baby/presentation/widgets/baby_picker_sheet.dart:18`) is opened from
+the Home `AppBar` title, which is now an `InkWell` (`home_screen.dart:367-369`); `add_baby_dialog.dart`
+(`showAddBabyDialog`) was extracted out of `baby_profile_section.dart` so both entry points share one
+dialog. Screen captured in the v1.4.0 M9 device pass (`m9-03`, the B9 switcher). · **Cost:** paid
 **Found:** verification of 2026-10-06 — the active baby's name is shown as the title of the home
     app bar (`home_screen.dart:316-335`, « contexte, pas titre » ) and does nothing; switching
     baby
@@ -763,7 +810,7 @@ the bottom while the finger is at the top — the eye does a useless round trip.
 
 ## B13 — Sleep: the same minute is written in `quantity` AND in `duration`
 
-**Status:** **implemented on `release/v1.4.0` (M6, option A)** — `SleepEvent` no longer has a
+**Status:** **shipped in v1.4.0** (M6, option A; re-verified on `develop` 2026-11-29) — `SleepEvent` no longer has a
 `quantity` field at all, so no write path can refill the column: the home track path passes
 `duration` only, the insert leaves the column absent, the **edit clears it** (`Value(null)`) so a
 touched row stops holding the same minutes twice, and the edit dialog's duration picker writes
@@ -904,6 +951,13 @@ purpose:** Done/Snooze haptics (ticket item 2 says measure on device first — e
 vibrate, so no test can decide it) and `TrackButton` press-feedback (ticket's own "Do not": it
 changes the feel of every home tap and needs its own sign-off). **Owed: item 4**, a named handset
 in the PR record.
+**Re-checked 2026-11-29 — the remainder is exactly those two deferrals, not unknown gaps:** the only
+`HapticFeedback` call in `lib/` is `showFeedback`'s `selectionClick`
+(`lib/core/widgets/show_feedback.dart:23`); reminder Done/Snooze (`reminder_notifier.dart:156,176`,
+wired from `reminder_row.dart:118,124`) and `TrackButton.onTapDown` (`track_button.dart:81`, visual
+scale only) still ask for none. Note for whoever picks this up: there are **no OS notification action
+buttons** anywhere — Done/Snooze exist on screen, so "haptics on the notification action" has no code
+to attach to yet.
 Original: open (owner request, 2026-10-30: « Haptic feedback on creation ») · **Cost:** small —
 one helper already exists; the gap is coverage and one magnitude decision · **Risk:** low, additive
 **Found:** owner request 2026-10-30; coverage verified in `develop` the same evening.
@@ -960,13 +1014,15 @@ the home screen and must not be folded in silently.
 
 ## B15 — Validation of a reminder or notification should create the action
 
-**Status:** **implemented on `release/v1.4.0` (M5)** — payload = `babyId` + stable `item.id`
+**Status:** **shipped in v1.4.0** (M5; re-verified on `develop` 2026-11-29: `notification_payload.dart`,
+`providers/notification_tap_handler.dart:63`, consumed at `home_screen.dart:132`) — payload = `babyId` + stable `item.id`
 (`ReminderNotificationPayload`, never the plan index), carried on every scheduled entry and on the
 catch-up nudge; D-R9 shipped as deep-link-not-auto-create (detached → `markDone` scoped to the
 payload's baby; treatment-linked → `HealthSubtypeDialog` with `initialSubtype`, parent confirms).
 **A cross-baby tap selects that baby** (owner decision 2026-11-17) before settling or asking for the
 care sheet — « tap ⇒ Home » means « tap ⇒ that baby's Home »; the profileless `''` scope stays
-Home-only because there is no profile to select. Device pass due with B22's.
+Home-only because there is no profile to select. Device pass **done 2026-11-18** (M9 final leg, a
+second baby on the device: a tap carrying the other baby's payload selects that baby).
 Original: open (owner request, 2026-10-30: « Create action from reminder or notification
 validation ») · **Cost:** medium (payload + response handler + one decision about D2) · **Risk:**
 low, additive — nothing existing changes semantics
@@ -1023,15 +1079,16 @@ identify, and confirming a preset is defined as *not* creating anything.
 
 ## B16 — No note when creating a feeding
 
-**Status:** **implemented on `release/v1.4.0` (M6)** — one optional `TextField` at the bottom of
+**Status:** **shipped in v1.4.0** (M6; re-verified on `develop` 2026-11-29) — one optional `TextField` at the bottom of
 `feeding_tracking_dialog.dart` (`ValueKey('feeding-note-field')`), carried out in the sheet's
 result map and passed to `track(notes:)`. Empty and whitespace-only both leave the result key
 **`null`**, so the row stores an absence and not an empty string. **No new l10n key**: the label
 and hint reuse `editNotesLabel` / `editNotesHint`, so the concept is worded identically here and
 in Historique. Export/import untouched — `notes` was already in the contract, no version bump, as
-planned. **Still owed from this ticket: item 2**, the `Small_Phone` two-theme screenshots with the
-keyboard up (measured in tests: the sheet is now taller than an 800×600 viewport, so the confirm
-button needs scrolling — precisely the thing unit tests cannot see); that is M9's device pass.
+planned. **Item 2 paid 2026-11-18 in the v1.4.0 M9 device pass**: the note field was captured on
+`Small_Phone` with the keyboard up (the sheet is taller than an 800×600 viewport, so the confirm
+button scrolls — precisely the thing unit tests cannot see; the M9 record lists it as the "B16 note
+with the keyboard up" frame).
 Original: open (owner request, 2026-10-30: « Write note on food creation ») · **Cost:** small —
 one optional field in one dialog; the storage, encryption and export paths already exist
 **Found:** owner request 2026-10-30; verified same evening.
@@ -1148,6 +1205,14 @@ covered) · **Cost:** 2–4 h, mechanical, fan-out eligible · **Risk:** low if 
 **Counted:** 2026-11-01 — 378 first-argument strings of `test(`/`testWidgets(`/`group(` carrying
 accented French, in 50 files (worst: `history_tile_test.dart` 23, `encryption_service_test.dart`
 20, `edit_event_dialog_test.dart` 19). Reproduce with the scanner snippet in the audit appendix.
+**Re-counted 2026-11-29** with a deliberately wider net (an accent **or** one of
+`est|dans|avec|quand|ne|plus|sans`): **506 of 2 180** descriptions (23 %), in 52 of 157 files — per
+kind `test` 269/1 145, `testWidgets` 182/642, `group` 55/393; heaviest directories
+`test/shared/domain/entities` 56, `test/features/history/presentation/widgets` 52,
+`test/features/home/presentation/widgets` 43, `test/presentation/providers` 39,
+`test/core/services` 24. The two figures measure different nets (the newer one catches unaccented
+French), so the job is between 378 and 506 renames — a fan-out brief should carry both counts and the
+scanner, never a single number.
 
 ### The fact
 B10 translated comment prose; the test **names** were never in scope, so they still print French
@@ -1172,6 +1237,11 @@ search, RAG, a second reader). The names are the only French an English-only CI 
 
 **Status:** open (extracted when B10 closed, 2026-11-01) · **Cost:** ~1 h · **Risk:** low
 **Precedent:** rollout like format-check (dfcf9b8) — advisory locally, hard in CI.
+**Re-checked 2026-11-29 — still absent from CI, and the scanner already exists:** `ci.yml` runs 4 jobs
+(`security-audit`, `lint-test`, `build-android/ios`, `integration-tests`) with no step touching comment
+lines, while `scripts/fr_comments.py` (B10's tool, `ACCENTS = set("àâäéèêëîïôöùûüçœæ…")`) sits in the
+tree referenced only from docs — no Makefile target, no CI step. This ticket is one wiring commit, not
+a script.
 
 ### To do
 1. Script + Makefile target + `ci.yml` step: comment lines (`//`, `///`, `#`) containing accented
@@ -1190,6 +1260,13 @@ search, RAG, a second reader). The names are the only French an English-only CI 
 ## B21 — In-app patch notes 1.0.0 are developer jargon in all three locales
 
 **Status:** open (found 2026-11-01 by audit §3.2) · **Cost:** ~1 h · **Risk:** low, content only
+**Re-checked 2026-11-29:** the `1.0.0` block is **25 bullets in all three locales**, all commit-message
+prose. Verbatim EN samples: "Update FeedingSubtype enum and migrate database values", "Implement
+anyBabyExistsProvider to manage baby profile existence state", "Add ReminderPill widget tests and
+enhance TrackButton tests"; fr/es carry the identifiers untranslated (« Implémentation de
+anyBabyExistsProvider… », « …itemId dans la table ReminderDismissals »). Each locale's `items` array
+also ends with a trailing `""` — harmless (`patch_notes_screen.dart:175` filters empty entries), but it
+cumbers the file while it is being rewritten anyway.
 
 ### The fact
 `assets/patch_notes/*.json` `1.0.0` is a commit-message digest that the What's New screen shows
@@ -1207,9 +1284,9 @@ claims stay intact; the entry is history the app shows, so wording may change, e
 
 ## B23 — The track-button reminder pills overflow and duplicate the home reminders list
 
-**Status:** open, v1.3.1 scope (owner decision 2026-11-03: « remove them ») · **Cost:** small —
-one widget file, one test file, the pill groups of a second test file · **Risk:** low — display
-only, no data, no schema, no export change
+**Status:** ~~open, v1.3.1 scope~~ **resolved in v1.3.1** (verified 2026-11-29: no pill widget exists
+anywhere under `lib/` — no `*pill*.dart` at all — and `track_button.dart:26-29` carries the remark
+recording the removal) · **Cost:** paid — display only, no data, no schema, no export change
 **Found:** owner report 2026-11-03, after custom reminders shipped in v1.3.0 (B14) — the pills
 now carry free-text custom labels, not just the four short preset names
 
@@ -1316,9 +1393,14 @@ is unaffected.
 
 ## B25 — The track-button « last tracked » line ships three hardcoded English formats
 
-**Status:** open, v1.3.1 scope (fixed 2026-11-03 on `release/v1.3.1`, pending owner sign-off of
-the rendered strings) · **Severity:** visible-in-French defect, same class as B11/B18 · **Cost:**
-paid — the line reuses existing keys, no new ARB strings · **Risk:** low — display only
+**Status:** shipped in v1.3.1, **open only for the owner's sign-off of the rendered strings** ·
+**Severity:** visible-in-French defect, same class as B11/B18 · **Cost:** paid — the line reuses
+existing keys, no new ARB strings · **Risk:** low — display only
+**Re-checked 2026-11-29:** the line is localized end to end (`track_button.dart:44-67` — the
+`lastTracked` prefix, the existing duration keys, `_lowerFirst(l.yesterday)`). One deliberate literal
+survives and belongs in that same sign-off: `'${l.lastTracked}< 1 min'` (`:52`), kept identical in all
+three locales as a compact unit. Defensible, but it is the one unlocalized string on the line, so it
+should be a recorded decision rather than a future audit finding.
 **Found:** 2026-11-03, during the B11/B18 pass on the v1.3.1 branch — it is B23's own
 "known follow-up", which anticipated exactly this ticket ("it needs three arb keys × three
 locales … a product string decision, not a deletion — separate ticket")
@@ -1358,11 +1440,16 @@ follow-up, and the line's rendering site is a single method.
 
 ## B22 — Tapping a reminder notification restores the previous screen; it should land on Home
 
-**Status:** **implemented on `release/v1.4.0` (M5)** — the callback is registered in `init()` and
+**Status:** **shipped in v1.4.0** (M5; re-verified on `develop` 2026-11-29) — the callback is registered in `init()` and
 forwards the payload to an injected handler wired at `localNotificationServiceProvider`; the handler
 (`NotificationTapHandler`) goes Home before it reads the payload, and the `notify` destination is
-asserted in `notification_tap_handler_test.dart`. **The five-case device pass (To-do 5) is still due**
-— it is part of the v1.4.0 release gate, and it is the only proof of the alive/suspended paths.
+asserted in `notification_tap_handler_test.dart`. **The five-case device pass ran 2026-11-18** (M9
+final leg, `Small_Phone`, opt-in ON with due reminders): foreground tap lands on Home with the row
+present, from recents and from cold start the app reopens on Home, and the tap auto-cancels — four of
+the five cases, plus B15's cross-baby tap. **What is still owed:** the icon-launch case was never
+separately recorded, and no integration test executes the lifecycle paths (only the payload round trip
+is automated, `gate_v140_post_upgrade.dart:452-559`), so a regression on the alive/suspended paths is
+still caught by hand and not by CI.
 Original: open (owner report, 2026-11-02; first version of this ticket had the request inverted —
 correction note below) · **Cost:** ~2 h incl. the release-gate pass · **Risk:** low — Dart-side
 callback only, no native change, no schema
@@ -1453,7 +1540,11 @@ resurrected during implementation.
 
 ## B26 — `schema.sql` is not replayable: `measurements` ends its column list with a trailing comma
 
-**Status:** open · **Severity:** low · **Cost:** one character + a replay guard
+**Status:** ~~open~~ **resolved in v1.4.0** — `lib/data/local/schema.sql` replays into an empty
+database with **no parse error and all 8 tables** (re-run 2026-11-29), and
+`test/data/local/schema_sql_replay_test.dart` supplies the "replay guard" half from CI. The gate that
+discovered this now seeds old-build databases by replaying the file, which is exactly what the v1.5.0
+Phase A migration gate will do. · **Severity:** low · **Cost:** paid
 **Found:** 2026-11-08, during the v1.3.1 release gate — seeding an old-build database by
 replaying `lib/data/local/schema.sql` into an empty `sqlite3` died with
 `Parse error near line 88: near ")"` and `measurements` was never created
@@ -1498,9 +1589,16 @@ is unaffected — Drift builds the real schema from `app_db.dart`, and the gate 
 
 ## B27 — Mounting Home straight after a restore schedules a provider refresh during build
 
-**Status:** open, found on device 2026-11-09 · **Severity:** medium — an unhandled framework
-error on the restore path; invisible in release, red screen in debug · **Cost:** a flush at the
-invalidation site, plus a device pass
+**Status:** ~~open~~ **resolved in v1.4.0 (M6, `17410a3`)** — `_invalidateRestoredState` now **flushes**
+once it has invalidated: it reads back `activeBabyProvider`, `babyProfileListProvider`,
+`anyBabyExistsProvider`, `reminderNotifierProvider` and `lastEventByTypeProvider` at the end of the
+method (`lib/features/import/presentation/providers/import_providers.dart:178-217`), so the refresh
+happens there and not inside Home's first build. `integration_test/gate_v131_restore_onboarding.dart:238`
+asserts a **hard zero** — the tolerance is gone. **Residual, and it matters for v1.5.0:**
+`gate_v131_upgrade.dart:373` still uses the tolerant `suppressKnownProviderFlush()` /
+`greaterThanOrEqualTo(0)` form, and the merge flow will mount Home the same way a restore does —
+tighten that second gate file with the merge work. · **Severity:** medium, was: an unhandled framework
+error on the restore path; invisible in release, red screen in debug · **Cost:** paid
 **Found:** 2026-11-09, by `integration_test/gate_v131_restore_onboarding.dart` (written for the
 onboarding-sheet bug). It fires **with and without** that fix, and it is tolerated and counted
 there (`[GATE] B27 recorded`) rather than fixed, so this branch stays one concern.
@@ -1629,15 +1727,15 @@ type last tracked?" without consulting reminders at all.
 
 ## B29 — The history filter pills are not the home track-button design
 
-**Status:** **implemented on `release/v1.4.0` (M6)** — `_HistoryFilterChip` in
+**Status:** **shipped in v1.4.0** (M6) — `_HistoryFilterChip` in
 `history_screen.dart`: 2px border in the type accent (0.6 → 0.9 when selected), flat tinted fill
 carrying the selection (0.06 → 0.28, the gradient of the grid cannot live inside a `FilterChip`),
 `shapeCardRadius`, accent shadow instead of the grey elevation drop. `all` stays neutral because it
 has no accent at home either — inventing one was not on offer. Chips are still chips: B29's own
 "Do not" (no `TrackButton`, those are toggles) respected; the home buttons were not touched.
-Test: « the filter pills speak the home track-button language (B29) ». **Owed from this ticket:**
-item 3's Small_Phone overflow check + history-tab screenshots (the row already scrolls
-horizontally) — M9's device pass.
+Test: « the filter pills speak the home track-button language (B29) ». **Item 3 paid 2026-11-18 in
+M9's device pass** — the six-pill row and the « Mesures » chip were captured on `Small_Phone` in the
+M9 frame set (the row scrolls horizontally, as recorded here).
 Original: open · **Severity:** low (visual consistency) · **Cost:** one style block on one screen
 **Found:** 2026-11-11, requested by the owner: the history pills have to be the same design as
 the home buttons — « darker border »
@@ -1676,7 +1774,7 @@ uploads.
 
 ## B30 — Per-reminder notification hour: set it on the reminder itself, in the settings list
 
-**Status:** **in development on `release/v1.4.0`** — implemented as v1.4.0 **M2** (schema v14
+**Status:** **shipped in v1.4.0** — implemented as v1.4.0 **M2** (schema v14
 column `reminder_settings.time`, per-item hour resolved in the scheduler's plan loop,
 `ReminderHourControl` on preset rows and custom rows, export/import format 5, l10n fr/en/es).
 Owner request 2026-11-12 (« set the reminder hour of notification directly on the reminder in
@@ -1901,6 +1999,9 @@ restores the four rows before the parent sees anything.
 
 **Status:** open · **Severity:** low (records, not code) · **Cost:** ~20 min per missing version, or
 five minutes to retire the directory
+**Re-checked 2026-11-29 — the gap is now four stable releases:** `docs/release-notes/` holds 9 files
+and stops at v1.2.1; the stable tags with **no** prose note are **v1.3.0, v1.3.1, v1.3.2 and v1.4.0**
+(the 14 `-rc.*` tags never had one either, which is itself an answer to the question this ticket asks).
 **Found:** 2026-11-13, while wrapping up the v1.3.1 store submissions. **Files:** `docs/release-notes/`
 (newest file `v1.2.1.md`, directory last touched 2026-10-21)
 
@@ -1943,7 +2044,10 @@ Decide, then make the tree say it:
 ## B33 — Vitamin K must be a one-shot (one month after birthdate); every reminder must be
 editable/removable like a custom one
 
-**Status:** **parts 1 and 3 in development on `release/v1.4.0`** — part 3 implemented as
+**Status:** **shipped in v1.4.0 — parts 1, 2 and 3** (re-verified on `develop` 2026-11-29: `OneTime`
+at `reminder_scheduling.dart:47`; Vitamin K built as `oneTime(date: addMonthsClamped(birthDate, 1))` at
+`reminder_item.dart:149-154`; `reminder_end.dart` + `ReminderEndPicker` wired into the preset and custom
+edit menus) — part 3 implemented as
 v1.4.0 **M4** (`effectiveItemsForScope` is the one place the overrides are applied, with the
 four column-scoped writers `setItemLabel`/`setItemFrequency`/`setItemEnd`/`setItemRemoved`;
 preset rows carry the custom tile's edit/remove menu; the preset edit sheet and
