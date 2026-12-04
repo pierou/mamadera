@@ -133,9 +133,14 @@ jobs:
 
       - name: Complexity budget (lizard)
         # Enforces the AGENTS.md "widgets > ~25 lines → extract sub-widgets" intent as a budget,
-        # not a cliff. Baseline cap 3, measured on 2026-10-19:
-        #   _FeedingTrackingDialogState::build  187 NLOC · MenuScreen::build 154 NLOC
-        #   HistoryScreen::_applyUpdate  CCN 31
+        # not a cliff. Baseline cap 3, measured 2026-12-02 with the pinned lizard 1.26.1:
+        #   _FeedingTrackingDialogState::build  160 NLOC
+        #   MenuScreen::build                   178 NLOC
+        #   AppDatabase::migration              289 LEN (grows with the schema version)
+        # The version is pinned, not floated: 1.24.1 and 1.26.1 parse Dart differently
+        # (1910 vs 719 functions) and disagree on which functions are over the cap, so an
+        # unpinned `pip install` makes the check depend on the day's PyPI (learned 2026-12-02,
+        # run 46542257080: branch red at 4 warnings, develop green at 3 — different sets).
         # A bare `pip install` cannot succeed on ubuntu-latest (PEP 668: the system Python is
         # externally-managed) — the step died on line one before ever scanning (2026-10-21).
         # The throwaway venv fixes that. Two more traps, both learned the same day:
@@ -146,7 +151,7 @@ jobs:
         #     list and the Fun Cnt guard remain as protection against a parser regression.
         run: |
           python3 -m venv /tmp/lizard-venv
-          /tmp/lizard-venv/bin/pip install --quiet lizard
+          /tmp/lizard-venv/bin/pip install --quiet lizard==1.26.1
           command -v /tmp/lizard-venv/bin/lizard >/dev/null 2>&1 || { echo "lizard install failed — check the pip output above"; exit 1; }
           FILES=$(find lib -name '*.dart' ! -name '*.g.dart' ! -name '*.freezed.dart')
           OUT=$(/tmp/lizard-venv/bin/lizard $FILES --CCN 30 --length 150) || true
