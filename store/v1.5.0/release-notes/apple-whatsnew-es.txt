@@ -1,0 +1,8 @@
+Novedades de Mamadera 1.5.0
+
+Nuevas funciones
+- Adición de una pantalla de importación que muestra, antes de escribir nada, lo que el archivo añadirá, actualizará o fusionará con lo que ya registras
+- Actualización de las exportaciones: cada fila lleva su identidad, de modo que reimportar un archivo actualiza tus registros en lugar de duplicarlos
+- Actualización de una restauración todo-o-nada: si una sola fila falla, no se escribe nada
+- Cambio en el importador: un archivo de exportación ilegible se rechaza en bloque en lugar de importarse parcialmente
+- Ajuste en la gestión de los borrados: lo que has borrado sigue borrado entre exportaciones e importaciones

@@ -1,0 +1,5 @@
+• Visualisez les modifications apportées par une importation avant que quoi que ce soit ne soit enregistré.
+• Réimportez un fichier exporté : les lignes sont mises à jour au lieu d'être dupliquées.
+• Une tentative de restauration qui échoue n'enregistre rien du tout.
+• Un fichier exporté illisible est refusé en totalité, et jamais partiellement importé.
+• Les éléments que vous avez supprimés restent supprimés, même lors des exportations et des importations suivantes.

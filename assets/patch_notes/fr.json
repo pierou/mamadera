@@ -188,5 +188,17 @@
       "- Modification du rappel de vitamine D : désactivé par défaut sur un profil jamais réglé, les profils existants conservent le réglage que vous leur aviez donné",
       "- Modification du rappel de vitamine K : proposé une seule fois, un mois après la date de naissance"
     ]
+  },
+  "1.5.0": {
+    "releaseDate": "2026-12-06",
+    "title": "Nouveautés de Mamadera 1.5.0",
+    "items": [
+      "### Nouvelles fonctionnalités",
+      "- Ajout d'un écran d'import qui montre, avant toute écriture, ce que le fichier ajoutera, mettra à jour ou fusionnera avec ce que vous suivez déjà",
+      "- Mise à jour des exports : chaque ligne porte son identité, de sorte que réimporter un fichier met à jour vos enregistrements au lieu de les dupliquer",
+      "- Mise à jour d'une restauration tout-ou-rien : si une seule ligne échoue, rien n'est écrit",
+      "- Changement dans l'importeur : un fichier d'export illisible est refusé en entier plutôt qu'importé partiellement",
+      "- Modification des suppressions : ce que vous avez supprimé reste supprimé, d'un export à l'autre"
+    ]
   }
 }

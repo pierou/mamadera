@@ -1,0 +1,3 @@
+* Vea lo que una importación cambiará antes de escribir nada
+* Reimporte un archivo de exportación: las filas se actualizan en lugar de duplicarse
+* Una restauración fallida ya no escribe nada

@@ -1,0 +1,5 @@
+• See what an import will change before anything is written
+• Re-import an export file: rows update instead of duplicating
+• A failed restore writes nothing at all
+• An unreadable export file is refused whole, never half-imported
+• What you deleted stays deleted across exports and imports
