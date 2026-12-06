@@ -369,11 +369,11 @@ instead of `runAsync`-sleeping.
 
 ## 6. v1.3.0 scope — two phones, privacy-first
 
-**Status (owner, 2026-11-14, target confirmed the same day):** Phase A — **approved, target 1.5.0**;
-it is a schema step of its own (the UUID/merge machinery below: schema v15 + export v6, next free after
-B30/B33's v14/v5) and did not ride v1.3.x; plan in `docs/PLAN-sync-phase-a.md`. Phase B — **under serious
-consideration**; the gate stands unchanged: a *written* change to the privacy mandate from the owner
-before any code, dependency or spike (B3). Phase C — **out of scope, for now**
+**Status (owner, 2026-12-06 — gate opened):** Phase A — **shipped in 1.5.0**; Phase B (LAN peer-to-peer) —
+**approved by owner signature 2026-12-06** (BACKLOG B3 amended: shared key at pairing, consent screen in
+Options at activation, F-Droid decision deferred); version unassigned, plan document to be written. The
+original gate (a *written* mandate change before any code, dependency or spike) is satisfied by the
+AGENTS.md amendment of the same day. Phase C — **out of scope, for now**
 (re-decidable, not closed): re-affirmed 2026-11-14 **including the internet-reach variant** —
 E2E-over-relay / internet P2P was discussed the same day and parked here, because NAT/CGNAT makes a
 direct path unreliable exactly off-WiFi, and a relay fallback puts a server in the data path — i.e. this

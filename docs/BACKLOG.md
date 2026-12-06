@@ -140,18 +140,22 @@ reminder. That exactness is behaviour, not oversight.
 
 ## B3 — v1.3.0 sync requires a written change to the privacy mandate
 
-**Status:** **re-phased by the owner, 2026-11-14 (ROADMAP §6 + decision 5):** Phase A (manual merge over
-the share sheet) is **approved, target 1.5.0** (plan in `docs/PLAN-sync-phase-a.md`) — it needs no
-mandate change at all (no network), which is precisely why it is unblocked; Phase B (LAN peer-to-peer)
-is **under serious consideration** and stays with this ticket's gate below: a *written* change to the
-privacy mandate from the owner before any code, dependency or spike; Phase C (cloud/relay — including
-the internet-reach / E2E-over-relay variant discussed 2026-11-14) is **out of scope for now**
+**Status:** **GATE OPENED by the owner, 2026-12-06 (signature for Phase B LAN peer-to-peer):** the
+*written* amendment to the mandate now exists — `AGENTS.md` summary + "Local-only storage" row name the
+opt-in, encrypted LAN sync as the second sanctioned exit; README privacy promises amend with it. The
+owner's design calls of the same day: **shared key exchanged at pairing** (ciphertext on the wire),
+**consent screen in Options at activation**, **F-Droid story deferred — its decision**. Phase B is
+therefore unblocked for design and a plan document; version still unassigned. Phase A (manual merge over
+the share sheet) shipped in 1.5.0 and needed no mandate change at all (no network), which is precisely
+why it was unblocked first; Phase C (cloud/relay — including the internet-reach / E2E-over-relay variant
+discussed 2026-11-14) is **out of scope for now**
 (re-decidable, not closed) · **Severity:** structural (Phase B)
 **Files:** `docs/ROADMAP-reminders-and-sync.md` §6 + §7 decision 5, `README.md` privacy promises
 
-The app's core promise is *no network transport exists anywhere*. LAN peer sync contradicts that
-sentence, so it is not a feature decision but a promise decision, and only the owner can rewrite the
-promise. No code, no dependency, no spike until that sentence changes — see `AGENTS.md`
+The gate was: the app's core promise, *no network transport exists anywhere*, contradicts LAN peer
+sync — not a feature decision but a promise decision, and only the owner can rewrite the promise. The
+owner rewrote it on 2026-12-06 (see the AGENTS.md amendment above and the status line), so code,
+dependencies and spikes are permitted from here; see `AGENTS.md`
 "Privacy-First Mandates (NON NEGOTIABLE)".
 
 ---
