@@ -187,5 +187,17 @@
       "- Actualización del recordatorio de vitamina D: desactivado de forma predeterminada en un perfil nunca ajustado; los perfiles existentes conservan su ajuste",
       "- Actualización del recordatorio de vitamina K: ofrecido una sola vez, un mes después de la fecha de nacimiento"
     ]
+  },
+  "1.5.0": {
+    "releaseDate": "2026-12-06",
+    "title": "Novedades de Mamadera 1.5.0",
+    "items": [
+      "### Nuevas funciones",
+      "- Adición de una pantalla de importación que muestra, antes de escribir nada, lo que el archivo añadirá, actualizará o fusionará con lo que ya registras",
+      "- Actualización de las exportaciones: cada fila lleva su identidad, de modo que reimportar un archivo actualiza tus registros en lugar de duplicarlos",
+      "- Actualización de una restauración todo-o-nada: si una sola fila falla, no se escribe nada",
+      "- Cambio en el importador: un archivo de exportación ilegible se rechaza en bloque en lugar de importarse parcialmente",
+      "- Ajuste en la gestión de los borrados: lo que has borrado sigue borrado entre exportaciones e importaciones"
+    ]
   }
 }

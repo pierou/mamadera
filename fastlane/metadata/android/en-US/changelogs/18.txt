@@ -1,0 +1,3 @@
+* See what an import will change before anything is written
+* Re-import an export file: rows update instead of duplicating
+* A failed restore now writes nothing at all

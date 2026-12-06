@@ -187,5 +187,17 @@
       "- Change the vitamin D reminder to off by default on a profile you have never set; existing profiles keep whatever you had set",
       "- Change the vitamin K reminder to a single occurrence, one month after the birth date"
     ]
+  },
+  "1.5.0": {
+    "releaseDate": "2026-12-06",
+    "title": "What's New in Mamadera 1.5.0",
+    "items": [
+      "### New Features",
+      "- Add an import screen that shows, before anything is written, what the file will add, update or merge into what you already track",
+      "- Update exports to carry each row's identity, so re-importing a file updates your records instead of duplicating them",
+      "- Make a restore all-or-nothing: if any row fails, nothing is written",
+      "- Refuse an export file the importer cannot read safely, instead of importing part of it",
+      "- Keep deletions intact across exports and imports: what you deleted stays deleted"
+    ]
   }
 }

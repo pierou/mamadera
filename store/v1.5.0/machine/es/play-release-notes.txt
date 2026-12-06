@@ -1,0 +1,5 @@
+• Vea cómo afectará una importación antes de que se realice cualquier cambio.
+• Reimporte un archivo de exportación: las filas se actualizan en lugar de duplicarse.
+• Si la restauración falla, no se escribe nada.
+• Si un archivo de exportación no se puede leer, se rechaza por completo; nunca se importa parcialmente.
+• Los elementos que eliminó permanecerán eliminados tanto en las exportaciones como en las importaciones.

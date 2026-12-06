@@ -90,6 +90,9 @@ HEADLINES = {
     # the same root. If a future release notes file loses it, that is the day the
     # headline stopped being the story, and the check says so.
     "1.4.0": ("notific", "the reminder you can time"),
+    # Sync release: the headline is the import that merges instead of duplicating.
+    # The stem is the cognate all three notes carry (import / import / importación).
+    "1.5.0": ("import", "the import that merges instead of duplicating"),
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -134,6 +137,17 @@ NO_ALIGNMENT_NEEDED: dict[str, str] = {
     "fields/apple-es-promo.txt":
         "read 2026-11-21 — app terms already present (altura / historial / cifrados), "
         "no affordance named, no claim made: nothing to align",
+    # v1.5.0 Play notes: the source prose stays out of the false-friend zone
+    # (no « télécharger », no « tétées », no « encriptación » family), so nothing
+    # could fire — a clean no-op is the correct result, signed per file.
+    "release-notes/play-fr.txt":
+        "read 2026-12-06 — v1.5.0 Play notes: formal register held (Visualisez / "
+        "Réimportez), app terms present (importation / restauration), no false "
+        "friend, no claim made: nothing to align",
+    "release-notes/play-es.txt":
+        "read 2026-12-06 — v1.5.0 Play notes: formal register held (Vea / Reimporte / "
+        "eliminó), app terms present (importación / restauración), no encriptación-"
+        "family slip, no claim made: nothing to align",
 }
 
 # D-R11 (`AGENTS.md`): fr/es patch-note bullets take the NOUN form, never an
@@ -185,6 +199,20 @@ CLINICAL_BANNED = [
 # invented it. Keyed by release, like HEADLINES: a release with no entry WARNs.
 # Patterns are matched against LOWERCASED text, so keep every pattern lowercase.
 AFFORDANCES = {
+    "1.5.0": {
+        "en": {"must": [(r"\bimport\b", "the import screen — Menu → import, this release's feature"),
+                        (r"\bmerge\b", "computeMerge — rows merge, they do not duplicate")],
+               "forbidden": [(r"replace[sd]? (all|the database)",
+                              "import merges rows; it never replaces everything")]},
+        "fr": {"must": [(r"import", "écran d'import — the feature's own name"),
+                        (r"fusionnera|fusionne", "computeMerge — fusion, not duplication")],
+               "forbidden": [(r"remplace tout|remplace toute|remplace la base",
+                              "import merges rows; it never replaces everything")]},
+        "es": {"must": [(r"importación", "pantalla de importación"),
+                        (r"fusionará|fusiona", "computeMerge — fusionar, no duplicar")],
+               "forbidden": [(r"reemplaza todo|reemplaza toda|reemplaza la base",
+                              "import merges rows; it never replaces everything")]},
+    },
     "1.4.0": {
         "en": {"must": [(r"\bhome\b", "navHome — the tap lands on Home"),
                         (r"once|one-time", "reminderFrequencyOnceChoice")],
