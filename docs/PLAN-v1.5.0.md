@@ -337,7 +337,8 @@ nobody has to think about.
 ## 3. What is deliberately not in this release
 
 Phase B (LAN) — the mandate gate is **open** (owner signature 2026-12-06, BACKLOG B3 amended:
-opt-in LAN peer-to-peer, shared key at pairing); version unassigned, plan document to be written. Phase C — parked.
+opt-in LAN peer-to-peer, shared key at pairing); version unassigned, plan drafted 2026-12-06 in
+`docs/PLAN-sync-phase-b.md` with six decisions open for the owner. Phase C — parked.
 Semantic dedup, profile-deletion propagation, `app_settings` merging, automatic merging (plan §1).
 B8 (growth tab + chart) → proposed v1.6.0. B34 (French typography) → v1.6.0, and **not** a 1.4.1
 while fdroid MR !53740 is in review.

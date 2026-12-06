@@ -1,6 +1,7 @@
 # ROADMAP — Reminders, multi-baby scoping, onboarding, two-phone sync, growth measurements
 
-Status: **§2 shipped in v1.1.0+4 (2026-09-21); §4.2 (measurements) added 2026-09-29, decisions resolved the same day; §5 (v1.1.1) implemented and `make ci`-green 2026-09-29. §4 (items M, 3, 4, 8) implemented in full on branch `feat/v1.2.0-growth-and-baby-scoped-reminders` on 2026-10-03, executed from [`docs/PLAN-v1.2.0.md`](archive/PLAN-v1.2.0.md) — drift v11, export format v2, `make ci`-green (1305 scoped / 1311 full, 0 skipped, 88 % lines). §10 (backlog, items 11–19) recorded 2026-10-02; §9 (items 9 + 10, slider colour) recorded 2026-10-05; §1 remains withdrawn; **§6 (two-phone sync) is phased by owner decision (2026-11-14): Phase A approved, **target 1.5.0** (its own schema step after the 1.4.0 content release), plan in `docs/PLAN-sync-phase-a.md`; Phase B under serious consideration (gate unchanged: the written privacy mandate change); Phase C out of scope for now** — decisions 1, 2, 6 and 7–9 in §7 are resolved, and **3, 4, 5 are now resolved too — 3 → D1 and 4 → D2 as decided in PLAN §2, 5 resolved 2026-11-14** (see the §6 status block).
+Status: **§2 shipped in v1.1.0+4 (2026-09-21); §4.2 (measurements) added 2026-09-29, decisions resolved the same day; §5 (v1.1.1) implemented and `make ci`-green 2026-09-29. §4 (items M, 3, 4, 8) implemented in full on branch `feat/v1.2.0-growth-and-baby-scoped-reminders` on 2026-10-03, executed from [`docs/PLAN-v1.2.0.md`](archive/PLAN-v1.2.0.md) — drift v11, export format v2, `make ci`-green (1305 scoped / 1311 full, 0 skipped, 88 % lines). §10 (backlog, items 11–19) recorded 2026-10-02; §9 (items 9 + 10, slider colour) recorded 2026-10-05; §1 remains withdrawn; **§6 (two-phone sync) is phased by owner decision (2026-11-14): Phase A approved, **target 1.5.0** (its own schema step after the 1.4.0 content release), plan in `docs/PLAN-sync-phase-a.md`; Phase B **approved by owner signature 2026-12-06** (gate opened: BACKLOG B3 amended, plan in
+`docs/PLAN-sync-phase-b.md`, six decisions still open for the owner); Phase C out of scope for now** — decisions 1, 2, 6 and 7–9 in §7 are resolved, and **3, 4, 5 are now resolved too — 3 → D1 and 4 → D2 as decided in PLAN §2, 5 resolved 2026-11-14** (see the §6 status block).
 Opened 2026-09-20, while v1.1.0 was mid-flight (Phase 2B, Xcode Cloud).
 
 Five requests came in together:
@@ -371,7 +372,10 @@ instead of `runAsync`-sleeping.
 
 **Status (owner, 2026-12-06 — gate opened):** Phase A — **shipped in 1.5.0**; Phase B (LAN peer-to-peer) —
 **approved by owner signature 2026-12-06** (BACKLOG B3 amended: shared key at pairing, consent screen in
-Options at activation, F-Droid decision deferred); version unassigned, plan document to be written. The
+Options at activation, F-Droid decision deferred); version unassigned. Plan drafted 2026-12-06:
+[`docs/PLAN-sync-phase-b.md`](PLAN-sync-phase-b.md) — D-B1/B3/B5 carry the owner's calls; D-B2 (wire
+format), D-B4 (key lifecycle), D-B6 (transport stack), D-B7 (version) and D-B8 (peer-table home) stay
+**open for the owner**, and no code, dependency or spike runs until they are resolved. The
 original gate (a *written* mandate change before any code, dependency or spike) is satisfied by the
 AGENTS.md amendment of the same day. Phase C — **out of scope, for now**
 (re-decidable, not closed): re-affirmed 2026-11-14 **including the internet-reach variant** —
@@ -418,8 +422,10 @@ explicitly; do not let it happen by accident.
 5. **Sync**: is manual merge over the share sheet acceptable for v1.3.0, or do you want LAN — in which case
    the privacy mandate change must come from you, in writing, before any code.
    ***RESOLVED (owner, 2026-11-14, target confirmed):*** both, in order — Phase A (manual merge, no
-   network) is approved for **1.5.0** (plan in `docs/PLAN-sync-phase-a.md`); Phase B (LAN) is under
-   serious consideration and remains gated on the written mandate change; Phase C (cloud/relay — including
+   network) is approved for **1.5.0** (plan in `docs/PLAN-sync-phase-a.md`); Phase B (LAN) is
+   **approved by owner signature 2026-12-06** — the gate is open (BACKLOG B3 amended 2026-12-06) and
+   the plan is drafted in `docs/PLAN-sync-phase-b.md` with six decisions left open for the owner;
+   Phase C (cloud/relay — including
    the internet-P2P variant discussed the same day) is out of scope for now.
 6. **Dead `markdown` dep**: drop `markdown: ^7.2.2` in this release with §2.2 (after verifying nothing pulls
    it transitively), or defer to 1.1.1 to keep the in-flight lockfile untouched?

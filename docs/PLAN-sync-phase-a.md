@@ -3,8 +3,9 @@
 Status: **proposed — §12 decision points resolved by the owner, 2026-11-14** · Opened 2026-11-14 against
 `develop` @ `3c58037` (1.3.2+16).
 Mandate: owner decision 2026-11-14 (ROADMAP §6 status block + §7 decision 5, RESOLVED) — Phase A
-*approved for a future release, version unassigned*; Phase B (LAN) under serious consideration,
-gated on the written privacy-mandate change (B3); Phase C out of scope for now.
+*approved for a future release, version unassigned*; Phase B (LAN) was gated on the written
+privacy-mandate change (B3) — **gate opened by owner signature 2026-12-06**, plan in
+`docs/PLAN-sync-phase-b.md`; Phase C out of scope for now.
 Upstream design: [`docs/ROADMAP-reminders-and-sync.md`](ROADMAP-reminders-and-sync.md) §6 — this
 plan is the implementation document for its Phase A paragraph ("Stable UUID per event + per-row
 `updated_at`/`deleted_at`; merge = union by UUID, latest write wins; still fully manual through the
