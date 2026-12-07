@@ -1,7 +1,10 @@
 # PLAN — Phase B: LAN peer-to-peer sync (opt-in, shared key)
 
-Status: **drafted 2026-12-06 — decisions OPEN, to be resolved by the owner before any code** ·
-Opened against `release/v1.5.0` @ `e18ec2f` (1.5.0+18, schema v15, export format 6).
+Status: **IMPLEMENTED on `feat/lan-sync` (2026-12-07) — every decision below is RESOLVED; the
+owner approved the recommended bundle the same day ("go"), and D-B5 came back to scope ("put back in
+fdroid")** · Opened against `release/v1.5.0` @ `e18ec2f` (1.5.0+18, schema v15, export format 6).
+The implementation record for each decision sits under its heading; what is *not* done is the
+release gate (§5): the emulator pass and the F-Droid MR update.
 Mandate: **the B3 gate is open** — owner signature 2026-12-06 (`AGENTS.md` summary + Local-only row,
 README Explicit exit/entry rows, `docs/BACKLOG.md` B3 status). The owner's three design calls of that
 day are recorded here as **D-B1, D-B3, D-B5** and are decided; the transport stack, the wire format,
@@ -68,7 +71,7 @@ re-pair); delivery of a peer's document into the existing merge path.
 - **Semantic merge upgrades** (dedup, `app_settings` merge, profile-deletion propagation) — Phase A §1.
 - **Multi-peer / group sync.** One pair at a time is the smallest honest thing; N peers multiply the
   key and revocation story for no parent need.
-- **F-Droid build story** — deferred by the owner 2026-12-06 as its own decision (D-B5).
+- **F-Droid build story** — ~~deferred~~ **back in scope, owner 2026-12-07** (D-B5, resolved).
 
 ---
 
@@ -91,7 +94,14 @@ Consequences the owner accepted when signing (recorded so nobody re-litigates th
 - **Hand-rolled crypto.** No Flutter LAN-sync package exists; this is mDNS + socket + cipher glue
   (candidate stack in D-B6), each line reviewed as privacy surface.
 
-### D-B2 — Wire format: a NEW envelope, never export format 6 (OPEN)
+### D-B2 — Wire format: a NEW envelope, never export format 6 (RESOLVED — (b), owner 2026-12-07)
+
+**Implemented as (b).** `SyncEnvelope` (`lib/features/sync/domain/crypto/sync_envelope.dart`) builds
+format 6 in memory, seals the whole document with AES-256-GCM under the pairing-derived document key,
+and the joiner opens it *before* the document reaches `parseExport` — one parser, the merge core
+untouched, plaintext in memory only, exactly the claim the importer already makes. Every header field
+(version, sender id, timestamp, byte count) is inside the AAD: `sync_envelope_test.dart` edits each
+one and asserts the envelope refuses to open.
 Format 6 decrypts notes (fact 4). Three options, and the choice changes what "sync" means:
 - **(a) Ciphertext-only envelope.** Wrap the *encrypted* row values as stored. Notes never decrypt
   on the wire and never re-encrypt on arrival — but the payload is no longer a readable backup, so
@@ -104,39 +114,113 @@ Format 6 decrypts notes (fact 4). Three options, and the choice changes what "sy
 Recommendation: **(b)** — it reuses the shipped merge path and the shipped privacy claim, and the
 memory-only plaintext is already the house position. Needs the owner's yes.
 
-### D-B3 — Pairing verification: short code or fingerprint (OPEN)
+### D-B3 — Pairing verification: short code or fingerprint (RESOLVED — displayed SAS + commitment)
+
+**Implemented: a six-digit code displayed on both phones and confirmed by both parents — never typed.**
+A typed code would look exactly like the attack it exists to detect, and 3 a.m. is the design's own
+target moment. Two things make the comparison worth anything, and the first review pass found the
+second one missing:
+
+1. **The code is bound to the session.** `SyncKeySet.shortCode` is an HMAC of the transcript
+   (both device ids, both nonces, both ephemeral points), so a relay cannot present the same code to
+   two different sessions.
+2. **Commit-then-reveal.** The original design revealed each hello in the clear *before* either side
+   had committed to it, which let an on-path attacker grind its own nonce until the code it computed
+   for B equalled the code A was already showing — 10^6 hashes on a laptop, not one guess in a
+   million, and both parents would see a match. Now each side publishes
+   `SHA-256(commit ‖ id ‖ nonce ‖ pubkey)` **first** (`helloCommitment`, `sync_keys.dart`); finding a
+   hello that matches a published commitment means finding a second pre-image of SHA-256. The consent
+   screen's sentence ("that is what stops a stranger's phone from slipping in between you") is now
+   paid for. `sync_commitment_test.dart` attacks exactly this and asserts both screens die before a
+   code is shown.
 The ceremony needs a way for a parent to tell "this is my other phone" from "this is the neighbour".
 Candidates: 6-digit code shown on one device and typed on the other; or a fingerprint (first bytes of
 a hash of the exchanged public material) read aloud; or QR. Whatever is chosen must survive a
 distrusted-network scenario and be describable in one sentence in the consent screen.
 
-### D-B4 — Key lifecycle: expiry, rotation, revocation, re-pair (OPEN)
+### D-B4 — Key lifecycle: expiry, rotation, revocation, re-pair (RESOLVED — the smallest honest answer)
+
+No expiry. Manual revoke (the screen asks « Oublier {label} ? » first). Re-pair replaces the key —
+`savePairing` overwrites, which is the documented behaviour, not a leak: with D-B3's commitment an
+attacker cannot reach `savePairing` claiming an id without breaking SHA-256. A factory-reset device
+simply re-pairs from scratch; the orphaned key on the other phone stays until that parent revokes it.
+**Turning the feature off forgets every pairing at once** (`disableAndReset`): a switch that left
+pairing keys behind would keep a device able to authenticate to a network it opted out of, and a
+parent turning this off is usually doing it for a reason involving a device they no longer control.
 Decide: does a pairing expire (and after how long), can it be rotated without re-entering data, what
 happens to the peer list when a device is factory-reset, and does a revoked peer keep its rows.
 Smallest honest answer is probably: no expiry, manual revoke, re-pair replaces the key, and a reset
 device simply re-pairs from scratch.
 
-### D-B5 — F-Droid story (DEFERRED by owner 2026-12-06 — its decision, not this plan's)
-The wait has a consequence worth writing down while it is cheap: **the moment LAN code lands on
-`develop`, the reproducible build publishes it to F-Droid users** while the store listings stay
-deferred. So either the code waits on a branch until the story is decided, or the story is "same app,
-new permission" in the MR. Flagged, not decided.
+### D-B5 — F-Droid story (RESOLVED — back in scope, owner 2026-12-07: "put back in fdroid")
+The deferral of 2026-12-06 is lifted. F-Droid stays a distribution channel, so the story is the
+second one the plan flagged: **"same app, new permission" in the MR.** The consequence it warned
+about is now the plan: the moment this lands on `develop`, the reproducible build publishes it, so
+the v1.5.0 MR (`docs/fdroiddata/README.md`, currently !53740 at v1.4.0/build 17) carries the new
+permissions — `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`,
+`CHANGE_WIFI_MULTICAST_STATE` — with the consent story pointed at the in-app screen, and
+`changelogs/18.txt` (all three locales) names the feature. Reproducibility is untouched: no new
+dependency, no build-script change, `pubspec.lock` adds nothing (`crypto` and `pointycastle` were
+already in the tree).
 
-### D-B6 — Transport stack (OPEN)
+### D-B6 — Transport stack (RESOLVED — zero new dependencies)
+
+**No new package.** Discovery is a private UDP announce-and-sweep on a port this app owns
+(`beacon_discovery.dart`, D-B10): the beacon carries `{wire, version, per-window token, tcp port}` —
+no device id, no label, no app version — so a passive listener on the network learns that *a*
+Mamadera is somewhere, and nothing else. The socket is `dart:io` TCP with `NodeSocket`/
+`SO_REUSEADDR` as the transport needs; the AEAD is `pointycastle`'s GCMBlockCipher (already a
+dependency through `encrypt`); HKDF-SHA256 is implemented from the RFC 5869 vectors
+(`hkdf_test.dart` pins them and cross-checks against pointycastle's own Hkdf). Rejected alternatives:
+`nsd`/mDNS (native code, an F-Droid review surface, and `NSBonjourServices` would have to be
+declared for a service the app does not register), `network_info_plus` (interface enumeration is
+available from `dart:io`). Android's idle-mode multicast drop is handled by the platform's own
+reference-counted `WIFI_MULTICAST_LOCK` through a four-line method channel
+(`android_multicast_lock.dart`), held only for the discovery window.
 Nothing in the tree today (fact 5). Candidates, to be weighed against maintenance and the F-Droid
 review surface: `network_info_plus` + a raw `Socket`/`SecureSocket`; `nsd`/`network_info_plus` for
 mDNS; `crypto`/`cryptography` for the AEAD. The plan should name one and say why, then stop.
 
-### D-B7 — Release placement and version (OPEN)
-Phase B is not a schema step (no new table is strictly required — see D-B8), so it is not forced into
-its own schema release. Candidates: ride the next content release, or its own. Version unassigned.
+### D-B7 — Release placement and version (RESOLVED — 1.5.0, owner 2026-12-07)
+Phase B rides **1.5.0** ("for the 1.5.0"), the release the merge work already landed in. It is not a
+schema step (D-B8), so no migration rides with it. Consequences accepted with the placement: the
+store descriptions and the patch notes stop saying "the only way data leaves the device is the JSON
+export" — amended in `store/source/en/`, `fastlane/metadata/android/*/full_description.txt` and
+`assets/patch_notes/*/1.5.0`, and the fr/es store prose regenerates with `make store-prose` at the
+release cut, never by hand on the branch.
 
-### D-B8 — Does the peer table need a schema step? (OPEN)
-Pairings (peer id, public material, label, last-seen, revoked) and the shared key need a home.
-`flutter_secure_storage` holds the key; a drift table would hold the peer list and would be exported
-by `ExportCounts` unless deliberately excluded — **a peer list inside a backup file is a new privacy
-question** (it leaks that two devices ever met). Recommendation: keep pairings out of the export
-document entirely, and decide table-vs-secure-storage on that basis.
+### D-B8 — Does the peer table need a schema step? (RESOLVED — no; secure storage, and a test pins it)
+
+**No drift table.** Pairings (device id, label, sync key, last-synced), the device identity and the
+consent flag live in `flutter_secure_storage` (`pairing_repository_impl.dart`). The plan's own
+reasoning decided it: a peer list inside a backup file leaks that two devices ever met, and a
+pairing *key* inside an export file is a different object from a baby's notes — it is the thing that
+lets a stranger read every future one. `peer_list_never_exported_test.dart` pins the boundary from
+both sides: the export document's sections are exactly the known set, the schema holds no table a
+peer list could live in, and a canary pairing does not change the export by one byte.
+
+### D-B9 — What forward secrecy this design actually has (RECORDED 2026-12-07, after review)
+
+The first review pass caught the code claiming more than it had: a docstring pointed at a "D-B9"
+that did not exist, and the forward-secrecy sentence it pointed to was half true. Recorded here,
+because the claim belongs in a decision document and not in a comment:
+
+- **Recorded *sync* sessions survive the loss of the pairing key.** Each sync folds a fresh ephemeral
+  P-256 secret into the key material together with the stored key, so an attacker holding only the
+  stored key cannot open a recorded session — the ephemeral scalar is gone from every phone that was
+  in it.
+- **A recorded *pairing* session is the exception, and the exception is asymmetric:** pairing mints
+  the long-term key from material that session exchanged, so a recorded pairing session plus *either*
+  party's ephemeral scalar retroactively endangers the pairing key and every session after it.
+  Neither half alone is enough. This is inherent to a symmetric-credential design without static-DH
+  signatures, and it is why the pairing window is three minutes and the throttle exists — not a
+  reason to pretend the key is invulnerable.
+- **"Never stored" is not "never retained."** PointyCastle's scalars are `BigInt`s; Dart cannot
+  erase them. `EphemeralKeyPair.destroy` and the session's zeroing of the ECDH secret and IKM are
+  best effort, stated as such in the code — heap recovery is the residual risk, and it is the same
+  residual risk the at-rest master key already carries.
+- **The code's security is the commitment, not the 10^6 space** (see D-B3). A 20-bit SAS with no
+  commitment is a grindable nuisance; with commit-then-reveal it is a second-pre-image problem.
 
 ---
 
@@ -157,16 +241,32 @@ Non-negotiables carried from ROADMAP §6 and the mandate:
 
 ---
 
-## 4. Test matrix (sketch — to be finished when D-B2/B6 land)
+## 4. Test matrix (every line implemented 2026-12-07 — file names are the record)
 
 - Unit: pairing key derivation, AEAD round trip, tamper detection (wrong key → reject, not silent).
+  → `test/features/sync/domain/crypto/` (hkdf RFC 5869 vectors, sync_keys incl. "whichever side
+  dialled", record_layer replay/skip/truncate/flip, sync_envelope every header field inside the tag,
+  commitment binding).
 - Unit: merge fed from a peer payload produces the same `MergePlan` as the same document fed from a
   file — **the equivalence test is the one that proves Phase B added no merge behaviour.**
+  → `peer_document_equivalence_test.dart`: session rig delivers the document byte-identical, both
+  doors go through `parseExport`, `computeMerge` plans compared structurally.
 - Widget: consent screen gating (nothing transmits before activation), revoke path, empty peer list.
+  → `sync_screen_test.dart`: the pairing UI is *absent*, not disabled, while off; the transport sees
+  zero calls; activation binds nothing; revoke asks first and forgets; the search lists without
+  dialling.
 - Integration: two emulators on one network — discover, pair, sync, verify row equality; then
   kill-one-device-mid-transfer and assert the transaction is all-or-nothing.
+  → **NOT DONE — the §5 release gate.** The in-memory session tests cover the state machine (incl.
+  tampered frames and mid-transfer death); the emulator pass is the part that needs two devices.
 - Privacy regression: assert no socket is opened while the feature is off; assert the peer list never
   appears in an export document (D-B8).
+  → `sync_repository_guard_test.dart` (asserts on transport call *counters*, not just null returns)
+  and `peer_list_never_exported_test.dart` (sections, schema, canary).
+- Added after review, not in the original sketch: `sync_rate_limit_test.dart` (the rolling minute,
+  through the real state machine), `sync_commitment_test.dart` (the relay that edits a hello after
+  committing), `pairing_throttle_test.dart`, `sync_limits_test.dart` (the two ceilings pinned to
+  each other).
 
 ---
 
@@ -181,12 +281,19 @@ both are captured; the merge itself is already gated by 1.5.0's legs (`f526d93`,
 
 ## 6. Do not
 
-- Do not open a socket, add a dependency or write a spike before D-B2, D-B3, D-B6 and D-B7 are
-  resolved. The gate is open; the plan is not.
-- Do not put the peer list or the shared key in an export document (D-B8).
-- Do not add background or automatic sync (out of scope, §1).
-- Do not reuse export format 6 as the wire format (D-B2 — it is a plaintext document by design).
-- Do not let the F-Droid wait become a silent one: the code landing on `develop` publishes it (D-B5).
+- ~~Do not open a socket, add a dependency or write a spike before D-B2, D-B3, D-B6 and D-B7 are
+  resolved. The gate is open; the plan is not.~~ **Resolved 2026-12-07: all four decided, the
+  bundle approved, the socket open behind a consent gate — and the guard test
+  (`sync_repository_guard_test.dart`) fails the build if anything transmits while the feature is
+  off.**
+- Do not put the peer list or the shared key in an export document (D-B8 — pinned by
+  `peer_list_never_exported_test.dart`).
+- Do not add background or automatic sync (out of scope, §1 — the auto-dispose controller is the
+  enforcement: leaving the screen stops the session, so nothing listens unattended).
+- Do not reuse export format 6 as the wire format (D-B2 — it is a plaintext document by design;
+  the envelope wraps it, never replaces the parser).
+- Do not let the F-Droid story become a silent one: the code landing on `develop` publishes it
+  (D-B5 — resolved: back in scope, and the v1.5.0 MR carries the permissions note).
 
 ---
 

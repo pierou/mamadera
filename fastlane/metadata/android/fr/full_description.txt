@@ -12,4 +12,4 @@ Fonctionnalités :
 • Sauvegarde et restauration au format JSON – exportez tout, restaurez à tout moment, directement sur l'appareil.
 • Notes chiffrées.
 
-Mamadera est un logiciel open source sous licence MIT. Les données de votre bébé ne quittent jamais votre téléphone, sauf si vous lancez vous-même l'exportation au format JSON et que vous transmettez le fichier à la fonction de partage de votre appareil.
+Mamadera est un logiciel open source sous licence MIT. Les données de votre bébé ne quittent jamais votre téléphone, sauf si vous le décidez vous-même : l'exportation au format JSON que vous choisissez et transmettez à la fonction de partage, ou — uniquement si vous l'activez dans les réglages — une synchronisation chiffrée vers un autre appareil que vous avez appairé, sur votre propre réseau Wi-Fi, sans serveur intermédiaire. Vous pouvez la désactiver et oublier l'appareil appairé à tout moment.

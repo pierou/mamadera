@@ -12,4 +12,4 @@ Características:
 • Copia de seguridad y restauración en formato JSON: exporte todo, restaure en cualquier momento, directamente en el dispositivo.
 • Notas encriptadas.
 
-Mamadera es de código abierto bajo la licencia MIT. Los datos de su bebé nunca abandonan su teléfono, a menos que inicie usted mismo la exportación en formato JSON y transfiera el archivo a la función de compartir de su dispositivo.
+Mamadera es de código abierto bajo la licencia MIT. Los datos de su bebé nunca abandonan su teléfono a menos que usted lo decida: la exportación en formato JSON que elige y transfiere a la función de compartir, o — solo si la activa en los ajustes — una sincronización cifrada con otro dispositivo que usted vinculó, en su propia red Wi-Fi, sin servidor intermedio. Puede desactivarla y olvidar el dispositivo vinculado en cualquier momento.

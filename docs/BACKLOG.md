@@ -140,12 +140,20 @@ reminder. That exactness is behaviour, not oversight.
 
 ## B3 — v1.3.0 sync requires a written change to the privacy mandate
 
-**Status:** **GATE OPENED by the owner, 2026-12-06 (signature for Phase B LAN peer-to-peer):** the
-*written* amendment to the mandate now exists — `AGENTS.md` summary + "Local-only storage" row name the
-opt-in, encrypted LAN sync as the second sanctioned exit; README privacy promises amend with it. The
-owner's design calls of the same day: **shared key exchanged at pairing** (ciphertext on the wire),
-**consent screen in Options at activation**, **F-Droid story deferred — its decision**. Phase B is
-therefore unblocked for design and a plan document; version still unassigned. Phase A (manual merge over
+**Status:** **IMPLEMENTED on `feat/lan-sync` (2026-12-07), release gate pending.** The gate opened
+with the owner's signature 2026-12-06 (mandate amendment in `AGENTS.md` + README Explicit rows);
+the owner then approved the recommended design bundle the same day the implementation started
+("go") and put F-Droid back in scope ("put back in fdroid", 2026-12-07 → D-B5 resolved: same app,
+new permission, in the v1.5.0 MR). What exists: opt-in LAN sync off by default with a consent
+screen in Options at activation; pairing that exchanges a shared key, verified by a six-digit code
+displayed on both phones behind a SHA-256 commitment (D-B3/D-B9 in `docs/PLAN-sync-phase-b.md`);
+AES-256-GCM transport feeding the **shipped** merge path — a peer document is reviewed in the same
+`ImportDataDialog` as a file and can never reach the replace mode; pairings in secure storage,
+never in drift or the export (pinned by test); 78 sync tests including the §4 equivalence proof.
+What is left: the §5 emulator pass (two devices), the store-package regeneration at the release
+cut, and the F-Droid MR update. The
+owner's design calls of 2026-12-06: **shared key exchanged at pairing** (ciphertext on the wire),
+**consent screen in Options at activation**. Phase A (manual merge over
 the share sheet) shipped in 1.5.0 and needed no mandate change at all (no network), which is precisely
 why it was unblocked first; Phase C (cloud/relay — including the internet-reach / E2E-over-relay variant
 discussed 2026-11-14) is **out of scope for now**

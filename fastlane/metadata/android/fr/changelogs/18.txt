@@ -1,3 +1,4 @@
 * Voyez ce qu'un import changera avant toute écriture
 * Réimportez un fichier d'export : les lignes se mettent à jour au lieu d'être dupliquées
 * Une restauration en échec n'écrit plus rien
+* Synchronisation chiffrée optionnelle entre deux téléphones appairés sur votre Wi-Fi — désactivée par défaut, relue avant toute écriture
