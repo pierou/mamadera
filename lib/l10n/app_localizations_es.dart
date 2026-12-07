@@ -1383,4 +1383,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get syncFailedCancelled => 'Cancelado.';
+
+  @override
+  String get syncFailedRateLimited =>
+      'Demasiados intentos de vinculación. Espere un minuto y vuelva a empezar en los dos teléfonos.';
+
+  @override
+  String syncCodeUnverifiedName(String name) {
+    return 'El nombre «$name» lo eligió el propio dispositivo — el código, no el nombre, es lo que lo identifica.';
+  }
 }

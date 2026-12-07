@@ -42,6 +42,11 @@ enum SyncFailureReason {
   /// sat waiting for three minutes thinks their own hands caused it.
   pairingExpired,
 
+  /// Too many pairing attempts in the rolling minute: the session refused to
+  /// put another code in front of the parent. Not an attack detection — see
+  /// `PairingThrottle` — just a refusal to be a nuisance target.
+  rateLimited,
+
   /// The user cancelled.
   cancelled,
 }

@@ -686,5 +686,14 @@
   "syncFailedMalformed": "A message arrived in a form this version does not understand.",
   "syncFailedInterrupted": "The connection dropped during the transfer. Nothing was changed.",
   "syncFailedTransport": "The network refused the connection. Check both phones are on the same Wi-Fi.",
-  "syncFailedCancelled": "Cancelled."
+  "syncFailedCancelled": "Cancelled.",
+  "syncFailedRateLimited": "Too many pairing attempts. Wait a minute, then start again on both phones.",
+  "syncCodeUnverifiedName": "The name «{name}» was chosen by that device itself — the code, not the name, is what identifies it.",
+  "@syncCodeUnverifiedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

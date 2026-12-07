@@ -209,12 +209,16 @@ class SyncKeySet {
         ),
       );
 
-  /// 1 048 576 possible codes, from the agreed material.
+  /// 1 000 000 possible codes (~19.93 bits), from the agreed material.
   ///
   /// RFC 6238's dynamic truncation reduced into the six-digit space. The code is
-  /// a *verifier*: an attacker who wants it to match on both screens has to
-  /// guess it before the exchange, which is the whole of D-B3's security
-  /// argument — and the reason the UI asks for a comparison instead of a typing.
+  /// a *verifier*, and its security is the commitment, not the space: each side
+  /// publishes `SHA-256` of its hello **before** the hello travels (see
+  /// `helloCommitment`), so an on-path attacker cannot choose material until
+  /// after the code is frozen — finding a matching hello means finding a second
+  /// pre-image of SHA-256, not grinding 10^6 candidates. That is the whole of
+  /// D-B3's security argument, and the reason the UI asks for a comparison
+  /// instead of a typing.
   static String _shortCode(Uint8List mac) {
     final offset = mac[mac.length - 1] & 0x03;
     final word = ((mac[offset] & 0x7f) << 24) |

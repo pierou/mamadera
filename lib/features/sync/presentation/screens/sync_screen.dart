@@ -371,6 +371,7 @@ class _FlowCard extends ConsumerWidget {
         SyncFailureReason.payloadTooLarge => l.syncFailedTooLarge,
         SyncFailureReason.malformedMessage => l.syncFailedMalformed,
         SyncFailureReason.transportFailed => l.syncFailedTransport,
+        SyncFailureReason.rateLimited => l.syncFailedRateLimited,
         SyncFailureReason.cancelled => l.syncFailedCancelled,
       };
 }
@@ -420,8 +421,11 @@ class _CodePanel extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // The question never leans on the peer's name: it arrives in the clear,
+        // before any key exists, and a relay copies the real phone's name
+        // verbatim. The name is shown below, and labelled as a claim.
         Text(
-          l.syncCodeQuestion(peerLabel),
+          l.syncCodeQuestion(l.syncUnknownDevice),
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.bold,
           ),
@@ -434,6 +438,14 @@ class _CodePanel extends ConsumerWidget {
             fontWeight: FontWeight.bold,
             letterSpacing: 6,
             fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: AppTheme.spacingSm),
+        Text(
+          l.syncCodeUnverifiedName(peerLabel),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: AppTheme.spacingSm),

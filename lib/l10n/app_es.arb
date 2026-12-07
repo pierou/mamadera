@@ -686,5 +686,14 @@
   "syncFailedMalformed": "Un mensaje llegó en una forma que esta versión no entiende.",
   "syncFailedInterrupted": "La conexión se cortó durante la transferencia. No se cambió nada.",
   "syncFailedTransport": "La red rechazó la conexión. Compruebe que los dos teléfonos están en el mismo Wi-Fi.",
-  "syncFailedCancelled": "Cancelado."
+  "syncFailedCancelled": "Cancelado.",
+  "syncFailedRateLimited": "Demasiados intentos de vinculación. Espere un minuto y vuelva a empezar en los dos teléfonos.",
+  "syncCodeUnverifiedName": "El nombre «{name}» lo eligió el propio dispositivo — el código, no el nombre, es lo que lo identifica.",
+  "@syncCodeUnverifiedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

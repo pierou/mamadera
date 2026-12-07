@@ -2523,6 +2523,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Annulé.'**
   String get syncFailedCancelled;
+
+  /// No description provided for @syncFailedRateLimited.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trop de tentatives d\'appairage. Attendez une minute, puis recommencez sur les deux téléphones.'**
+  String get syncFailedRateLimited;
+
+  /// No description provided for @syncCodeUnverifiedName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le nom « {name} » a été choisi par cet appareil lui-même — le code, et non le nom, l\'identifie.'**
+  String syncCodeUnverifiedName(String name);
 }
 
 class _AppLocalizationsDelegate

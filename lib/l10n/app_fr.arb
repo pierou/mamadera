@@ -686,5 +686,14 @@
   "syncFailedMalformed": "Un message est arrivé sous une forme que cette version ne comprend pas.",
   "syncFailedInterrupted": "La connexion a été coupée pendant le transfert. Rien n'a été modifié.",
   "syncFailedTransport": "Le réseau a refusé la connexion. Vérifiez que les deux téléphones sont sur le même Wi-Fi.",
-  "syncFailedCancelled": "Annulé."
+  "syncFailedCancelled": "Annulé.",
+  "syncFailedRateLimited": "Trop de tentatives d'appairage. Attendez une minute, puis recommencez sur les deux téléphones.",
+  "syncCodeUnverifiedName": "Le nom « {name} » a été choisi par cet appareil lui-même — le code, et non le nom, l'identifie.",
+  "@syncCodeUnverifiedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

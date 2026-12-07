@@ -13,6 +13,7 @@ import '../../domain/crypto/record_layer.dart';
 import '../../domain/crypto/sync_envelope.dart';
 import '../../domain/crypto/sync_keys.dart';
 import '../../domain/model/discovered_peer.dart';
+import '../../domain/model/pairing_throttle.dart';
 import '../../domain/model/peer_pairing.dart';
 import '../../domain/model/sync_failure.dart';
 import '../../domain/model/sync_limits.dart';
@@ -45,13 +46,20 @@ class SyncRepositoryImpl implements SyncRepository {
     required this.discovery,
     SyncTransport transport = const SocketSyncTransport(),
     Random? random,
+    PairingThrottle? pairingThrottle,
   })  : _transport = transport,
-        _random = random ?? Random.secure();
+        _random = random ?? Random.secure(),
+        _pairingThrottle = pairingThrottle ?? PairingThrottle();
 
   final PairingRepository pairings;
   final PeerDiscovery discovery;
   final SyncTransport _transport;
   final Random _random;
+
+  /// Shared by every pairing session of this device: the rolling minute that
+  /// makes a nuisance flood a finite task (see `PairingThrottle`). One per
+  /// repository, so it survives session churn inside one app run.
+  final PairingThrottle _pairingThrottle;
 
   static final Logger _logger = appLogger();
 
@@ -157,6 +165,7 @@ class SyncRepositoryImpl implements SyncRepository {
       buildDocument: buildDocument,
       pairings: pairings,
       random: _random,
+      pairingThrottle: _pairingThrottle,
     )..start();
     return session;
   }

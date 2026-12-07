@@ -25,6 +25,7 @@ class _SocketSyncSession implements SyncSession {
     required DocumentBuilder? buildDocument,
     required PairingRepository pairings,
     required Random random,
+    required PairingThrottle pairingThrottle,
   })  : _identity = identity,
         _mode = mode,
         _host = host,
@@ -34,7 +35,8 @@ class _SocketSyncSession implements SyncSession {
         _pairing = pairing,
         _buildDocument = buildDocument,
         _pairings = pairings,
-        _random = random;
+        _random = random,
+        _pairingThrottle = pairingThrottle;
 
   final LocalDeviceIdentity _identity;
   final _SessionMode _mode;
@@ -46,6 +48,11 @@ class _SocketSyncSession implements SyncSession {
   final DocumentBuilder? _buildDocument;
   final PairingRepository _pairings;
   final Random _random;
+
+  /// The device-wide rolling minute of pairing attempts. Consulted before a
+  /// code is put in front of the parent, so a flood cannot turn the comparison
+  /// into an endurance test.
+  final PairingThrottle _pairingThrottle;
 
   final StreamController<SyncSessionEvent> _events =
       StreamController<SyncSessionEvent>();
@@ -67,10 +74,28 @@ class _SocketSyncSession implements SyncSession {
   Timer? _windowTimer;
   bool _active = true;
 
-  /// Frame payloads received and opened but not yet consumed by the state
-  /// machine, as JSON bytes.
-  final List<Uint8List> _pendingBodies = <Uint8List>[];
-  Completer<Uint8List>? _frameWaiter;
+  /// Frame payloads received but not yet consumed by the state machine, with
+  /// the classification fixed **at arrival**: a frame is cleartext while the
+  /// handshake has not passed the confirm exchange, sealed after it.
+  ///
+  /// Classifying at pop time would be wrong — the opener does not exist yet for
+  /// the frames buffered before it — and classifying by "is the opener set?" at
+  /// arrival would be wrong too when one TCP read carries the last cleartext
+  /// frame and the first sealed one together, because the opener is only set
+  /// after the cleartext frame has been *processed*. The protocol settles it
+  /// deterministically: the peer's frames arrive in a fixed order — commit,
+  /// hello, confirm, then everything sealed — so arrival index, not current
+  /// state, says which kind a frame is.
+  final List<_PendingFrame> _pendingBodies = <_PendingFrame>[];
+
+  /// How many frames have arrived, used to classify each one.
+  int _arrivalCount = 0;
+
+  /// A failure that arrived while nothing was waiting. [_wake] used to drop it
+  /// on the floor, which made the same injected frame fatal one moment and
+  /// invisible the next; a failure is sticky until the session ends.
+  SyncFailure? _stickyFailure;
+  Completer<_PendingFrame>? _frameWaiter;
   Timer? _frameWatchdog;
   StreamSubscription<Uint8List>? _inboundSubscription;
 
@@ -279,8 +304,26 @@ class _SocketSyncSession implements SyncSession {
     // input material, which is what turns the MAC into an authentication.
     final ikm = _sessionIkm(ecdhSecret);
     final keys = SyncKeySet.derive(ikm: ikm, transcript: transcript);
+    // The two inputs are spent: the derived keys carry everything this session
+    // needs, and these buffers are the only place the secret material sits in
+    // plain bytes. `BigInt` scalars inside pointycastle cannot be zeroed, which
+    // is why `EphemeralKeyPair.destroy` drops references instead of claiming
+    // erasure — the same honesty, one layer down.
+    ecdhSecret.fillRange(0, ecdhSecret.length, 0);
+    if (!identical(ikm, ecdhSecret)) {
+      ikm.fillRange(0, ikm.length, 0);
+    }
 
     if (_mode == _SessionMode.pairing) {
+      // The one place a stranger can make this phone look: a code prompt is an
+      // invitation to compare. Refuse to extend the invitation past the rolling
+      // minute, and tell the peer why in its own protocol.
+      if (!_pairingThrottle.tryAcquire()) {
+        await _sendSafely(
+          const RejectionMessage(reason: RejectionCode.rateLimited),
+        );
+        throw const SyncFailure(SyncFailureReason.rateLimited);
+      }
       _emit(SessionNeedsCodeConfirmation(
         shortCode: keys.shortCode,
         peerLabel: hello.label,
@@ -525,20 +568,20 @@ class _SocketSyncSession implements SyncSession {
       return;
     }
     for (final body in bodies) {
-      try {
-        final opener = _opener;
-        final plaintext = opener == null
-            ? body
-            : opener.open(body);
-        _pendingBodies.add(plaintext);
-        _noticeRejection(plaintext);
-      } on SyncFailure catch (failure) {
-        _wake(failure);
-        return;
-      } on FormatException {
+      _arrivalCount++;
+      final sealed = _arrivalCount > _preConfirmFrames;
+      _pendingBodies.add(_PendingFrame(body: body, sealed: sealed));
+      // Only cleartext frames can carry a rejection: after the confirm exchange
+      // there is no such thing as an unauthenticated "no" any more.
+      if (!sealed) _noticeRejection(body);
+      // The queue is bounded because, before the confirm exchange, its producer
+      // has proved nothing: a stranger must not be able to grow this phone's
+      // memory while the parent reads a code. A real session never exceeds a
+      // handful.
+      if (_pendingBodies.length > _maxPendingFrames) {
         _wake(const SyncFailure(
-          SyncFailureReason.malformedMessage,
-          detail: 'frame is not text',
+          SyncFailureReason.payloadTooLarge,
+          detail: 'too many buffered frames',
         ));
         return;
       }
@@ -554,9 +597,11 @@ class _SocketSyncSession implements SyncSession {
   /// peer's `reject` is turned into a failure here rather than returned as a
   /// message the caller would then have to remember to check for.
   Future<SyncWireMessage> _receive() async {
+    final sticky = _stickyFailure;
+    if (sticky != null) throw sticky;
     if (_pendingBodies.isNotEmpty) return _decode(_pendingBodies.removeAt(0));
 
-    final waiter = Completer<Uint8List>();
+    final waiter = Completer<_PendingFrame>();
     _frameWaiter = waiter;
     // An explicit Timer, not `Future.timeout`: the timer a timeout installs is
     // not reachable, so a session the parent walked away from would keep
@@ -599,8 +644,24 @@ class _SocketSyncSession implements SyncSession {
     }
   }
 
-  SyncWireMessage _decode(Uint8List body) {
-    final message = SyncWireMessage.decode(utf8.decode(body));
+  SyncWireMessage _decode(_PendingFrame frame) {
+    final Uint8List plaintext;
+    if (frame.sealed) {
+      final opener = _opener;
+      if (opener == null) {
+        // Unreachable in a correct session: a sealed frame is only buffered
+        // after the opener exists, and it is only opened after that frame's
+        // predecessors have been processed.
+        throw const SyncFailure(
+          SyncFailureReason.malformedMessage,
+          detail: 'sealed frame before the record layer',
+        );
+      }
+      plaintext = opener.open(frame.body);
+    } else {
+      plaintext = frame.body;
+    }
+    final message = SyncWireMessage.decode(utf8.decode(plaintext));
     if (message is RejectionMessage) {
       throw SyncFailure(
         SyncFailureReason.peerRejected,
@@ -611,14 +672,19 @@ class _SocketSyncSession implements SyncSession {
   }
 
   /// Wakes a waiting [_receive], either with the next buffered frame or with the
-  /// reason there will not be one.
+  /// reason there will not be one. A failure that arrives with nobody waiting is
+  /// **kept**, not dropped: the next [_receive] throws it, so a frame injected
+  /// between two reads is as fatal as one injected during a read.
   void _wake(SyncFailure? failure) {
-    final waiter = _frameWaiter;
-    if (waiter == null || waiter.isCompleted) return;
     if (failure != null) {
+      _stickyFailure ??= failure;
+      final waiter = _frameWaiter;
+      if (waiter == null || waiter.isCompleted) return;
       waiter.completeError(failure);
       return;
     }
+    final waiter = _frameWaiter;
+    if (waiter == null || waiter.isCompleted) return;
     if (_pendingBodies.isEmpty) return;
     waiter.complete(_pendingBodies.removeAt(0));
   }
@@ -705,5 +771,22 @@ class _SocketSyncSession implements SyncSession {
   /// a placeholder that a screen replaces with its own localized text.
   static const String _unknownLabel = 'Mamadera';
 
+  /// The peer's frames before the confirm exchange travel in the clear: its
+  /// commitment, its hello, and its confirm. Everything after is sealed. The
+  /// count is protocol, not state — see [_pendingBodies].
+  static const int _preConfirmFrames = 3;
+
+  /// Hard ceiling on frames buffered while nobody is reading them.
+  static const int _maxPendingFrames = 16;
+
   static final Logger _logger = appLogger();
+}
+
+/// One received frame, with the cleartext/sealed classification fixed when it
+/// arrived, not when it is read.
+class _PendingFrame {
+  const _PendingFrame({required this.body, required this.sealed});
+
+  final Uint8List body;
+  final bool sealed;
 }

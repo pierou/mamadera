@@ -11,9 +11,16 @@
 ///
 /// Ephemeral means **per session, never stored**. A later sync folds the
 /// ephemeral secret together with the stored pairing key, so stealing the pairing
-/// key afterwards does not decrypt a recorded session. The pairing session itself
-/// is the exception, and D-B9 in `docs/PLAN-sync-phase-b.md` says so rather than
-/// leaving the reader to assume otherwise.
+/// key afterwards does not decrypt a recorded *sync* session.
+///
+/// The pairing session is the exception, and the exception is asymmetric in a way
+/// worth stating exactly (D-B9 in `docs/PLAN-sync-phase-b.md`): a recorded
+/// **pairing** session, plus *either* party's ephemeral scalar, mints the
+/// long-term pairing key, because the pairing key is derived from material the
+/// pairing session itself exchanged. Neither half alone is enough. So the claim
+/// this file makes is: recorded sync sessions survive the loss of the pairing
+/// key; a recorded pairing session survives the loss of *one* ephemeral scalar,
+/// not of both.
 ///
 /// `pointycastle` carries no Curve25519, so the curve is P-256 (`secp256r1`,
 /// a.k.a. `prime256v1`) — already in the dependency tree through `encrypt`, which
@@ -90,7 +97,7 @@ Uint8List ephemeralSharedSecret({
     );
   }
 
-  final agreement = ECDHBasicAgreement()..init(mine._privateKey);
+  final agreement = ECDHBasicAgreement()..init(mine.privateKey);
   final x = agreement.calculateAgreement(ECPublicKey(point, _domain));
   return _bigIntTo32Bytes(x);
 }
@@ -135,11 +142,35 @@ Uint8List _bigIntTo32Bytes(BigInt value) {
 
 /// One session's ephemeral P-256 key pair. Never persisted, never logged.
 class EphemeralKeyPair {
-  const EphemeralKeyPair._(this._privateKey, this._publicKey);
+  EphemeralKeyPair._(this._privateKey, this._publicKey);
 
-  final ECPrivateKey _privateKey;
+  /// Nullable so [destroy] can drop the reference: `BigInt` has no zeroing
+  /// operation in Dart, so "erase the scalar" is not on offer — the honest
+  /// claim is that the session stops being able to reach it, exactly as
+  /// `SyncKeySet.destroy` is honest about what it zeroes and what it leaves to
+  /// the collector.
+  ECPrivateKey? _privateKey;
   final ECPublicKey _publicKey;
 
   /// The wire form: uncompressed point, 65 bytes.
   Uint8List get publicKey => _publicKey.Q!.getEncoded(false);
+
+  /// Best-effort end-of-session cleanup: drops the reference to the scalar.
+  /// Calling it twice is a no-op; using the pair afterwards throws, because a
+  /// silently-null private key would make ECDH produce a *wrong* secret rather
+  /// than fail.
+  void destroy() {
+    _privateKey = null;
+  }
+
+  ECPrivateKey get privateKey {
+    final key = _privateKey;
+    if (key == null) {
+      throw const SyncFailure(
+        SyncFailureReason.transportFailed,
+        detail: 'ephemeral key destroyed',
+      );
+    }
+    return key;
+  }
 }

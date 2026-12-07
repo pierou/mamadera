@@ -15,10 +15,11 @@ abstract final class SyncLimits {
   ///
   /// **The same ceiling the file path enforces** (`maxBackupBytes` in
   /// `ImportRepository`): a peer payload that skipped it would reach
-  /// `parseExport` through a door the share-sheet path closes. That guard lives
-  /// in the import *dialog*, not in `parseExport`, so the sync path has to call
-  /// it too — see `SyncSessionImpl` and the test that pins the two limits
-  /// together.
+  /// `parseExport` through a door the share-sheet path closes. The peer
+  /// document is checked against it where it is opened (the session refuses an
+  /// envelope whose declared size exceeds it), and
+  /// `test/features/sync/domain/model/sync_limits_test.dart` pins the two
+  /// constants to each other, so neither can drift alone.
   static const int maxDocumentBytes = 5 * 1024 * 1024;
 
   /// How long a pairing window stays open without a peer, in minutes.
