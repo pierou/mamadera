@@ -158,6 +158,9 @@ class FlowFailed extends SyncFlowState {
 /// The single-session rule is not a simplification: two live sessions on one phone
 /// mean two windows showing two different pairing codes at once, which is the one
 /// thing a parent must never have to reconcile.
+/// Bound to the screen's lifetime by [syncSessionControllerProvider]: leaving the
+/// screen stops the session, because a session nobody can see is a listener
+/// nobody can stop.
 class SyncSessionController extends Notifier<SyncFlowState> {
   SyncSession? _session;
 
@@ -326,7 +329,15 @@ class SyncSessionController extends Notifier<SyncFlowState> {
       case SessionNothingNew():
         state = const FlowDone(outcome: SyncSessionOutcome.nothingNew);
       case SessionFinished(:final outcome):
-        state = FlowDone(outcome: outcome);
+        // The session says goodbye the moment it has handed the document over, so
+        // `SessionFinished` arrives a socket-write after `SessionPeerDocument`.
+        // Overwriting the state there deletes the one screen that lets a parent
+        // read what arrived: the document would be dropped and the peer tile
+        // stamped « last synced » for a merge that never happened. The session is
+        // over; the *exchange* is not, until this parent says so.
+        if (state is! FlowPeerReady) {
+          state = FlowDone(outcome: outcome);
+        }
       case SessionFailed(:final reason, :final rejection):
         state = FlowFailed(reason: reason, detail: rejection);
     }
@@ -344,8 +355,16 @@ class SyncSessionController extends Notifier<SyncFlowState> {
   }
 }
 
+/// Auto-dispose, and that word is the lifecycle contract.
+///
+/// The screen is the only watcher; the moment it goes, `build`'s `onDispose` aborts
+/// the session, which closes the TCP listener and stops the beacon. With a plain
+/// `NotifierProvider` the controller would survive navigation, and a host-side
+/// session would keep its port bound and keep announcing itself every 1.5 seconds
+/// for the rest of its window — a listening socket in a feature whose whole claim is
+/// that nothing listens unless a parent is standing at this screen.
 final syncSessionControllerProvider =
-    NotifierProvider<SyncSessionController, SyncFlowState>(
+    NotifierProvider.autoDispose<SyncSessionController, SyncFlowState>(
   SyncSessionController.new,
 );
 

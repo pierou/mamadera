@@ -344,11 +344,12 @@ class ByteAtATimePipe implements SyncPipe {
 
 /// A [SyncPipe] that flips one byte in every sealed frame on its way out.
 ///
-/// The first two frames of a session — hello and confirm — travel in the
-/// clear; from the third on, frames are AEAD-sealed, so flipping a byte there
-/// must land as [SyncFailureReason.authenticationFailed] on the peer, never
-/// as delivered content. The flip hits the last byte (inside the AEAD tag)
-/// with `^ 0xff`, which is a guaranteed change.
+/// Four frames travel in the clear before the record layer starts: the commitment,
+/// the hello it commits to, the confirm MAC, and the meta exchange. From the fifth
+/// on, frames are AEAD-sealed, so flipping a byte there must land as
+/// [SyncFailureReason.authenticationFailed] on the peer, never as delivered content.
+/// The flip hits the last byte (inside the AEAD tag) with `^ 0xff`, which is a
+/// guaranteed change.
 class CorruptingPipe implements SyncPipe {
   CorruptingPipe(this._inner);
 
@@ -359,8 +360,10 @@ class CorruptingPipe implements SyncPipe {
 
   int _framesSent = 0;
 
-  /// hello and confirm go out in the clear; everything after is sealed.
-  static const int _firstSealedFrame = 2;
+  /// commit, hello, confirm go out in the clear; the meta exchange is already
+  /// sealed (the record layer is installed at the end of the handshake), so the
+  /// fourth frame on the wire is the first the opener must authenticate.
+  static const int _firstSealedFrame = 3;
 
   @override
   Future<void> send(Uint8List bytes) async {

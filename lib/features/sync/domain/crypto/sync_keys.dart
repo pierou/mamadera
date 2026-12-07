@@ -232,6 +232,33 @@ class SyncKeySet {
 /// "whoever dialled first" means a device never has to remember its role —
 /// advertiser versus connector does not enter the key material at all, so the
 /// same pairing derives the same keys whichever side phones home.
+/// SHA-256 of a hello, sent **before** the hello itself.
+///
+/// This is what makes the short code a verification instead of a checksum. The
+/// transcript is built from fields the peer chose — device id, nonce, ephemeral key —
+/// and a code computed from material an on-path attacker may still pick after seeing
+/// ours is a code the attacker can search for. Hashing and publishing our own hello
+/// first fixes both sides' contributions before either is revealed, so finding a
+/// hello that matches a published commitment means finding a second pre-image of
+/// SHA-256.
+///
+/// The exact string is a protocol constant: changing it breaks every pairing, and
+/// both sides must build it from the same fields in the same order. Base64 is part of
+/// that contract, because the hello carries its nonce and key base64-encoded.
+Uint8List helloCommitment({
+  required String deviceId,
+  required Uint8List nonce,
+  required Uint8List publicKey,
+}) =>
+    Uint8List.fromList(
+      sha256.convert(
+        utf8.encode(
+          'mamadera-sync-commit-v1|$deviceId|'
+          '${base64Encode(nonce)}|${base64Encode(publicKey)}',
+        ),
+      ).bytes,
+    );
+
 class SessionTranscript {
   const SessionTranscript({
     required this.myDeviceId,

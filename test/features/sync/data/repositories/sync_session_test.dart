@@ -24,7 +24,7 @@ import '../../support/memory_pipe.dart';
 void main() {
   group('pairing ceremony', () {
     test('pairing stores one pairing on each side and both codes match', () async {
-      final rig = _DeviceRig(hostId: 'device-a', joinerId: 'device-b');
+      final rig = _DeviceRig(hostId: _hostUuid, joinerId: _joinerUuid);
 
       final hostSession = await rig.hostRepository.hostPairing();
       final joinerSession = await rig.joinerRepository.joinPairing(_endpoint);
@@ -79,15 +79,15 @@ void main() {
       expect(rig.hostPairings.savePairingCalls, hasLength(1));
       expect(rig.joinerPairings.savePairingCalls, hasLength(1));
 
-      final hostStored = await rig.hostPairings.pairingFor('device-b');
-      final joinerStored = await rig.joinerPairings.pairingFor('device-a');
+      final hostStored = await rig.hostPairings.pairingFor(_joinerUuid);
+      final joinerStored = await rig.joinerPairings.pairingFor(_hostUuid);
       expect(hostStored, isNotNull);
       expect(joinerStored, isNotNull);
       expect(hostStored!.syncKeyBase64, joinerStored!.syncKeyBase64);
     });
 
     test('a parent who says the codes do not match stores nothing', () async {
-      final rig = _DeviceRig(hostId: 'device-a', joinerId: 'device-b');
+      final rig = _DeviceRig(hostId: _hostUuid, joinerId: _joinerUuid);
 
       final hostSession = await rig.hostRepository.hostPairing();
       final joinerSession = await rig.joinerRepository.joinPairing(_endpoint);
@@ -119,7 +119,7 @@ void main() {
     });
 
     test('the same device cannot pair with itself', () async {
-      final rig = _DeviceRig(hostId: 'device-same', joinerId: 'device-same');
+      final rig = _DeviceRig(hostId: _sameUuid, joinerId: _sameUuid);
 
       final hostSession = await rig.hostRepository.hostPairing();
       final joinerSession = await rig.joinerRepository.joinPairing(_endpoint);
@@ -152,8 +152,8 @@ void main() {
         wrapJoinerEnd: (SyncPipe pipe) => ByteAtATimePipe(pipe),
       );
       final rig = _DeviceRig(
-        hostId: 'device-a',
-        joinerId: 'device-b',
+        hostId: _hostUuid,
+        joinerId: _joinerUuid,
         network: network,
       );
 
@@ -166,24 +166,24 @@ void main() {
 
   group('sync session', () {
     test('a device that is not paired cannot start a sync', () async {
-      final rig = _DeviceRig(hostId: 'device-a', joinerId: 'device-b');
+      final rig = _DeviceRig(hostId: _hostUuid, joinerId: _joinerUuid);
       // A pairing record for a device that is NOT the one connecting: the
       // host must refuse before the peer proves anything, and the local
       // database must never be read.
-      await rig.hostPairings.savePairing(_pairing('device-x'));
+      await rig.hostPairings.savePairing(_pairing(_strangerUuid));
 
       var hostBuilds = 0;
       var joinerBuilds = 0;
 
       final hostSession = await rig.hostRepository.hostSync(
-        _pairing('device-x'),
+        _pairing(_strangerUuid),
         () async {
           hostBuilds++;
           return _hostDocument;
         },
       );
       final joinerSession = await rig.joinerRepository.joinSync(
-        _pairing('device-a'),
+        _pairing(_hostUuid),
         _endpoint,
         () async {
           joinerBuilds++;
@@ -212,21 +212,21 @@ void main() {
     });
 
     test('a sync delivers the peer document intact and only after the MAC verifies', () async {
-      final rig = _DeviceRig(hostId: 'device-a', joinerId: 'device-b');
+      final rig = _DeviceRig(hostId: _hostUuid, joinerId: _joinerUuid);
       await _pairBoth(rig);
 
       var hostBuilds = 0;
       var joinerBuilds = 0;
 
       final hostSession = await rig.hostRepository.hostSync(
-        (await rig.hostPairings.pairingFor('device-b'))!,
+        (await rig.hostPairings.pairingFor(_joinerUuid))!,
         () async {
           hostBuilds++;
           return _hostDocument;
         },
       );
       final joinerSession = await rig.joinerRepository.joinSync(
-        (await rig.joinerPairings.pairingFor('device-a'))!,
+        (await rig.joinerPairings.pairingFor(_hostUuid))!,
         _endpoint,
         () async {
           joinerBuilds++;
@@ -286,8 +286,8 @@ void main() {
       // whose joining end flips a byte in every sealed frame.
       final cleanNetwork = FakeNetwork();
       final pairingRig = _DeviceRig(
-        hostId: 'device-a',
-        joinerId: 'device-b',
+        hostId: _hostUuid,
+        joinerId: _joinerUuid,
         network: cleanNetwork,
       );
       await _pairBoth(pairingRig);
@@ -301,19 +301,19 @@ void main() {
         },
       );
       final rig = _DeviceRig(
-        hostId: 'device-a',
-        joinerId: 'device-b',
+        hostId: _hostUuid,
+        joinerId: _joinerUuid,
         network: corruptNetwork,
         hostPairings: pairingRig.hostPairings,
         joinerPairings: pairingRig.joinerPairings,
       );
 
       final hostSession = await rig.hostRepository.hostSync(
-        (await rig.hostPairings.pairingFor('device-b'))!,
+        (await rig.hostPairings.pairingFor(_joinerUuid))!,
         () async => _hostDocument,
       );
       final joinerSession = await rig.joinerRepository.joinSync(
-        (await rig.joinerPairings.pairingFor('device-a'))!,
+        (await rig.joinerPairings.pairingFor(_hostUuid))!,
         _endpoint,
         () async => _joinerDocument,
       );
@@ -365,6 +365,15 @@ PeerPairing _pairing(String deviceId) => PeerPairing(
 /// The pairing repositories can be shared between rigs (the tampering test
 /// pairs on a clean network, then syncs on a corrupt one with the same stored
 /// pairings).
+
+/// Device ids as production issues them. The session rejects a peer id that is not
+/// a UUID, so a fixture spelled `device-a` would be testing a branch no real device
+/// can reach.
+const String _hostUuid = '11111111-1111-4111-8111-111111111111';
+const String _joinerUuid = '22222222-2222-4222-8222-222222222222';
+const String _strangerUuid = '33333333-3333-4333-8333-333333333333';
+const String _sameUuid = '44444444-4444-4444-8444-444444444444';
+
 class _DeviceRig {
   _DeviceRig({
     required String hostId,
@@ -391,7 +400,10 @@ class _DeviceRig {
       pairings: this.joinerPairings,
       discovery: FakeDiscovery(),
       transport: this.network,
-      random: Random(7),
+      // Not the host's seed: both sides minting the same 16-byte nonce would make
+      // the transcript less varied than any real pairing, and the nonce is what the
+      // short code is bound to.
+      random: Random(8),
     );
   }
 

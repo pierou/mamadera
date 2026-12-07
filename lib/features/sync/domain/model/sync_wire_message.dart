@@ -52,19 +52,30 @@ sealed class SyncWireMessage {
   static SyncWireMessage fromJson(Map<String, dynamic> json) {
     const failure = SyncFailureReason.malformedMessage;
     return switch (json['type']) {
+      'commit' => CommitMessage(
+          commitmentBase64: _string(
+            json['commitment'],
+            failure,
+            maxLength: 64,
+          ),
+        ),
       'hello' => HelloMessage(
           peerProtocolVersion: _int(json['protocolVersion'], failure),
-          deviceId: _string(json['deviceId'], failure),
-          label: _string(json['label'], failure),
-          nonceBase64: _string(json['nonce'], failure),
-          publicKeyBase64: _string(json['publicKey'], failure),
+          deviceId: _string(json['deviceId'], failure, maxLength: 64),
+          label: _string(json['label'], failure, maxLength: 64),
+          nonceBase64: _string(json['nonce'], failure, maxLength: 24),
+          publicKeyBase64: _string(
+            json['publicKey'],
+            failure,
+            maxLength: 132,
+          ),
         ),
       'confirm' => ConfirmMessage(
-          macBase64: _string(json['mac'], failure),
+          macBase64: _string(json['mac'], failure, maxLength: 64),
         ),
       'meta' => MetaMessage(
-          deviceId: _string(json['deviceId'], failure),
-          label: _string(json['label'], failure),
+          deviceId: _string(json['deviceId'], failure, maxLength: 64),
+          label: _string(json['label'], failure, maxLength: 64),
         ),
       'reject' => RejectionMessage(
           reason: RejectionCode.fromWire(
@@ -86,8 +97,25 @@ sealed class SyncWireMessage {
     };
   }
 
-  static String _string(Object? value, SyncFailureReason reason) {
+  /// A string field, with a ceiling.
+  ///
+  /// Pre-confirmation frames come from a device that has proved nothing, and the
+  /// session hands `label` to the pairing screen and the pairing store, and
+  /// `deviceId` into the HKDF labels. An 8 MiB label inside a legal 8 MiB frame is
+  /// therefore a stranger writing megabytes into secure storage and into a
+  /// `ListTile`. Nothing legitimate is anywhere near these lengths: a device id is
+  /// 36 characters, a label 64, a 16-byte nonce 24 in base64, and an uncompressed
+  /// P-256 point 65, which is 88 in base64 (132 leaves room for a peer that pads
+  /// its encoding rather than rejecting it outright).
+  static String _string(
+    Object? value,
+    SyncFailureReason reason, {
+    int maxLength = 65536,
+  }) {
     if (value is! String) throw SyncFailure(reason, detail: 'string field');
+    if (value.length > maxLength) {
+      throw SyncFailure(reason, detail: 'string field too long');
+    }
     return value;
   }
 
@@ -128,6 +156,39 @@ class HelloMessage extends SyncWireMessage {
         'label': label,
         'nonce': nonceBase64,
         'publicKey': publicKeyBase64,
+      };
+}
+
+/// "Here is a hash of the hello I am about to send."
+///
+/// **This frame is why the six-digit code means anything.**
+///
+/// Without it, each side's hello — device id, nonce, ephemeral key, all of it
+/// attacker-editable — lands in the open *before* either phone has committed to
+/// its own contribution. An on-path attacker that relays A's hello, then chooses
+/// **its own** id, nonce and key until the code it computes for B equals the code A
+/// is already showing, makes both phones display the same six digits. That is not a
+/// guess at 1 in 1 000 000 per session; it is 1 000 000 hashes, on a laptop sitting
+/// on the same Wi-Fi, against a value the attacker is free to choose. The parents
+/// see a match, tap confirm, and the pairing key they just "verified" belongs to the
+/// attacker.
+///
+/// Commit-then-reveal closes it: `SHA-256` over the hello's own fields goes out
+/// first, so both sides' contributions are fixed before either side knows the
+/// other's. The attacker then has to find a hello hashing to a commitment it already
+/// published — a second pre-image of SHA-256 — before it knows which code the
+/// parents will compare. The consent screen's promise becomes true.
+class CommitMessage extends SyncWireMessage {
+  const CommitMessage({required this.commitmentBase64});
+
+  /// `SHA-256` of the hello this sender is about to reveal. See
+  /// The crypto file names the exact bytes, which are as load-bearing as the hash.
+  final String commitmentBase64;
+
+  @override
+  Map<String, Object?> toJson() => <String, Object?>{
+        'type': 'commit',
+        'commitment': commitmentBase64,
       };
 }
 
@@ -176,6 +237,10 @@ enum RejectionCode {
 
   /// Too many attempts.
   rateLimited,
+
+  /// The hello was not a hello this version can use: an identity that is not a
+  /// device id, a commitment that does not match what was committed to.
+  malformedHello,
 
   /// Anything else the peer would rather not itemise.
   unspecified;
