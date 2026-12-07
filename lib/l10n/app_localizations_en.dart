@@ -1104,4 +1104,274 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aboutLicenseLabel =>
       'MIT License — Open source code available on GitHub';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get menuTileSync => 'Sync devices';
+
+  @override
+  String get menuTileSyncHelp => 'Pair a phone on your Wi-Fi';
+
+  @override
+  String get syncScreenTitle => 'Sync devices';
+
+  @override
+  String get syncStorageUnavailable =>
+      'The paired devices could not be read from this phone\'s secure storage. Nothing has been shared.';
+
+  @override
+  String get syncConsentTitle => 'Sync over the local network';
+
+  @override
+  String get syncConsentLead =>
+      'This links one other phone to this one, on your own Wi-Fi, so the two of you can share one baby\'s records without uploading anything.';
+
+  @override
+  String get syncConsentPointNetwork =>
+      'Only phones on the same local network — your home Wi-Fi — can see each other. Nothing passes through a server, because there is no server.';
+
+  @override
+  String get syncConsentPointEncrypted =>
+      'Everything sent is encrypted with a key created while you pair, and that key never leaves the two phones.';
+
+  @override
+  String get syncConsentPointManual =>
+      'Nothing happens on its own. No phone listens, advertises or sends until you tap a button on this screen.';
+
+  @override
+  String get syncConsentPointCode =>
+      'While pairing, both phones show a six-digit code. Continue only if the two codes are identical — that is what stops a stranger\'s phone from slipping in between you.';
+
+  @override
+  String get syncConsentPointReview =>
+      'A sync never rewrites your data on its own. What the other phone sent is shown to you first, and you choose what to merge.';
+
+  @override
+  String get syncConsentPointOff =>
+      'Turning this off forgets every paired device at once. The key held by the other phone stops working.';
+
+  @override
+  String get syncConsentEnable => 'Turn on device sync';
+
+  @override
+  String get syncEnabledToast => 'Device sync is on';
+
+  @override
+  String get syncThisDeviceTitle => 'This phone';
+
+  @override
+  String get syncThisDeviceDescription =>
+      'The name the other phone sees while pairing. Give the two phones different names.';
+
+  @override
+  String syncThisDeviceHelp(String id) {
+    return 'Device ID $id';
+  }
+
+  @override
+  String get syncRenameAction => 'Rename';
+
+  @override
+  String get syncRenameTitle => 'Name this phone';
+
+  @override
+  String get syncRenameHint => 'e.g. Dad\'s phone';
+
+  @override
+  String get syncRenameConfirm => 'Save';
+
+  @override
+  String get syncPairedTitle => 'Paired devices';
+
+  @override
+  String get syncPairedDescription =>
+      'Each device here holds a key that only these two phones have.';
+
+  @override
+  String get syncPairedEmpty => 'No device paired yet.';
+
+  @override
+  String get syncPeerNeverSynced => 'Paired, never synced';
+
+  @override
+  String syncPeerLastSynced(String time) {
+    return 'Last synced $time';
+  }
+
+  @override
+  String syncTimestamp(String date, String time) {
+    return '$date at $time';
+  }
+
+  @override
+  String get syncPeerSync => 'Sync';
+
+  @override
+  String get syncPeerRevoke => 'Forget this device';
+
+  @override
+  String syncPeerRevokeTitle(String label) {
+    return 'Forget $label?';
+  }
+
+  @override
+  String get syncPeerRevokeBody =>
+      'The two phones will no longer be able to sync. Nothing is deleted here or there — only the key that let you talk.';
+
+  @override
+  String get syncPeerRevokeConfirm => 'Forget';
+
+  @override
+  String get syncPeerRevokeDone => 'Device forgotten';
+
+  @override
+  String get syncPairNewTitle => 'Pair a new device';
+
+  @override
+  String get syncPairNewDescription =>
+      'Both phones need Mamadera open on this screen, on the same Wi-Fi.';
+
+  @override
+  String get syncPairInstruction =>
+      'On the other phone, choose the opposite of what you choose here: one phone waits, the other searches.';
+
+  @override
+  String get syncPairWait => 'Wait for the other phone';
+
+  @override
+  String get syncPairSearch => 'Search the network';
+
+  @override
+  String get syncPairRescan => 'Search again';
+
+  @override
+  String get syncPairWithThisDevice => 'Pair';
+
+  @override
+  String syncPeerAddress(String host, int port) {
+    return '$host, port $port';
+  }
+
+  @override
+  String get syncNoPeersFound =>
+      'No Mamadera found on this network. Open this screen on both phones, and check they are on the same Wi-Fi.';
+
+  @override
+  String get syncUnknownDevice => 'the other phone';
+
+  @override
+  String syncCodeQuestion(String peer) {
+    return 'Does $peer show the same code?';
+  }
+
+  @override
+  String get syncCodeHelp =>
+      'Check it on the other phone\'s screen. If the codes differ, cancel on both — do not continue.';
+
+  @override
+  String get syncCodeMatch => 'The codes are the same';
+
+  @override
+  String get syncCodeNoMatch => 'They are different';
+
+  @override
+  String get syncConnecting => 'Connecting…';
+
+  @override
+  String get syncWaitingForPeer => 'Waiting for the other phone…';
+
+  @override
+  String get syncExchanging => 'Exchanging…';
+
+  @override
+  String syncSendingBytes(String size) {
+    return 'Sending $size…';
+  }
+
+  @override
+  String syncReceivingBytes(String size) {
+    return 'Receiving $size…';
+  }
+
+  @override
+  String get syncPeerReady => 'The other phone sent its records';
+
+  @override
+  String get syncPeerReadyHelp =>
+      'Nothing has changed on this phone yet. Look over what was sent, then choose to merge it.';
+
+  @override
+  String get syncReviewButton => 'Review and merge';
+
+  @override
+  String get syncDiscardButton => 'Discard what was sent';
+
+  @override
+  String get syncDonePaired => 'Paired. You can sync now.';
+
+  @override
+  String get syncDoneNothingNew => 'Nothing new to merge.';
+
+  @override
+  String get syncDoneMerged => 'Sync finished.';
+
+  @override
+  String get syncTurnOffAction => 'Turn off sync and forget paired devices';
+
+  @override
+  String get syncTurnOffTitle => 'Turn off device sync?';
+
+  @override
+  String get syncTurnOffBody =>
+      'Every paired device is forgotten and this phone stops waiting for one. Exported backup files keep working.';
+
+  @override
+  String get syncTurnOffConfirm => 'Turn off';
+
+  @override
+  String get syncTurnOffDone => 'Device sync is off';
+
+  @override
+  String get syncFailedCodeDeclined =>
+      'You cancelled the pairing on this phone.';
+
+  @override
+  String get syncFailedPeerRejected => 'The other phone refused the pairing.';
+
+  @override
+  String get syncFailedAuthentication =>
+      'The pairing was not confirmed. Nothing was shared.';
+
+  @override
+  String get syncFailedReplay =>
+      'This session stopped because a message arrived twice. Start again.';
+
+  @override
+  String get syncFailedExpired =>
+      'The pairing window closed. Start again on both phones.';
+
+  @override
+  String get syncFailedVersion =>
+      'The other phone speaks a different sync version. Update both apps.';
+
+  @override
+  String get syncFailedTooLarge =>
+      'Too much data to send at once. Use a backup file instead.';
+
+  @override
+  String get syncFailedMalformed =>
+      'A message arrived in a form this version does not understand.';
+
+  @override
+  String get syncFailedInterrupted =>
+      'The connection dropped during the transfer. Nothing was changed.';
+
+  @override
+  String get syncFailedTransport =>
+      'The network refused the connection. Check both phones are on the same Wi-Fi.';
+
+  @override
+  String get syncFailedCancelled => 'Cancelled.';
 }

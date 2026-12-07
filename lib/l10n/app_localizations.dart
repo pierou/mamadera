@@ -2067,6 +2067,462 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Licence MIT — Code open source disponible sur GitHub'**
   String get aboutLicenseLabel;
+
+  /// No description provided for @close.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer'**
+  String get close;
+
+  /// No description provided for @menuTileSync.
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchroniser les appareils'**
+  String get menuTileSync;
+
+  /// No description provided for @menuTileSyncHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Relier un téléphone de votre réseau Wi-Fi'**
+  String get menuTileSyncHelp;
+
+  /// No description provided for @syncScreenTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchroniser les appareils'**
+  String get syncScreenTitle;
+
+  /// No description provided for @syncStorageUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les appareils appairés n\'ont pas pu être lus dans l\'espace sécurisé de ce téléphone. Rien n\'a été partagé.'**
+  String get syncStorageUnavailable;
+
+  /// No description provided for @syncConsentTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchronisation par réseau local'**
+  String get syncConsentTitle;
+
+  /// No description provided for @syncConsentLead.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette fonction relie un autre téléphone à celui-ci, sur votre propre Wi-Fi, pour que vous partagiez les données d\'un même bébé sans rien téléverser.'**
+  String get syncConsentLead;
+
+  /// No description provided for @syncConsentPointNetwork.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuls les téléphones d\'un même réseau local — votre Wi-Fi domestique — peuvent se voir. Rien ne passe par un serveur, puisqu\'il n\'y a pas de serveur.'**
+  String get syncConsentPointNetwork;
+
+  /// No description provided for @syncConsentPointEncrypted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout ce qui est envoyé est chiffré avec une clé créée pendant l\'appairage, et cette clé ne quitte jamais les deux téléphones.'**
+  String get syncConsentPointEncrypted;
+
+  /// No description provided for @syncConsentPointManual.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien ne se fait tout seul. Aucun téléphone n\'écoute, ne se signale ni n\'envoie tant que vous n\'avez pas appuyé sur un bouton de cet écran.'**
+  String get syncConsentPointManual;
+
+  /// No description provided for @syncConsentPointCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pendant l\'appairage, les deux téléphones affichent un code à six chiffres. Ne continuez que s\'ils sont identiques : c\'est ce qui empêche le téléphone d\'un tiers de se glisser entre vous.'**
+  String get syncConsentPointCode;
+
+  /// No description provided for @syncConsentPointReview.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une synchronisation ne réécrit jamais vos données toute seule. Ce que l\'autre téléphone a envoyé vous est d\'abord montré, et vous choisissez ce que vous fusionnez.'**
+  String get syncConsentPointReview;
+
+  /// No description provided for @syncConsentPointOff.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désactiver oublie aussitôt tous les appareils appairés. La clé détenue par l\'autre téléphone cesse de fonctionner.'**
+  String get syncConsentPointOff;
+
+  /// No description provided for @syncConsentEnable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activer la synchronisation d\'appareils'**
+  String get syncConsentEnable;
+
+  /// No description provided for @syncEnabledToast.
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchronisation d\'appareils activée'**
+  String get syncEnabledToast;
+
+  /// No description provided for @syncThisDeviceTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce téléphone'**
+  String get syncThisDeviceTitle;
+
+  /// No description provided for @syncThisDeviceDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le nom que l\'autre téléphone voit pendant l\'appairage. Donnez des noms différents aux deux téléphones.'**
+  String get syncThisDeviceDescription;
+
+  /// No description provided for @syncThisDeviceHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Identifiant d\'appareil {id}'**
+  String syncThisDeviceHelp(String id);
+
+  /// No description provided for @syncRenameAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renommer'**
+  String get syncRenameAction;
+
+  /// No description provided for @syncRenameTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nommer ce téléphone'**
+  String get syncRenameTitle;
+
+  /// No description provided for @syncRenameHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'p. ex. Téléphone de papa'**
+  String get syncRenameHint;
+
+  /// No description provided for @syncRenameConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer'**
+  String get syncRenameConfirm;
+
+  /// No description provided for @syncPairedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appareils appairés'**
+  String get syncPairedTitle;
+
+  /// No description provided for @syncPairedDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chacun de ces appareils détient une clé que ces deux téléphones seuls possèdent.'**
+  String get syncPairedDescription;
+
+  /// No description provided for @syncPairedEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun appareil appairé pour l\'instant.'**
+  String get syncPairedEmpty;
+
+  /// No description provided for @syncPeerNeverSynced.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appairé, jamais synchronisé'**
+  String get syncPeerNeverSynced;
+
+  /// No description provided for @syncPeerLastSynced.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernière synchronisation {time}'**
+  String syncPeerLastSynced(String time);
+
+  /// No description provided for @syncTimestamp.
+  ///
+  /// In fr, this message translates to:
+  /// **'{date} à {time}'**
+  String syncTimestamp(String date, String time);
+
+  /// No description provided for @syncPeerSync.
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchronizar'**
+  String get syncPeerSync;
+
+  /// No description provided for @syncPeerRevoke.
+  ///
+  /// In fr, this message translates to:
+  /// **'Oublier cet appareil'**
+  String get syncPeerRevoke;
+
+  /// No description provided for @syncPeerRevokeTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Oublier {label} ?'**
+  String syncPeerRevokeTitle(String label);
+
+  /// No description provided for @syncPeerRevokeBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les deux téléphones ne pourront plus se synchroniser. Rien n\'est effacé ici ni là-bas — seulement la clé qui vous permettait de communiquer.'**
+  String get syncPeerRevokeBody;
+
+  /// No description provided for @syncPeerRevokeConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Oublier'**
+  String get syncPeerRevokeConfirm;
+
+  /// No description provided for @syncPeerRevokeDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appareil oublié'**
+  String get syncPeerRevokeDone;
+
+  /// No description provided for @syncPairNewTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appairer un nouvel appareil'**
+  String get syncPairNewTitle;
+
+  /// No description provided for @syncPairNewDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les deux téléphones doivent être sur cet écran, sur le même Wi-Fi.'**
+  String get syncPairNewDescription;
+
+  /// No description provided for @syncPairInstruction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur l\'autre téléphone, choisissez l\'inverse de ce que vous choisissez ici : l\'un attend, l\'autre cherche.'**
+  String get syncPairInstruction;
+
+  /// No description provided for @syncPairWait.
+  ///
+  /// In fr, this message translates to:
+  /// **'Attendre l\'autre téléphone'**
+  String get syncPairWait;
+
+  /// No description provided for @syncPairSearch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher sur le réseau'**
+  String get syncPairSearch;
+
+  /// No description provided for @syncPairRescan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher à nouveau'**
+  String get syncPairRescan;
+
+  /// No description provided for @syncPairWithThisDevice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appairer'**
+  String get syncPairWithThisDevice;
+
+  /// No description provided for @syncPeerAddress.
+  ///
+  /// In fr, this message translates to:
+  /// **'{host}, port {port}'**
+  String syncPeerAddress(String host, int port);
+
+  /// No description provided for @syncNoPeersFound.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun Mamadera trouvé sur ce réseau. Ouvrez cet écran sur les deux téléphones et vérifiez qu\'ils sont sur le même Wi-Fi.'**
+  String get syncNoPeersFound;
+
+  /// No description provided for @syncUnknownDevice.
+  ///
+  /// In fr, this message translates to:
+  /// **'l\'autre téléphone'**
+  String get syncUnknownDevice;
+
+  /// No description provided for @syncCodeQuestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur {peer}, le code est-il le même ?'**
+  String syncCodeQuestion(String peer);
+
+  /// No description provided for @syncCodeHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifiez sur l\'écran de l\'autre téléphone. Si les codes diffèrent, annulez des deux côtés — ne continuez pas.'**
+  String get syncCodeHelp;
+
+  /// No description provided for @syncCodeMatch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les codes sont identiques'**
+  String get syncCodeMatch;
+
+  /// No description provided for @syncCodeNoMatch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ils sont différents'**
+  String get syncCodeNoMatch;
+
+  /// No description provided for @syncConnecting.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion…'**
+  String get syncConnecting;
+
+  /// No description provided for @syncWaitingForPeer.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente de l\'autre téléphone…'**
+  String get syncWaitingForPeer;
+
+  /// No description provided for @syncExchanging.
+  ///
+  /// In fr, this message translates to:
+  /// **'Échange en cours…'**
+  String get syncExchanging;
+
+  /// No description provided for @syncSendingBytes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoi de {size}…'**
+  String syncSendingBytes(String size);
+
+  /// No description provided for @syncReceivingBytes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réception de {size}…'**
+  String syncReceivingBytes(String size);
+
+  /// No description provided for @syncPeerReady.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'autre téléphone a envoyé ses données'**
+  String get syncPeerReady;
+
+  /// No description provided for @syncPeerReadyHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n\'a encore changé sur ce téléphone. Examinez ce qui a été envoyé, puis décidez de la fusion.'**
+  String get syncPeerReadyHelp;
+
+  /// No description provided for @syncReviewButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Examiner et fusionner'**
+  String get syncReviewButton;
+
+  /// No description provided for @syncDiscardButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ignorer cet envoi'**
+  String get syncDiscardButton;
+
+  /// No description provided for @syncDonePaired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appairé. Vous pouvez synchroniser.'**
+  String get syncDonePaired;
+
+  /// No description provided for @syncDoneNothingNew.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien de nouveau à fusionner.'**
+  String get syncDoneNothingNew;
+
+  /// No description provided for @syncDoneMerged.
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchronisation terminée.'**
+  String get syncDoneMerged;
+
+  /// No description provided for @syncTurnOffAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désactiver et oublier les appareils appairés'**
+  String get syncTurnOffAction;
+
+  /// No description provided for @syncTurnOffTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désactiver la synchronisation d\'appareils ?'**
+  String get syncTurnOffTitle;
+
+  /// No description provided for @syncTurnOffBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous les appareils appairés sont oubliés et ce téléphone cesse d\'en attendre. Les fichiers de sauvegarde exportés continuent de fonctionner.'**
+  String get syncTurnOffBody;
+
+  /// No description provided for @syncTurnOffConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désactiver'**
+  String get syncTurnOffConfirm;
+
+  /// No description provided for @syncTurnOffDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchronisation d\'appareils désactivée'**
+  String get syncTurnOffDone;
+
+  /// No description provided for @syncFailedCodeDeclined.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez annulé l\'appairage sur ce téléphone.'**
+  String get syncFailedCodeDeclined;
+
+  /// No description provided for @syncFailedPeerRejected.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'autre téléphone a refusé l\'appairage.'**
+  String get syncFailedPeerRejected;
+
+  /// No description provided for @syncFailedAuthentication.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'appairage n\'a pas été confirmé. Rien n\'a été partagé.'**
+  String get syncFailedAuthentication;
+
+  /// No description provided for @syncFailedReplay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette session s\'est arrêtée : un message est arrivé deux fois. Recommencez.'**
+  String get syncFailedReplay;
+
+  /// No description provided for @syncFailedExpired.
+  ///
+  /// In fr, this message translates to:
+  /// **'La fenêtre d\'appairage s\'est refermée. Recommencez sur les deux téléphones.'**
+  String get syncFailedExpired;
+
+  /// No description provided for @syncFailedVersion.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'autre téléphone ne parle pas la même version de synchronisation. Mettez les deux applications à jour.'**
+  String get syncFailedVersion;
+
+  /// No description provided for @syncFailedTooLarge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trop de données à envoyer d\'un coup. Utilisez un fichier de sauvegarde.'**
+  String get syncFailedTooLarge;
+
+  /// No description provided for @syncFailedMalformed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un message est arrivé sous une forme que cette version ne comprend pas.'**
+  String get syncFailedMalformed;
+
+  /// No description provided for @syncFailedInterrupted.
+  ///
+  /// In fr, this message translates to:
+  /// **'La connexion a été coupée pendant le transfert. Rien n\'a été modifié.'**
+  String get syncFailedInterrupted;
+
+  /// No description provided for @syncFailedTransport.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le réseau a refusé la connexion. Vérifiez que les deux téléphones sont sur le même Wi-Fi.'**
+  String get syncFailedTransport;
+
+  /// No description provided for @syncFailedCancelled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annulé.'**
+  String get syncFailedCancelled;
 }
 
 class _AppLocalizationsDelegate

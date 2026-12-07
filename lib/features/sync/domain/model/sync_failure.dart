@@ -36,6 +36,12 @@ enum SyncFailureReason {
   /// verification worked.
   codeDeclined,
 
+  /// The pairing or sync window closed without a peer arriving. Different from
+  /// [cancelled] because the parent did nothing: the screen says "start again",
+  /// not "cancelled", and a parent who reads the second message while the phone
+  /// sat waiting for three minutes thinks their own hands caused it.
+  pairingExpired,
+
   /// The user cancelled.
   cancelled,
 }

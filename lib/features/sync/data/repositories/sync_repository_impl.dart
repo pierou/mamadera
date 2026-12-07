@@ -213,6 +213,10 @@ class _SocketSyncSession implements SyncSession {
       StreamController<SyncSessionEvent>();
   final Completer<bool> _codeDecision = Completer<bool>();
 
+  /// The peer's `reject`, if one arrived while the parent was still looking at
+  /// the code. See [_awaitCodeDecision].
+  final Completer<RejectionCode> _peerReject = Completer<RejectionCode>();
+
   SyncPipe? _pipe;
   SyncKeySet? _keys;
 
@@ -229,6 +233,7 @@ class _SocketSyncSession implements SyncSession {
   /// machine, as JSON bytes.
   final List<Uint8List> _pendingBodies = <Uint8List>[];
   Completer<Uint8List>? _frameWaiter;
+  Timer? _frameWatchdog;
   StreamSubscription<Uint8List>? _inboundSubscription;
 
   @override
@@ -250,7 +255,7 @@ class _SocketSyncSession implements SyncSession {
         : SyncLimits.syncWindow;
     _windowTimer = Timer(window, () {
       unawaited(_fail(
-        const SyncFailure(SyncFailureReason.cancelled, detail: 'window closed'),
+        const SyncFailure(SyncFailureReason.pairingExpired),
       ));
     });
   }
@@ -305,6 +310,20 @@ class _SocketSyncSession implements SyncSession {
     } finally {
       await _dispose();
     }
+  }
+
+  /// The parent's answer, or `false` the moment the peer rejects.
+  ///
+  /// A decision that waits only on the parent is a hang wearing a spinner: the
+  /// other phone, which saw a different code and answered honestly, is already
+  /// gone, and its `reject` landed in [_pendingBodies] where nobody was reading.
+  /// It ends this wait instead.
+  Future<bool> _awaitCodeDecision() {
+    if (_codeDecision.isCompleted) return _codeDecision.future;
+    return Future.any<bool>(<Future<bool>>[
+      _codeDecision.future,
+      _peerReject.future.then((_) => false),
+    ]);
   }
 
   /// Hello, transcript, ECDH, code, MAC. See the class comment for the split.
@@ -376,11 +395,24 @@ class _SocketSyncSession implements SyncSession {
         shortCode: keys.shortCode,
         peerLabel: hello.label,
       ));
-      if (!await _codeDecision.future) {
-        await _sendSafely(
-          const RejectionMessage(reason: RejectionCode.codeDeclined),
+      if (!await _awaitCodeDecision()) {
+        final peerReason = _peerReject.isCompleted
+            ? _peerReject.future
+            : null;
+        if (peerReason == null) {
+          await _sendSafely(
+            const RejectionMessage(reason: RejectionCode.codeDeclined),
+          );
+          throw const SyncFailure(SyncFailureReason.codeDeclined);
+        }
+        // The other phone looked at a different code and said so. Its stated
+        // reason travels, so the screen here can name the real problem instead
+        // of telling this parent to check a code they already checked.
+        final rejection = await peerReason;
+        throw SyncFailure(
+          SyncFailureReason.peerRejected,
+          detail: rejection.wireName,
         );
-        throw const SyncFailure(SyncFailureReason.codeDeclined);
       }
     } else if (_pairing!.deviceId != hello.deviceId) {
       // A sync only ever runs with the device it was started for. Anything else
@@ -564,6 +596,7 @@ class _SocketSyncSession implements SyncSession {
             ? body
             : opener.open(body);
         _pendingBodies.add(plaintext);
+        _noticeRejection(plaintext);
       } on SyncFailure catch (failure) {
         _wake(failure);
         return;
@@ -590,17 +623,44 @@ class _SocketSyncSession implements SyncSession {
 
     final waiter = Completer<Uint8List>();
     _frameWaiter = waiter;
+    // An explicit Timer, not `Future.timeout`: the timer a timeout installs is
+    // not reachable, so a session the parent walked away from would keep
+    // counting its 45 seconds after the socket was already closed.
+    final watchdog = Timer(SyncLimits.frameTimeout, () {
+      if (!waiter.isCompleted) {
+        waiter.completeError(
+          const SyncFailure(
+            SyncFailureReason.transportFailed,
+            detail: 'frame timeout',
+          ),
+        );
+      }
+    });
+    _frameWatchdog = watchdog;
     try {
-      final body = await waiter.future.timeout(
-        SyncLimits.frameTimeout,
-        onTimeout: () => throw const SyncFailure(
-          SyncFailureReason.transportFailed,
-          detail: 'frame timeout',
-        ),
-      );
-      return _decode(body);
+      return _decode(await waiter.future);
     } finally {
+      watchdog.cancel();
+      _frameWatchdog = null;
       _frameWaiter = null;
+    }
+  }
+
+  /// Records a peer rejection that landed while the code decision was open.
+  ///
+  /// A parse attempt, not a second state machine: pre-confirmation frames are
+  /// cleartext by necessity (there is no key yet), so this costs a `jsonDecode`
+  /// of a frame that was going to be decoded anyway.
+  void _noticeRejection(Uint8List body) {
+    if (_peerReject.isCompleted) return;
+    try {
+      final message = SyncWireMessage.decode(utf8.decode(body));
+      if (message is RejectionMessage && !_peerReject.isCompleted) {
+        _peerReject.complete(message.reason);
+      }
+    } on Object {
+      // Not a message we can read: whatever it is, `_decode` will say so when
+      // the state machine gets to it. A rejection peek never decides anything.
     }
   }
 
@@ -631,7 +691,14 @@ class _SocketSyncSession implements SyncSession {
   Future<void> _send(SyncWireMessage message) async {
     final payload = Uint8List.fromList(utf8.encode(message.encode()));
     final sealer = _sealer;
-    final bytes = sealer == null ? payload : sealer.seal(payload);
+    // Sealed frames carry their own length prefix; the cleartext ones must carry
+    // the same one, because [_onChunk] runs *every* incoming byte through the
+    // FrameAssembler before it knows which kind of frame it has. Without it the
+    // hello's own `{\u0022ty` reads as a two-billion-byte length and the pairing
+    // dies at `payloadTooLarge` before a code is ever shown.
+    final bytes = sealer == null
+        ? FrameAssembler.prefix(payload)
+        : sealer.seal(payload);
     await _pipe?.send(bytes);
   }
 
@@ -667,6 +734,9 @@ class _SocketSyncSession implements SyncSession {
     _windowTimer?.cancel();
     _windowTimer = null;
     if (!_codeDecision.isCompleted) _codeDecision.complete(false);
+    if (!_peerReject.isCompleted) _peerReject.complete(RejectionCode.unspecified);
+    _frameWatchdog?.cancel();
+    _frameWatchdog = null;
     await _inboundSubscription?.cancel();
     _inboundSubscription = null;
     await _pipe?.close();
@@ -675,7 +745,17 @@ class _SocketSyncSession implements SyncSession {
     await _discoveryStop?.call();
     _keys?.destroy();
     _keys = null;
-    if (!_events.isClosed) await _events.close();
+    if (!_events.isClosed) {
+      // `close()` on a stream that never had a listener never completes, and
+      // `abort()` would then wait forever on a session that is already dead. In
+      // the app the screen always listens; a teardown path that does not must
+      // still finish.
+      if (_events.hasListener) {
+        await _events.close();
+      } else {
+        unawaited(_events.close());
+      }
+    }
   }
 
   Uint8List _bytes(int length) {

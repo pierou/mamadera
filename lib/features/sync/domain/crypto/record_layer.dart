@@ -134,6 +134,18 @@ class RecordOpener {
 class FrameAssembler {
   final BytesBuilder _buffer = BytesBuilder(copy: true);
 
+  /// Wraps a frame body in the same 4-byte big-endian length prefix [add]
+  /// strips, so a sender and a receiver can never disagree about where a frame
+  /// starts. The cleartext handshake frames need this too: the receiver runs
+  /// every byte through the assembler **before** it knows which kind of frame it
+  /// is holding, and a prefixless `{"type":…` parses as a length of two billion.
+  static Uint8List prefix(Uint8List body) {
+    final frame = Uint8List(4 + body.length);
+    _writeLength(frame, body.length);
+    frame.setRange(4, frame.length, body);
+    return frame;
+  }
+
   /// Feeds [chunk] in and returns every frame body that became complete.
   List<Uint8List> add(Uint8List chunk) {
     if (_buffer.length + chunk.length > 4 + SyncLimits.maxFrameBytes) {
