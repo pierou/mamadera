@@ -6,3 +6,4 @@ Nouvelles fonctionnalités
 - Mise à jour d'une restauration tout-ou-rien : si une seule ligne échoue, rien n'est écrit
 - Changement dans l'importeur : un fichier d'export illisible est refusé en entier plutôt qu'importé partiellement
 - Modification des suppressions : ce que vous avez supprimé reste supprimé, d'un export à l'autre
+- Ajout d'une synchronisation chiffrée optionnelle entre deux téléphones appairés sur votre propre Wi-Fi — désactivée par défaut, rien d'automatique, et chaque fusion relue par vous avant toute écriture

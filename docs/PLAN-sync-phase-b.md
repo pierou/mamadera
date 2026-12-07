@@ -277,6 +277,30 @@ screenshots of every touched screen on `Small_Phone` and a normal one, the manua
 `make store-check`, `make emu-down` at the end. Phase B touches the consent screen and pairing UI, so
 both are captured; the merge itself is already gated by 1.5.0's legs (`f526d93`, `c013dba`).
 
+### Gate pass of 2026-12-07 — `feat/lan-sync` @ `84f1059`, `Small_Phone` (720×1280)
+
+- **Migration path: not applicable, verified.** The feature adds no table (D-B8):
+  `git diff release/v1.5.0..feat/lan-sync -- lib/data/local/` is empty and the schema stays v15.
+  The test device held old data (two profiles, events since 29/11) and lost none of it.
+- **Screens, all on the smallest target, no overflow:** the menu tile renders in the Danger Zone
+  between *Restore from a backup* and *Reset Database*; the consent screen shows all five points,
+  the off-note, the enable button and cancel; activation flips the view; the enabled view shows the
+  device id truncated to eight characters, the empty-peer line and the two pairing buttons;
+  *Search the network* ran a real sweep (logcat: `sync: sweep found 0 device(s)`) and flipped to
+  *Search again* with the honest empty-state message.
+- **Two-device pairing: not runnable on emulators, recorded as a gap.** Each AVD sits behind its own
+  NAT (`10.0.2.15`); the announce beacon does not cross between them, and the joiner dials only a
+  discovered endpoint — there is no manual entry, by design. The protocol layer is covered by the 78
+  sync tests, including the in-memory rig and the commitment attack; the two-phone ceremony needs two
+  real phones and must happen before the v1.5.0 **tag**, not before the PR.
+- **Manual entry path:** the feature adds none (pairing is taps; the merge review reuses the shipped
+  Phase A dialog). The Phase A manual path was gated at `f526d93` / `c013dba`.
+- **`make store-check` was red after the privacy-claim amendment** — the v1.5.0 package predated the
+  source edit. Regenerated with `make store-package` (no network), green. The fr/es descriptions stay
+  the machine archive until the release cut's `make store-prose` (D-B7): a translation of the old
+  sentence must not be hand-patched on the branch.
+- **`make emu-down` run; `adb devices` empty afterwards.**
+
 ---
 
 ## 6. Do not
