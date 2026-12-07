@@ -1,0 +1,58 @@
+/// Why a sync cryptographic operation refused to continue.
+///
+/// A closed set on purpose, mirroring `ImportRejectionReason`: the UI translates
+/// the enum, and nothing ever puts message text, key material or peer content on
+/// screen. The reason codes are also what the log is allowed to carry.
+enum SyncFailureReason {
+  /// A peer message could not be parsed, or a length did not add up.
+  malformedMessage,
+
+  /// A peer public key was not a usable P-256 point (bad length, infinity, or
+  /// not on the curve).
+  malformedPublicKey,
+
+  /// The AEAD tag did not verify: wrong key, tampered bytes, or a frame from a
+  /// different session. This is the one reason that means *attack or key drift*,
+  /// and it must never be treated as a retry.
+  authenticationFailed,
+
+  /// Frames arrived out of order, repeated, or with a skipped sequence number.
+  replayRejected,
+
+  /// The peer spoke a protocol, envelope or sync format this build does not
+  /// implement.
+  unsupportedVersion,
+
+  /// A payload exceeded the declared ceiling.
+  payloadTooLarge,
+
+  /// The peer refused or closed the session for a reason it stated.
+  peerRejected,
+
+  /// Discovery, connect, read or write failed at the socket level.
+  transportFailed,
+
+  /// The parent said the pairing codes did not match. Not an error: the
+  /// verification worked.
+  codeDeclined,
+
+  /// The user cancelled.
+  cancelled,
+}
+
+/// A sync-layer failure carrying a translatable reason and nothing else.
+///
+/// No key bytes, no peer text, no socket address: the message is the reason
+/// enum, and the details stay in the log where the logger can hold them.
+class SyncFailure implements Exception {
+  const SyncFailure(this.reason, {this.detail});
+
+  final SyncFailureReason reason;
+
+  /// Log-only detail (an exception type, a frame length). Never shown, and
+  /// never carrying peer content.
+  final String? detail;
+
+  @override
+  String toString() => 'SyncFailure(${reason.name}${detail == null ? '' : ': $detail'})';
+}
