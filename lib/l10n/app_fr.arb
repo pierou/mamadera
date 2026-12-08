@@ -1,16 +1,12 @@
 {
   "@@locale": "fr",
-
   "appTitle": "Mamadera",
-
   "navHome": "Accueil",
   "navHistory": "Historique",
   "navMenu": "Menu",
-
   "routerPageNotFoundTitle": "Page introuvable",
   "routerBackToHome": "Retour à l'accueil",
   "routerGenericError": "Une erreur est survenue.",
-
   "homeButtonMiam": "Nourriture",
   "homeButtonSante": "Santé",
   "homeButtonCaca": "Couche",
@@ -62,7 +58,6 @@
     }
   },
   "growthValueUndecryptable": "Valeur illisible",
-
   "feedbackFeedingWithQuantity": "{subtype} · {quantity}",
   "@feedbackFeedingWithQuantity": {
     "placeholders": {
@@ -95,8 +90,6 @@
     }
   },
   "feedbackBoth": "🟡🟤 Pipi & Caca",
-
-
   "historyUpdatedSuccess": "Événement mis à jour avec succès",
   "historyDeletedSuccess": "Événement supprimé",
   "historyUpdateError": "Échec de la mise à jour : {error}",
@@ -111,7 +104,6 @@
       "error": {}
     }
   },
-
   "durationPickerTitle": "Durée du sommeil",
   "cancelButton": "Annuler",
   "confirmButton": "Confirmer",
@@ -131,18 +123,14 @@
     }
   },
   "durationFormatMinutes": "{minutes} min",
-
   "healthSubtypeDialogTitle": "Type de soin",
-
   "healthSubtypeRequiredError": "Veuillez sélectionner un type de soin",
-
   "healthNettoyageYeux": "Nettoyage des yeux",
   "healthNettoyageNombril": "Nettoyage du nombril",
   "healthNettoyageVisage": "Nettoyage du visage",
   "healthNettoyageNez": "Nettoyage du nez",
   "healthVitamineD": "Vitamine D",
   "healthVitamineK": "Vitamine K",
-
   "reminderVitaminD": "Vit. D",
   "reminderVitaminK": "Vit. K",
   "reminderEyeCleaning": "Yeux",
@@ -284,24 +272,19 @@
     }
   },
   "reminderNeverDone": "Jamais fait",
-
   "yesterday": "Hier",
   "daysAgo": " jours",
   "lastTracked": "Dernière activité: ",
-
   "wasteDialogTitle": "Type de selle",
   "pipiColorSectionTitle": "Couleur du pipi",
   "cacaColorSectionTitle": "Couleur du caca",
-
   "wasteTypePipi": "🟡 Pipi",
   "wasteTypeCaca": "🟤 Caca",
   "wasteTypeLesDeux": "🟡🟤 Les deux",
-
   "pipiColorIncolore": "Incolore",
   "pipiColorJauneClair": "Jaune clair",
   "pipiColorJauneFonce": "Jaune foncé",
   "pipiColorRoseUrates": "Rose/Orange (urates)",
-
   "cacaColorMeconium": "Mécônium",
   "cacaColorVertOlive": "Vert olive",
   "cacaColorJauneMoutarde": "Jaune moutarde",
@@ -312,7 +295,6 @@
   "stoolTexturePateuse": "Pâteuse",
   "stoolTextureMoulee": "Moulée",
   "stoolTextureDure": "Dure",
-
   "historyTitle": "Historique",
   "filterAll": "Tous",
   "filterMiam": "Nourriture",
@@ -320,7 +302,6 @@
   "filterCaca": "Couche",
   "filterSante": "Santé",
   "filterMeasurements": "Mesures",
-
   "noEvents": "Aucun événement",
   "@errorMessage": {
     "placeholders": {
@@ -328,20 +309,16 @@
     }
   },
   "errorMessage": "Erreur: {error}",
-
   "typeLabelMiam": "Nourriture",
   "typeLabelSommeil": "Sommeil",
   "typeLabelPipi": "Pipi",
   "typeLabelCaca": "Caca",
   "typeLabelPipiEtCaca": "Pipi & Caca",
-
   "durationPrefix": "Durée: {minutes} min",
   "@@durationPrefix_minutes_comment": "Minutes placeholder for duration display",
-
   "quantityPrefix": "Quantité : {quantity} {unit}",
   "@quantityPrefix_quantity_comment": "Valeur de la quantité",
   "@quantityPrefix_unit_comment": "Unité (ml ou min)",
-
   "editQuantitySectionTitle": "Quantité",
   "quantityPickerTitle": "Quantité",
   "feedingQuantityLabel": "Quantité",
@@ -363,7 +340,6 @@
   "feedingUnitMl": "Millilitres",
   "feedingUnitMin": "Minutes",
   "feedingUnitReset": "Unité modifiée : la quantité a été remise à 0.",
-
   "editDialogTitle": "Modifier l'événement",
   "eventDateSectionTitle": "Date et heure",
   "editDurationSectionTitle": "Durée",
@@ -376,26 +352,21 @@
   "minuteSuffix": "min",
   "gramSuffix": "g",
   "millilitreSuffix": "ml",
-
   "deleteDialogTitle": "Supprimer l'événement",
   "deleteDialogContent": "Voulez-vous vraiment supprimer cet événement ? Cette action est irréversible.",
   "deleteButton": "Supprimer",
-
   "menuTitle": "Menu",
   "settingsBodyText": "Paramètres",
   "languageSectionTitle": "Langue",
   "languageEnglish": "English",
   "languageFrench": "Français",
   "languageSpanish": "Español",
-
   "themeSectionTitle": "Thème",
   "themeSystem": "Système",
   "themeLight": "Clair",
   "themeDark": "Sombre",
-
   "languageChanged": "Langue changée",
   "themeChanged": "Thème mis à jour",
-
   "dangerZoneTitle": "Zone de danger",
   "resetDatabaseButton": "Réinitialiser la base de données",
   "resetDatabaseConfirm": "Réinitialiser la base de données ?",
@@ -409,7 +380,6 @@
   },
   "cancel": "Annuler",
   "closeButton": "Fermer",
-
   "exportDataTitle": "Exporter mes données",
   "exportDataDescription": "Sauvegarde JSON de toutes vos données",
   "exportDataConfirm": "Exporter",
@@ -417,7 +387,6 @@
   "exportDataSuccess": "Export terminé",
   "exportDataError": "L'export a échoué",
   "exportDataEmpty": "Aucune donnée à exporter",
-
   "importDataTitle": "Restaurer depuis une sauvegarde",
   "importDataDescription": "Restaurez toutes vos données depuis un fichier JSON que vous avez exporté",
   "importDataConfirm": "Choisir un fichier…",
@@ -425,9 +394,15 @@
   "importDataSummary": "Ce fichier contient {profiles} profil(s) bébé, {events} événement(s) et {reminders} rappel(s) personnalisé(s). Restaurer effacera toutes les données actuelles de cet appareil.",
   "@importDataSummary": {
     "placeholders": {
-      "profiles": { "type": "int" },
-      "events": { "type": "int" },
-      "reminders": { "type": "int" }
+      "profiles": {
+        "type": "int"
+      },
+      "events": {
+        "type": "int"
+      },
+      "reminders": {
+        "type": "int"
+      }
     }
   },
   "importDataNoProfile": "Attention : ce fichier ne contient aucun profil bébé. Les événements seront restaurés mais rattachés à aucun bébé, et il faudra créer un profil pour les voir.",
@@ -435,8 +410,12 @@
   "importDataSuccess": "Restauration terminée : {profiles} profil(s) et {events} événement(s)",
   "@importDataSuccess": {
     "placeholders": {
-      "profiles": { "type": "int" },
-      "events": { "type": "int" }
+      "profiles": {
+        "type": "int"
+      },
+      "events": {
+        "type": "int"
+      }
     }
   },
   "importDataErrorInvalidFile": "Fichier non reconnu : ce n'est pas une sauvegarde Mamadera valide.",
@@ -476,11 +455,9 @@
     }
   },
   "importMergeLegacyNote": "Ce fichier est antérieur à la synchronisation : ses lignes n'ont pas d'identité commune. Envoyez-lui un export de ce téléphone, une fois, pour que les deux téléphones se reconnaissent la prochaine fois.",
-
   "babyProfilesSectionTitle": "Bébés",
   "babyProfilesEmpty": "Aucun profil bébé",
   "babyProfilesError": "Échec du chargement des profils",
-
   "addBaby": "Ajouter un bébé",
   "editProfile": "Modifier le profil",
   "babyName": "Nom du bébé",
@@ -488,15 +465,12 @@
   "update": "Modifier",
   "activate": "Activer",
   "edit": "Modifier",
-
   "babyAddedSuccess": "Profil bébé ajouté avec succès",
   "babyAddError": "Échec de l'ajout du profil bébé",
   "babyUpdatedSuccess": "Profil bébé modifié avec succès",
   "babyUpdateError": "Échec de la modification du profil bébé",
   "babyDeletedSuccess": "Profil bébé supprimé",
   "babyDeleteError": "Échec de la suppression du profil bébé",
-
-
   "babyAddedWithName": "'{name}' ajouté",
   "@babyAddedWithName": {
     "placeholders": {
@@ -515,7 +489,6 @@
       "name": {}
     }
   },
-
   "deleteBabyConfirm": "Supprimer le profil bébé ?",
   "deleteBabyWarning": "Voulez-vous vraiment supprimer '{formatName}' ?",
   "@deleteBabyWarning": {
@@ -525,31 +498,26 @@
   },
   "deleteBabyDataWarning": "Tous les événements trackés pour ce bébé seront également supprimés.",
   "delete": "Supprimer",
-
   "dayOld": "jour",
   "daysOld": "jours",
   "monthOld": "mois",
   "monthsOld": "mois",
   "yearOld": "an",
   "yearsOld": "ans",
-
   "onboardingWelcome": "Bienvenue sur Mamadera !",
   "onboardingSubtitle": "Créez le premier profil bébé pour commencer.",
   "onboardingNameHint": "Nom du bébé",
   "onboardingSuccess": "Profil bébé créé !",
   "onboardingError": "Échec de la création du profil bébé",
-
   "babyNameAlreadyExists": "Un bébé nommé « {name} » existe déjà.",
   "@babyNameAlreadyExists": {
     "placeholders": {
       "name": {}
     }
   },
-
   "termsTitle": "Conditions Générales",
   "termsAcceptButton": "J'accepte",
   "termsLoadingError": "Échec du chargement des conditions. Veuillez réessayer.",
-
   "patchNotesTitle": "Nouvelles Fonctionnalités",
   "patchNotesUnavailable": "Aucune note de version disponible",
   "patchNotesClose": "Fermer",
@@ -557,7 +525,6 @@
   "patchNotesWhatChanged": "Ce qui a changé",
   "patchNotesReleaseDate": "Date de publication",
   "patchNotesSkipCreateLater": "Plutard - Créer un profil bébé",
-
   "supportSectionTitle": "Support",
   "feedbackButtonTitle": "Signaler un bug ou proposer une idée",
   "feedbackTitle": "Feedback",
@@ -574,7 +541,6 @@
   "feedbackValidationDescription": "La description est requise",
   "feedbackLaunchError": "Impossible d'ouvrir l'application cible.",
   "feedbackGitHubHint": "Nécessite un compte GitHub. Si vous n'êtes pas connecté, on vous le demandera.",
-
   "aboutSectionTitle": "À propos",
   "aboutButtonTitle": "Informations et crédits",
   "aboutTitle": "À propos de Mamadera",
@@ -582,5 +548,152 @@
   "aboutDescription": "Application de suivi nouveau-née respectueuse de votre vie privée — sans télémétrie, sans cloud, vos données restent sur votre appareil.",
   "aboutAttributionsSectionTitle": "Crédits et attributions",
   "aboutFlaticonCredit": "Icône splash fournie par Flaticon (Magnific)",
-  "aboutLicenseLabel": "Licence MIT — Code open source disponible sur GitHub"
+  "aboutLicenseLabel": "Licence MIT — Code open source disponible sur GitHub",
+  "close": "Fermer",
+  "menuTileSync": "Synchroniser les appareils",
+  "menuTileSyncHelp": "Relier un téléphone de votre réseau Wi-Fi",
+  "syncScreenTitle": "Synchroniser les appareils",
+  "syncStorageUnavailable": "Les appareils appairés n'ont pas pu être lus dans l'espace sécurisé de ce téléphone. Rien n'a été partagé.",
+  "syncConsentTitle": "Synchronisation par réseau local",
+  "syncConsentLead": "Cette fonction relie un autre téléphone à celui-ci, sur votre propre Wi-Fi, pour que vous partagiez les données d'un même bébé sans rien téléverser.",
+  "syncConsentPointNetwork": "Seuls les téléphones d'un même réseau local — votre Wi-Fi domestique — peuvent se voir. Rien ne passe par un serveur, puisqu'il n'y a pas de serveur.",
+  "syncConsentPointEncrypted": "Tout ce qui est envoyé est chiffré avec une clé créée pendant l'appairage, et cette clé ne quitte jamais les deux téléphones.",
+  "syncConsentPointManual": "Rien ne se fait tout seul. Aucun téléphone n'écoute, ne se signale ni n'envoie tant que vous n'avez pas appuyé sur un bouton de cet écran.",
+  "syncConsentPointCode": "Pendant l'appairage, les deux téléphones affichent un code à six chiffres. Ne continuez que s'ils sont identiques : c'est ce qui empêche le téléphone d'un tiers de se glisser entre vous.",
+  "syncConsentPointReview": "Une synchronisation ne réécrit jamais vos données toute seule. Ce que l'autre téléphone a envoyé vous est d'abord montré, et vous choisissez ce que vous fusionnez.",
+  "syncConsentPointOff": "Désactiver oublie aussitôt tous les appareils appairés. La clé détenue par l'autre téléphone cesse de fonctionner.",
+  "syncConsentEnable": "Activer la synchronisation d'appareils",
+  "syncEnabledToast": "Synchronisation d'appareils activée",
+  "syncThisDeviceTitle": "Ce téléphone",
+  "syncThisDeviceDescription": "Le nom que l'autre téléphone voit pendant l'appairage. Donnez des noms différents aux deux téléphones.",
+  "syncThisDeviceHelp": "Identifiant d'appareil {id}",
+  "@syncThisDeviceHelp": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "syncRenameAction": "Renommer",
+  "syncRenameTitle": "Nommer ce téléphone",
+  "syncRenameHint": "p. ex. Téléphone de papa",
+  "syncRenameConfirm": "Enregistrer",
+  "syncPairedTitle": "Appareils appairés",
+  "syncPairedDescription": "Chacun de ces appareils détient une clé que ces deux téléphones seuls possèdent.",
+  "syncPairedEmpty": "Aucun appareil appairé pour l'instant.",
+  "syncPeerNeverSynced": "Appairé, jamais synchronisé",
+  "syncPeerLastSynced": "Dernière synchronisation {time}",
+  "@syncPeerLastSynced": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncTimestamp": "{date} à {time}",
+  "@syncTimestamp": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncPeerSync": "Synchronizar",
+  "syncPeerRevoke": "Oublier cet appareil",
+  "syncPeerRevokeTitle": "Oublier {label} ?",
+  "@syncPeerRevokeTitle": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "syncPeerRevokeBody": "Les deux téléphones ne pourront plus se synchroniser. Rien n'est effacé ici ni là-bas — seulement la clé qui vous permettait de communiquer.",
+  "syncPeerRevokeConfirm": "Oublier",
+  "syncPeerRevokeDone": "Appareil oublié",
+  "syncPairNewTitle": "Appairer un nouvel appareil",
+  "syncPairNewDescription": "Les deux téléphones doivent être sur cet écran, sur le même Wi-Fi.",
+  "syncPairInstruction": "Sur l'autre téléphone, choisissez l'inverse de ce que vous choisissez ici : l'un attend, l'autre cherche.",
+  "syncPairWait": "Attendre l'autre téléphone",
+  "syncPairSearch": "Rechercher sur le réseau",
+  "syncPairRescan": "Rechercher à nouveau",
+  "syncPairWithThisDevice": "Appairer",
+  "syncPeerAddress": "{host}, port {port}",
+  "@syncPeerAddress": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      },
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "syncNoPeersFound": "Aucun Mamadera trouvé sur ce réseau. Ouvrez cet écran sur les deux téléphones et vérifiez qu'ils sont sur le même Wi-Fi.",
+  "syncUnknownDevice": "l'autre téléphone",
+  "syncCodeQuestion": "Sur {peer}, le code est-il le même ?",
+  "@syncCodeQuestion": {
+    "placeholders": {
+      "peer": {
+        "type": "String"
+      }
+    }
+  },
+  "syncCodeHelp": "Vérifiez sur l'écran de l'autre téléphone. Si les codes diffèrent, annulez des deux côtés — ne continuez pas.",
+  "syncCodeMatch": "Les codes sont identiques",
+  "syncCodeNoMatch": "Ils sont différents",
+  "syncConnecting": "Connexion…",
+  "syncWaitingForPeer": "En attente de l'autre téléphone…",
+  "syncExchanging": "Échange en cours…",
+  "syncSendingBytes": "Envoi de {size}…",
+  "@syncSendingBytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "syncReceivingBytes": "Réception de {size}…",
+  "@syncReceivingBytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "syncPeerReady": "L'autre téléphone a envoyé ses données",
+  "syncPeerReadyHelp": "Rien n'a encore changé sur ce téléphone. Examinez ce qui a été envoyé, puis décidez de la fusion.",
+  "syncReviewButton": "Examiner et fusionner",
+  "syncDiscardButton": "Ignorer cet envoi",
+  "syncDonePaired": "Appairé. Vous pouvez synchroniser.",
+  "syncDoneNothingNew": "Rien de nouveau à fusionner.",
+  "syncDoneMerged": "Synchronisation terminée.",
+  "syncTurnOffAction": "Désactiver et oublier les appareils appairés",
+  "syncTurnOffTitle": "Désactiver la synchronisation d'appareils ?",
+  "syncTurnOffBody": "Tous les appareils appairés sont oubliés et ce téléphone cesse d'en attendre. Les fichiers de sauvegarde exportés continuent de fonctionner.",
+  "syncTurnOffConfirm": "Désactiver",
+  "syncTurnOffDone": "Synchronisation d'appareils désactivée",
+  "syncFailedCodeDeclined": "Vous avez annulé l'appairage sur ce téléphone.",
+  "syncFailedPeerRejected": "L'autre téléphone a refusé l'appairage.",
+  "syncFailedAuthentication": "L'appairage n'a pas été confirmé. Rien n'a été partagé.",
+  "syncFailedReplay": "Cette session s'est arrêtée : un message est arrivé deux fois. Recommencez.",
+  "syncFailedExpired": "La fenêtre d'appairage s'est refermée. Recommencez sur les deux téléphones.",
+  "syncFailedVersion": "L'autre téléphone ne parle pas la même version de synchronisation. Mettez les deux applications à jour.",
+  "syncFailedTooLarge": "Trop de données à envoyer d'un coup. Utilisez un fichier de sauvegarde.",
+  "syncFailedMalformed": "Un message est arrivé sous une forme que cette version ne comprend pas.",
+  "syncFailedInterrupted": "La connexion a été coupée pendant le transfert. Rien n'a été modifié.",
+  "syncFailedTransport": "Le réseau a refusé la connexion. Vérifiez que les deux téléphones sont sur le même Wi-Fi.",
+  "syncFailedCancelled": "Annulé.",
+  "syncFailedRateLimited": "Trop de tentatives d'appairage. Attendez une minute, puis recommencez sur les deux téléphones.",
+  "syncCodeUnverifiedName": "Le nom « {name} » a été choisi par cet appareil lui-même — le code, et non le nom, l'identifie.",
+  "@syncCodeUnverifiedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

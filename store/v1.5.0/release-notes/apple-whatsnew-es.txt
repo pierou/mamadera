@@ -6,3 +6,4 @@ Nuevas funciones
 - Actualización de una restauración todo-o-nada: si una sola fila falla, no se escribe nada
 - Cambio en el importador: un archivo de exportación ilegible se rechaza en bloque en lugar de importarse parcialmente
 - Ajuste en la gestión de los borrados: lo que has borrado sigue borrado entre exportaciones e importaciones
+- Adición de una sincronización cifrada opcional entre dos teléfonos vinculados en su propia red Wi-Fi — desactivada por defecto, nada automático, y cada fusión la revisa usted antes de que se escriba nada

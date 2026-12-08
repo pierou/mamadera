@@ -29,6 +29,15 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  # LAN sync (v1.5.0 Phase B, D-B6): **no new third-party code**. Both packages
+  # are already in the tree — `crypto` and `pointycastle` arrive today as
+  # transitive dependencies of `logger`-adjacent tooling and of `encrypt` — and
+  # are declared here because `lib/features/sync/domain/crypto/` imports them
+  # directly, which is the rule a `dependency_overrides`-free lockfile is worth.
+  # The transport itself (UDP beacon, TCP, AES-GCM, ECDH, HKDF) is therefore all
+  # auditable in this repo; `docs/PLAN-sync-phase-b.md` D-B6 records why not
+  # `multicast_dns`, which cannot advertise.
+  crypto: ^3.0.7
   cupertino_icons: ^1.0.8
   drift: ^2.22.0
   encrypt: ^5.0.3
@@ -56,6 +65,10 @@ dependencies:
   json_annotation: ^4.9.0
   logger: ^2.4.0
   path_provider: ^2.1.5
+  # See `crypto` above: P-256 ECDH and AES-GCM for the sync envelope, already in
+  # the tree via `encrypt`. Declared at the locked version, so the lockfile and
+  # the F-Droid `pub get --offline --enforce-lockfile` step are unchanged.
+  pointycastle: ^3.9.1
   riverpod: ^3.0.0
   share_plus: ^13.3.0
   # Wall-clock time-zone data for flutter_local_notifications (item 12):

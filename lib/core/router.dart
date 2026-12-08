@@ -15,6 +15,7 @@ import '../features/onboarding/presentation/screens/terms_screen.dart';
 import '../features/onboarding/presentation/widgets/terms_acceptance_dialog.dart';
 import '../features/patchnotes/presentation/widgets/patch_notes_dialog.dart';
 import '../features/reminders/presentation/screens/reminder_settings_screen.dart';
+import '../features/sync/presentation/screens/sync_screen.dart';
 import '../l10n/app_localizations.dart';
 
 /// Routes de l'application.
@@ -138,6 +139,13 @@ final GoRouter router = GoRouter(
       builder: (context, state) => const ReminderSettingsScreen(),
     ),
     // Growth route (outside shell, reached from the menu — item 1 de v1.2)
+    GoRoute(
+      path: '/sync',
+      // B3: no guard beyond the ones the shell already applies. The screen itself
+      // starts on the consent question, so arriving here by any route cannot
+      // activate the network feature.
+      builder: (context, state) => const SyncScreen(),
+    ),
     GoRoute(
       path: '/growth',
       name: 'growth',

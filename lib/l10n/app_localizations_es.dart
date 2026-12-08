@@ -1110,4 +1110,286 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get aboutLicenseLabel =>
       'Licencia MIT — Código fuente abierto disponible en GitHub';
+
+  @override
+  String get close => 'Cerrar';
+
+  @override
+  String get menuTileSync => 'Sincronizar dispositivos';
+
+  @override
+  String get menuTileSyncHelp => 'Vincular un teléfono de su red Wi-Fi';
+
+  @override
+  String get syncScreenTitle => 'Sincronizar dispositivos';
+
+  @override
+  String get syncStorageUnavailable =>
+      'No se pudieron leer los dispositivos vinculados en el almacenamiento seguro de este teléfono. No se ha compartido nada.';
+
+  @override
+  String get syncConsentTitle => 'Sincronización por red local';
+
+  @override
+  String get syncConsentLead =>
+      'Esta función enlaza un teléfono con este, en su propia red Wi-Fi, para que compartan los datos de un mismo bebé sin subir nada.';
+
+  @override
+  String get syncConsentPointNetwork =>
+      'Solo se ven los teléfonos de la misma red local — su Wi-Fi doméstico. Nada pasa por un servidor, porque no hay servidor.';
+
+  @override
+  String get syncConsentPointEncrypted =>
+      'Todo lo que se envía va cifrado con una clave creada durante la vinculación, y esa clave nunca sale de los dos teléfonos.';
+
+  @override
+  String get syncConsentPointManual =>
+      'Nada ocurre solo. Ningún teléfono escucha, se anuncia ni envía hasta que pulse un botón de esta pantalla.';
+
+  @override
+  String get syncConsentPointCode =>
+      'Durante la vinculación, los dos teléfonos muestran un código de seis cifras. Continúe solo si ambos códigos son idénticos: es lo que impide que el teléfono de un tercero se cuele entre ustedes.';
+
+  @override
+  String get syncConsentPointReview =>
+      'Una sincronización nunca reescribe sus datos sola. Lo que envió el otro teléfono se le muestra primero, y usted elige qué fusionar.';
+
+  @override
+  String get syncConsentPointOff =>
+      'Desactivarlo olvida de golpe todos los dispositivos vinculados. La clave del otro teléfono deja de funcionar.';
+
+  @override
+  String get syncConsentEnable => 'Activar la sincronización de dispositivos';
+
+  @override
+  String get syncEnabledToast => 'Sincronización de dispositivos activada';
+
+  @override
+  String get syncThisDeviceTitle => 'Este teléfono';
+
+  @override
+  String get syncThisDeviceDescription =>
+      'El nombre que el otro teléfono ve durante la vinculación. Dé nombres distintos a los dos teléfonos.';
+
+  @override
+  String syncThisDeviceHelp(String id) {
+    return 'ID de dispositivo $id';
+  }
+
+  @override
+  String get syncRenameAction => 'Renombrar';
+
+  @override
+  String get syncRenameTitle => 'Nombre de este teléfono';
+
+  @override
+  String get syncRenameHint => 'p. ej. Teléfono de papá';
+
+  @override
+  String get syncRenameConfirm => 'Guardar';
+
+  @override
+  String get syncPairedTitle => 'Dispositivos vinculados';
+
+  @override
+  String get syncPairedDescription =>
+      'Cada dispositivo de esta lista guarda una clave que solo estos dos teléfonos tienen.';
+
+  @override
+  String get syncPairedEmpty => 'Todavía no hay dispositivos vinculados.';
+
+  @override
+  String get syncPeerNeverSynced => 'Vinculado, nunca sincronizado';
+
+  @override
+  String syncPeerLastSynced(String time) {
+    return 'Última sincronización $time';
+  }
+
+  @override
+  String syncTimestamp(String date, String time) {
+    return '$date a las $time';
+  }
+
+  @override
+  String get syncPeerSync => 'Sincronizar';
+
+  @override
+  String get syncPeerRevoke => 'Olvidar este dispositivo';
+
+  @override
+  String syncPeerRevokeTitle(String label) {
+    return '¿Olvidar $label?';
+  }
+
+  @override
+  String get syncPeerRevokeBody =>
+      'Los dos teléfonos ya no podrán sincronizarse. No se borra nada aquí ni allí, solo la clave que les permitía comunicarse.';
+
+  @override
+  String get syncPeerRevokeConfirm => 'Olvidar';
+
+  @override
+  String get syncPeerRevokeDone => 'Dispositivo olvidado';
+
+  @override
+  String get syncPairNewTitle => 'Vincular un dispositivo nuevo';
+
+  @override
+  String get syncPairNewDescription =>
+      'Los dos teléfonos necesitan Mamadera abierto en esta pantalla, en el mismo Wi-Fi.';
+
+  @override
+  String get syncPairInstruction =>
+      'En el otro teléfono, elija lo contrario de lo que elija aquí: uno espera, el otro busca.';
+
+  @override
+  String get syncPairWait => 'Esperar al otro teléfono';
+
+  @override
+  String get syncPairSearch => 'Buscar en la red';
+
+  @override
+  String get syncPairRescan => 'Buscar otra vez';
+
+  @override
+  String get syncPairWithThisDevice => 'Vincular';
+
+  @override
+  String syncPeerAddress(String host, int port) {
+    return '$host, puerto $port';
+  }
+
+  @override
+  String get syncNoPeersFound =>
+      'No se encontró ningún Mamadera en esta red. Abra esta pantalla en los dos teléfonos y compruebe que están en el mismo Wi-Fi.';
+
+  @override
+  String get syncUnknownDevice => 'el otro teléfono';
+
+  @override
+  String syncCodeQuestion(String peer) {
+    return '¿$peer muestra el mismo código?';
+  }
+
+  @override
+  String get syncCodeHelp =>
+      'Compruebe la pantalla del otro teléfono. Si los códigos difieren, cancelen los dos — no continúe.';
+
+  @override
+  String get syncCodeMatch => 'Los códigos son iguales';
+
+  @override
+  String get syncCodeNoMatch => 'Son diferentes';
+
+  @override
+  String get syncConnecting => 'Conectando…';
+
+  @override
+  String get syncWaitingForPeer => 'Esperando al otro teléfono…';
+
+  @override
+  String get syncExchanging => 'Intercambiando…';
+
+  @override
+  String syncSendingBytes(String size) {
+    return 'Enviando $size…';
+  }
+
+  @override
+  String syncReceivingBytes(String size) {
+    return 'Recibiendo $size…';
+  }
+
+  @override
+  String get syncPeerReady => 'El otro teléfono envió sus datos';
+
+  @override
+  String get syncPeerReadyHelp =>
+      'Todavía no ha cambiado nada en este teléfono. Revise lo enviado y decida fusionarlo.';
+
+  @override
+  String get syncReviewButton => 'Revisar y fusionar';
+
+  @override
+  String get syncDiscardButton => 'Descartar lo enviado';
+
+  @override
+  String get syncDonePaired => 'Vinculado. Ya puede sincronizar.';
+
+  @override
+  String get syncDoneNothingNew => 'Nada nuevo que fusionar.';
+
+  @override
+  String get syncDoneMerged => 'Sincronización terminada.';
+
+  @override
+  String get syncTurnOffAction =>
+      'Desactivar y olvidar los dispositivos vinculados';
+
+  @override
+  String get syncTurnOffTitle =>
+      '¿Desactivar la sincronización de dispositivos?';
+
+  @override
+  String get syncTurnOffBody =>
+      'Se olvidan todos los dispositivos vinculados y este teléfono deja de esperar a ninguno. Los archivos de copia exportados siguen funcionando.';
+
+  @override
+  String get syncTurnOffConfirm => 'Desactivar';
+
+  @override
+  String get syncTurnOffDone => 'Sincronización de dispositivos desactivada';
+
+  @override
+  String get syncFailedCodeDeclined =>
+      'Canceló la vinculación en este teléfono.';
+
+  @override
+  String get syncFailedPeerRejected =>
+      'El otro teléfono rechazó la vinculación.';
+
+  @override
+  String get syncFailedAuthentication =>
+      'La vinculación no se confirmó. No se compartió nada.';
+
+  @override
+  String get syncFailedReplay =>
+      'Esta sesión se detuvo porque un mensaje llegó dos veces. Vuelva a empezar.';
+
+  @override
+  String get syncFailedExpired =>
+      'La ventana de vinculación se cerró. Vuelva a empezar en los dos teléfonos.';
+
+  @override
+  String get syncFailedVersion =>
+      'El otro teléfono habla otra versión de sincronización. Actualice las dos aplicaciones.';
+
+  @override
+  String get syncFailedTooLarge =>
+      'Demasiados datos para enviar de una vez. Use un archivo de copia.';
+
+  @override
+  String get syncFailedMalformed =>
+      'Un mensaje llegó en una forma que esta versión no entiende.';
+
+  @override
+  String get syncFailedInterrupted =>
+      'La conexión se cortó durante la transferencia. No se cambió nada.';
+
+  @override
+  String get syncFailedTransport =>
+      'La red rechazó la conexión. Compruebe que los dos teléfonos están en el mismo Wi-Fi.';
+
+  @override
+  String get syncFailedCancelled => 'Cancelado.';
+
+  @override
+  String get syncFailedRateLimited =>
+      'Demasiados intentos de vinculación. Espere un minuto y vuelva a empezar en los dos teléfonos.';
+
+  @override
+  String syncCodeUnverifiedName(String name) {
+    return 'El nombre «$name» lo eligió el propio dispositivo — el código, no el nombre, es lo que lo identifica.';
+  }
 }

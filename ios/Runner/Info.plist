@@ -2,6 +2,15 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 	<dict>
+		<!-- B3 LAN sync. iOS 14+ refuses every local-network send until the parent
+		     agrees, and shows this string in that dialog; it is the first sentence
+		     about sync an iPhone user reads, so it says what the feature never does.
+		     No NSBonjourServices: discovery here is a UDP announce on a port we own
+		     (D-B10), not a published service, and declaring a service the app does
+		     not browse or register would be a question the App Store reviewer would
+		     ask and we could not answer. -->
+		<key>NSLocalNetworkUsageDescription</key>
+		<string>Mamadera uses the local network only to send your baby's records to a device you paired with, when you tap Sync. Nothing goes to the internet.</string>
 		<key>CADisableMinimumFrameDurationOnPhone</key>
 		<true/>
 		<key>CFBundleDevelopmentRegion</key>

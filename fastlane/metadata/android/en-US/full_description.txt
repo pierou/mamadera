@@ -12,4 +12,4 @@ Features:
 • JSON backup & restore — export everything, restore anytime, on-device
 • Notes encrypted at rest
 
-Mamadera is open source under the MIT license. Your baby's data never leaves your phone, unless you start the JSON export yourself and hand the file to your device's share sheet.
+Mamadera is open source under the MIT license. Your baby's data never leaves your phone unless you start it yourself: the JSON export you choose and hand to the share sheet, or — only if you turn it on in Settings — an encrypted sync to another phone you paired, over your own Wi-Fi network, with no server in between. You can turn it off and forget the paired device at any time.

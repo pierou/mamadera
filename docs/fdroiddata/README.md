@@ -27,6 +27,20 @@ silently waiting".
 
 ---
 
+## Pending: v1.5.0 — the permissions MR (2026-12-07, D-B5 resolved)
+
+The owner put F-Droid back in scope on 2026-12-07, so the story is "same app, new permission":
+when `feat/lan-sync` lands on `develop` and 1.5.0 is cut, the fork's next `Builds` entry (1.5.0 /
+**18**) must carry, in the MR description and the yml note, the four permissions the feature adds
+(`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`) and point
+at the in-app consent screen — off by default, nothing listens until a parent taps, opt-in sync to a
+paired phone over the parent's own Wi-Fi, revocable and forgettable at any time. No build blocks
+change: no new dependency (`crypto`/`pointycastle` were already in `pubspec.lock`), no
+build-script edit, so reproducibility is untouched. `changelogs/18.txt` in all three locales
+already names the feature (fastlane tree, this repo).
+
+---
+
 ## Earlier: 2026-11-26 — build **17** prepared, tag pending
 
 `com.pvjio.mamadera.yml` in this directory now carries one `Builds` entry

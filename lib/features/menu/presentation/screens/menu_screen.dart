@@ -216,6 +216,18 @@ class MenuScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppTheme.spacingMd),
+              // B3: the LAN entry point, a tile like any other — because the
+              // consent question is asked **inside** the screen. The menu is not
+              // the place a network feature turns itself on, and it is not the
+              // place a parent first learns what that feature does.
+              ListTile(
+                leading: const Icon(Icons.devices_other_outlined),
+                title: Text(context.l.menuTileSync),
+                subtitle: Text(context.l.menuTileSyncHelp),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/sync'),
+              ),
+              const SizedBox(height: AppTheme.spacingMd),
               _buildResetDatabaseTile(context, ref),
             ],
           ),

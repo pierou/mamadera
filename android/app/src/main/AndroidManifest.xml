@@ -6,6 +6,24 @@
     <!-- Exact-alarm scheduling for reminder notifications (API 33+, reminder-class
          exemption). -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <!-- B3 LAN sync (opt-in, off by default). Nothing here is a runtime permission:
+         a phone on the same Wi-Fi needs no dialog, and none is asked.
+           INTERNET / ACCESS_NETWORK_STATE / ACCESS_WIFI_STATE — bind a TCP listener
+             and read the interface list discovery broadcasts over.
+           CHANGE_WIFI_MULTICAST_STATE — the multicast wake lock, held only for the
+             length of one discovery window (MainActivity), because Android drops
+             multicast while the device is idle and discovery would silently fail on
+             a phone lying screen-down.
+         No ACCESS_FINE_LOCATION: it became a requirement for Wi-Fi scan results, not
+         for multicast or for talking to a peer on the local network, and a newborn
+         tracker asking for where the baby is does not get to be convenient. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <!-- Wi-Fi is how sync works, and its absence is a reason to hide the feature —
+         not a reason to refuse the app on a tablet that has no radio. -->
+    <uses-feature android:name="android.hardware.wifi" android:required="false"/>
     <application
         android:label="Mamadera"
         android:name="${applicationName}"

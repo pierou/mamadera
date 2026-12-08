@@ -60,10 +60,33 @@ typedef BackupReader = Future<String?> Function();
 /// The plugin call lives here, in the widget: the controller only ever
 /// receives a JSON string, so it needs no platform fake in tests.
 class ImportDataDialog extends ConsumerStatefulWidget {
-  const ImportDataDialog({super.key, this.readBackup});
+  const ImportDataDialog({
+    super.key,
+    this.readBackup,
+    this.peerDocumentJson,
+  });
 
   /// Overrides how the file is obtained (tests). Null uses the OS picker.
   final BackupReader? readBackup;
+
+  /// A document already in hand — the one a paired device just sent over the
+  /// local network (B3). Set it and the dialog skips both the OS picker and the
+  /// destructive warning, and reviews the document through **this** dialog's
+  /// own merge path: same counts screen, same mapping screen, same single
+  /// transaction, same invalidation.
+  ///
+  /// Two consequences, both deliberate:
+  ///
+  /// * a peer document is never offered as a *restore*. The replace mode would
+  ///   let one phone on the Wi-Fi wipe another's history with a single sync,
+  ///   which is not what pairing consent means;
+  /// * an empty local database still takes the restore summary, which is the
+  ///   §7.1 rule this dialog already applies to files.
+  ///
+  /// This is also why there is no second merge UI for sync: a peer document and
+  /// a file document reach [ImportController.inspectFile] as the same JSON
+  /// string, so a fix to the merge review cannot miss one of the two paths.
+  final String? peerDocumentJson;
 
   @override
   ConsumerState<ImportDataDialog> createState() => _ImportDataDialogState();
@@ -81,6 +104,55 @@ class _ImportDataDialogState extends ConsumerState<ImportDataDialog> {
   /// The mapping screen's working selections: file profile id → local profile
   /// id, or [_importAsNew]. Pre-filled from the stored and suggested aliases.
   final Map<String, String> _selections = {};
+
+  @override
+  void initState() {
+    super.initState();
+    final supplied = widget.peerDocumentJson;
+    if (supplied == null) return;
+    // After the first frame: the inspection reads providers, and a provider read
+    // during initState is a build-time side effect waiting to happen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _inspectSupplied(supplied);
+    });
+  }
+
+  /// The peer-document entry: no picker, no mode choice, merge only.
+  Future<void> _inspectSupplied(String json) async {
+    setState(() => _phase = _ImportPhase.busy);
+    final outcome =
+        await ref.read(importControllerProvider.notifier).inspectFile(json);
+    if (!mounted) return;
+    switch (outcome) {
+      case ImportSummaryReady(:final counts):
+        final mergeData =
+            await ref.read(importControllerProvider.notifier).prepareMerge();
+        if (!mounted) return;
+        if (mergeData != null && mergeData.localNonEmpty) {
+          setState(() {
+            _counts = counts;
+            _mergeData = mergeData;
+          });
+          // Straight to the mapping question, or straight to the merge when the
+          // aliases already answer it — the same rule `_chooseMode` applies.
+          _chooseMode(merge: true);
+        } else {
+          // Nothing to merge into: the shipped empty-database rule, unchanged.
+          setState(() {
+            _counts = counts;
+            _mergeData = null;
+            _phase = _ImportPhase.summary;
+          });
+        }
+      case ImportRejected():
+      case ImportFailed():
+        _showResult(outcome);
+      case ImportIdle():
+      case ImportSuccess():
+      case MergeSuccess():
+        _showResult(const ImportFailed());
+    }
+  }
 
   Future<void> _chooseFile() async {
     setState(() => _phase = _ImportPhase.busy);

@@ -6,3 +6,4 @@ New Features
 - Make a restore all-or-nothing: if any row fails, nothing is written
 - Refuse an export file the importer cannot read safely, instead of importing part of it
 - Keep deletions intact across exports and imports: what you deleted stays deleted
+- Add optional encrypted sync between two phones you pair on your own Wi-Fi — off by default, nothing automatic, and every merge is reviewed by you before anything is written
