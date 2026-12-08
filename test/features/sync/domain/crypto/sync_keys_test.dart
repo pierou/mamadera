@@ -53,8 +53,7 @@ void main() {
       // that must not, and the library does not make it.
       final mine = generateEphemeralKeyPair();
       final peer = generateEphemeralKeyPair().publicKey;
-      final notOnCurve = Uint8List.fromList(peer)
-        ..[64] = peer[64] ^ 0x01;
+      final notOnCurve = Uint8List.fromList(peer)..[64] = peer[64] ^ 0x01;
 
       expect(
         () => ephemeralSharedSecret(mine: mine, peerPublicKey: notOnCurve),
@@ -86,8 +85,10 @@ void main() {
       final nonceA = _fill(16, 0x11);
       final nonceB = _fill(16, 0x22);
 
-      final secretA = ephemeralSharedSecret(mine: a, peerPublicKey: b.publicKey);
-      final secretB = ephemeralSharedSecret(mine: b, peerPublicKey: a.publicKey);
+      final secretA =
+          ephemeralSharedSecret(mine: a, peerPublicKey: b.publicKey);
+      final secretB =
+          ephemeralSharedSecret(mine: b, peerPublicKey: a.publicKey);
 
       final keysA = SyncKeySet.derive(
         ikm: secretA,

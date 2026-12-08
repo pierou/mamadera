@@ -245,7 +245,8 @@ enum RejectionCode {
   /// Anything else the peer would rather not itemise.
   unspecified;
 
-  static RejectionCode fromWire(String value) => RejectionCode.values.firstWhere(
+  static RejectionCode fromWire(String value) =>
+      RejectionCode.values.firstWhere(
         (code) => code.wireName == value,
         orElse: () => RejectionCode.unspecified,
       );

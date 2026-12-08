@@ -226,57 +226,8 @@ class _SocketSyncSession implements SyncSession {
     ));
 
     final revealed = await _receive();
-    if (revealed is! HelloMessage) {
-      throw const SyncFailure(
-        SyncFailureReason.malformedMessage,
-        detail: 'expected hello',
-      );
-    }
-
-    // The hello must be the one that was committed to — checked before anything is
-    // derived from it, and before its self-chosen label or id is shown or stored.
-    // A mismatch means the bytes changed between the commitment and the reveal, or
-    // that the commitment was never a commitment to anything.
-    if (!_commitmentMatches(commitment.commitmentBase64, revealed)) {
-      await _sendSafely(
-        const RejectionMessage(reason: RejectionCode.malformedHello),
-      );
-      throw const SyncFailure(
-        SyncFailureReason.authenticationFailed,
-        detail: 'commitment mismatch',
-      );
-    }
-    final hello = revealed;
-    if (hello.peerProtocolVersion != SyncWireMessage.protocolVersion) {
-      await _sendSafely(const RejectionMessage(reason: RejectionCode.versionMismatch));
-      throw SyncFailure(
-        SyncFailureReason.unsupportedVersion,
-        detail: 'peer protocol ${hello.peerProtocolVersion}',
-      );
-    }
-    // A device id is a UUID, ours included, and it is the identity the pairing is
-    // stored under. Accepting an arbitrary string here would let a stranger claim
-    // the empty id (which `PeerPairing.fromMap` later drops, so the pairing
-    // vanishes) or, worse, the *real* peer's id — and `savePairing` replaces
-    // without asking, so a legitimate pairing would be quietly overwritten.
-    if (!isUuid(hello.deviceId)) {
-      await _sendSafely(
-        const RejectionMessage(reason: RejectionCode.malformedHello),
-      );
-      throw const SyncFailure(
-        SyncFailureReason.malformedPublicKey,
-        detail: 'peer id is not a uuid',
-      );
-    }
-    _peerLabel = hello.label;
-    if (hello.deviceId == _identity.deviceId) {
-      // Two windows on the same install: a phone cannot pair with itself, and a
-      // session that got this far would store a pairing keyed on its own id.
-      throw const SyncFailure(
-        SyncFailureReason.peerRejected,
-        detail: 'same device id',
-      );
-    }
+    final hello = await _verifyPeerHello(this, revealed,
+        committedBase64: commitment.commitmentBase64);
 
     final Uint8List ecdhSecret;
     try {
@@ -329,9 +280,7 @@ class _SocketSyncSession implements SyncSession {
         peerLabel: hello.label,
       ));
       if (!await _awaitCodeDecision()) {
-        final peerReason = _peerReject.isCompleted
-            ? _peerReject.future
-            : null;
+        final peerReason = _peerReject.isCompleted ? _peerReject.future : null;
         if (peerReason == null) {
           await _sendSafely(
             const RejectionMessage(reason: RejectionCode.codeDeclined),
@@ -354,14 +303,16 @@ class _SocketSyncSession implements SyncSession {
       await _sendSafely(
         const RejectionMessage(reason: RejectionCode.unknownDevice),
       );
-      throw const SyncFailure(SyncFailureReason.peerRejected, detail: 'peer id');
+      throw const SyncFailure(SyncFailureReason.peerRejected,
+          detail: 'peer id');
     }
 
     await _send(ConfirmMessage(macBase64: base64Encode(keys.confirmMac())));
     final confirm = await _receive();
     if (confirm is! ConfirmMessage ||
         !keys.verifyPeerMac(base64Decode(confirm.macBase64))) {
-      await _sendSafely(const RejectionMessage(reason: RejectionCode.unspecified));
+      await _sendSafely(
+          const RejectionMessage(reason: RejectionCode.unspecified));
       throw const SyncFailure(SyncFailureReason.authenticationFailed);
     }
 
@@ -697,9 +648,8 @@ class _SocketSyncSession implements SyncSession {
     // FrameAssembler before it knows which kind of frame it has. Without it the
     // hello's own `{\u0022ty` reads as a two-billion-byte length and the pairing
     // dies at `payloadTooLarge` before a code is ever shown.
-    final bytes = sealer == null
-        ? FrameAssembler.prefix(payload)
-        : sealer.seal(payload);
+    final bytes =
+        sealer == null ? FrameAssembler.prefix(payload) : sealer.seal(payload);
     await _pipe?.send(bytes);
   }
 
@@ -735,7 +685,9 @@ class _SocketSyncSession implements SyncSession {
     _windowTimer?.cancel();
     _windowTimer = null;
     if (!_codeDecision.isCompleted) _codeDecision.complete(false);
-    if (!_peerReject.isCompleted) _peerReject.complete(RejectionCode.unspecified);
+    if (!_peerReject.isCompleted) {
+      _peerReject.complete(RejectionCode.unspecified);
+    }
     _frameWatchdog?.cancel();
     _frameWatchdog = null;
     await _inboundSubscription?.cancel();

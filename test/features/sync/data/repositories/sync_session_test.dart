@@ -19,11 +19,13 @@ import '../../support/session_rig.dart';
 
 void main() {
   group('pairing ceremony', () {
-    test('pairing stores one pairing on each side and both codes match', () async {
+    test('pairing stores one pairing on each side and both codes match',
+        () async {
       final rig = DeviceRig(hostId: hostUuid, joinerId: joinerUuid);
 
       final hostSession = await rig.hostRepository.hostPairing();
-      final joinerSession = await rig.joinerRepository.joinPairing(testEndpoint);
+      final joinerSession =
+          await rig.joinerRepository.joinPairing(testEndpoint);
       expect(hostSession, isNotNull);
       expect(joinerSession, isNotNull);
 
@@ -86,7 +88,8 @@ void main() {
       final rig = DeviceRig(hostId: hostUuid, joinerId: joinerUuid);
 
       final hostSession = await rig.hostRepository.hostPairing();
-      final joinerSession = await rig.joinerRepository.joinPairing(testEndpoint);
+      final joinerSession =
+          await rig.joinerRepository.joinPairing(testEndpoint);
       expect(hostSession, isNotNull);
       expect(joinerSession, isNotNull);
 
@@ -118,7 +121,8 @@ void main() {
       final rig = DeviceRig(hostId: sameUuid, joinerId: sameUuid);
 
       final hostSession = await rig.hostRepository.hostPairing();
-      final joinerSession = await rig.joinerRepository.joinPairing(testEndpoint);
+      final joinerSession =
+          await rig.joinerRepository.joinPairing(testEndpoint);
       expect(hostSession, isNotNull);
       expect(joinerSession, isNotNull);
 
@@ -207,7 +211,9 @@ void main() {
       expect(joinerLog.events.whereType<SessionPeerDocument>(), isEmpty);
     });
 
-    test('a sync delivers the peer document intact and only after the MAC verifies', () async {
+    test(
+        'a sync delivers the peer document intact and only after the MAC verifies',
+        () async {
       final rig = DeviceRig(hostId: hostUuid, joinerId: joinerUuid);
       await pairBoth(rig);
 
@@ -253,25 +259,21 @@ void main() {
       );
 
       // Each side received the other's document, byte-exact.
-      final hostReceived = hostLog.events
-          .whereType<SessionPeerDocument>()
-          .single;
+      final hostReceived =
+          hostLog.events.whereType<SessionPeerDocument>().single;
       expect(hostReceived.documentJson, joinerDocument);
-      final joinerReceived = joinerLog.events
-          .whereType<SessionPeerDocument>()
-          .single;
+      final joinerReceived =
+          joinerLog.events.whereType<SessionPeerDocument>().single;
       expect(joinerReceived.documentJson, hostDocument);
 
       // The send events carry the real byte counts, and each builder ran
       // exactly once — after the MAC had verified, which is what the
       // not-paired test above pins from the other side.
-      final hostSending = hostLog.events
-          .whereType<SessionSendingDocument>()
-          .single;
+      final hostSending =
+          hostLog.events.whereType<SessionSendingDocument>().single;
       expect(hostSending.bytes, utf8.encode(hostDocument).length);
-      final joinerSending = joinerLog.events
-          .whereType<SessionSendingDocument>()
-          .single;
+      final joinerSending =
+          joinerLog.events.whereType<SessionSendingDocument>().single;
       expect(joinerSending.bytes, utf8.encode(joinerDocument).length);
       expect(hostBuilds, 1);
       expect(joinerBuilds, 1);
@@ -336,4 +338,3 @@ void main() {
     });
   });
 }
-

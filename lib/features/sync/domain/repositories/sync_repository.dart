@@ -57,7 +57,8 @@ abstract class SyncRepository {
   /// `buildDocument` is called once, after the peer has proven it holds the
   /// pairing key — never before, so a stranger on the network cannot make this
   /// phone read its own database.
-  Future<SyncSession?> hostSync(PeerPairing peer, DocumentBuilder buildDocument);
+  Future<SyncSession?> hostSync(
+      PeerPairing peer, DocumentBuilder buildDocument);
 
   /// The connecting half of a sync with an already-paired device.
   Future<SyncSession?> joinSync(

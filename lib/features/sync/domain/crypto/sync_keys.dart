@@ -255,12 +255,14 @@ Uint8List helloCommitment({
   required Uint8List publicKey,
 }) =>
     Uint8List.fromList(
-      sha256.convert(
-        utf8.encode(
-          'mamadera-sync-commit-v1|$deviceId|'
-          '${base64Encode(nonce)}|${base64Encode(publicKey)}',
-        ),
-      ).bytes,
+      sha256
+          .convert(
+            utf8.encode(
+              'mamadera-sync-commit-v1|$deviceId|'
+              '${base64Encode(nonce)}|${base64Encode(publicKey)}',
+            ),
+          )
+          .bytes,
     );
 
 class SessionTranscript {
@@ -294,9 +296,11 @@ class SessionTranscript {
     ]..sort();
 
     return Uint8List.fromList(
-      sha256.convert(
-        utf8.encode('mamadera-sync-transcript-v1\n${groups.join('\n')}'),
-      ).bytes,
+      sha256
+          .convert(
+            utf8.encode('mamadera-sync-transcript-v1\n${groups.join('\n')}'),
+          )
+          .bytes,
     );
   }
 

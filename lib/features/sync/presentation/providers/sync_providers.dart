@@ -200,9 +200,8 @@ class SyncSessionController extends Notifier<SyncFlowState> {
   Future<void> startPairing({required bool host, SyncEndpoint? endpoint}) {
     return _start(
       host: host,
-      create: (repository) => host
-          ? repository.hostPairing()
-          : repository.joinPairing(endpoint!),
+      create: (repository) =>
+          host ? repository.hostPairing() : repository.joinPairing(endpoint!),
     );
   }
 
@@ -252,7 +251,9 @@ class SyncSessionController extends Notifier<SyncFlowState> {
   /// Back to a blank slate, once the parent has read the outcome.
   void acknowledge() {
     final current = state;
-    if (current is FlowDone || current is FlowFailed || current is FlowPeerReady) {
+    if (current is FlowDone ||
+        current is FlowFailed ||
+        current is FlowPeerReady) {
       state = const FlowIdle();
     }
   }

@@ -29,7 +29,8 @@ class DiscoveredPeer {
   final DateTime seenAtUtc;
 
   /// What the screen lists this as, before the handshake has a name for it.
-  String get placeholderLabel => 'Mamadera ····${token.length >= 4 ? token.substring(token.length - 4) : token}';
+  String get placeholderLabel =>
+      'Mamadera ····${token.length >= 4 ? token.substring(token.length - 4) : token}';
 
   /// No label, no key: the token is not secret but it is still not printed next
   /// to peer content, so this stays a one-line description.
