@@ -26,7 +26,8 @@ import '../../domain/repositories/pairing_repository.dart';
 /// Key material and the flag live in one JSON value per concern; the number of
 /// pairings is one, so there is nothing to index and nothing to query.
 class PairingRepositoryImpl implements PairingRepository {
-  PairingRepositoryImpl({FlutterSecureStorage? secureStorage, String? deviceLabel})
+  PairingRepositoryImpl(
+      {FlutterSecureStorage? secureStorage, String? deviceLabel})
       : _storage = secureStorage ?? const FlutterSecureStorage(),
         _defaultLabel = deviceLabel;
 

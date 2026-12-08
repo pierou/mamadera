@@ -210,8 +210,7 @@ class BeaconDiscovery implements PeerDiscovery {
     final cutoff = DateTime.now().toUtc().subtract(SyncLimits.beaconLifetime);
     final peers = found.values.where((peer) => peer.seenAtUtc.isAfter(cutoff));
     // Stable order for the list, so a row does not jump under a thumb.
-    return peers.toList()
-      ..sort((a, b) => a.token.compareTo(b.token));
+    return peers.toList()..sort((a, b) => a.token.compareTo(b.token));
   }
 
   /// Parses one beacon, or returns null for anything that is not ours.
@@ -282,4 +281,3 @@ class BeaconDiscovery implements PeerDiscovery {
         ttl: ttl,
       );
 }
-

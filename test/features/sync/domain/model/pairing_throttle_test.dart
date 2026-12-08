@@ -8,10 +8,13 @@ void main() {
       final start = DateTime.utc(2026, 12, 7, 12);
 
       expect(throttle.tryAcquire(start), isTrue);
-      expect(throttle.tryAcquire(start.add(const Duration(seconds: 1))), isTrue);
-      expect(throttle.tryAcquire(start.add(const Duration(seconds: 2))), isTrue);
+      expect(
+          throttle.tryAcquire(start.add(const Duration(seconds: 1))), isTrue);
+      expect(
+          throttle.tryAcquire(start.add(const Duration(seconds: 2))), isTrue);
       // The fourth attempt inside the same minute is the first refusal.
-      expect(throttle.tryAcquire(start.add(const Duration(seconds: 3))), isFalse);
+      expect(
+          throttle.tryAcquire(start.add(const Duration(seconds: 3))), isFalse);
       expect(throttle.recentAttempts, 3);
     });
 
@@ -23,7 +26,8 @@ void main() {
       final start = DateTime.utc(2026, 12, 7, 12);
 
       expect(throttle.tryAcquire(start), isTrue);
-      expect(throttle.tryAcquire(start.add(const Duration(seconds: 30))), isTrue);
+      expect(
+          throttle.tryAcquire(start.add(const Duration(seconds: 30))), isTrue);
       expect(
         throttle.tryAcquire(start.add(const Duration(seconds: 40))),
         isFalse,
@@ -45,16 +49,20 @@ void main() {
     test('a refused attempt does not push the refusal further out', () {
       // If refusals were recorded, a flood would keep the window full forever
       // even after the attacker stopped: the refusal must be inert.
-      final throttle = PairingThrottle(maxPerWindow: 1, window: const Duration(seconds: 10));
+      final throttle =
+          PairingThrottle(maxPerWindow: 1, window: const Duration(seconds: 10));
       final start = DateTime.utc(2026, 12, 7, 12);
 
       expect(throttle.tryAcquire(start), isTrue);
-      expect(throttle.tryAcquire(start.add(const Duration(seconds: 5))), isFalse);
-      expect(throttle.tryAcquire(start.add(const Duration(seconds: 8))), isFalse);
+      expect(
+          throttle.tryAcquire(start.add(const Duration(seconds: 5))), isFalse);
+      expect(
+          throttle.tryAcquire(start.add(const Duration(seconds: 8))), isFalse);
       expect(throttle.recentAttempts, 1, reason: 'refusals record nothing');
 
       // 11 s after the accepted attempt it has expired, and the next one lands.
-      expect(throttle.tryAcquire(start.add(const Duration(seconds: 11))), isTrue);
+      expect(
+          throttle.tryAcquire(start.add(const Duration(seconds: 11))), isTrue);
     });
 
     test('the default cap is the one SyncLimits documents', () {

@@ -43,7 +43,8 @@ class SocketSyncTransport implements SyncTransport {
   Future<SyncListener> listen() async {
     final ServerSocket server;
     try {
-      server = await ServerSocket.bind(InternetAddress.anyIPv4, 0, shared: false);
+      server =
+          await ServerSocket.bind(InternetAddress.anyIPv4, 0, shared: false);
     } on Object catch (error) {
       throw SyncFailure(
         SyncFailureReason.transportFailed,
@@ -94,7 +95,8 @@ class _ServerSocketListener implements SyncListener {
   @override
   Future<SyncPipe> nextPeer() {
     if (_closed) {
-      throw const SyncFailure(SyncFailureReason.cancelled, detail: 'listener closed');
+      throw const SyncFailure(SyncFailureReason.cancelled,
+          detail: 'listener closed');
     }
     final completer = Completer<SyncPipe>();
     void accept(Socket socket) {

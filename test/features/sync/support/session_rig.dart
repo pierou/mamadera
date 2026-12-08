@@ -20,7 +20,8 @@ import 'package:mamadera/features/sync/domain/repositories/sync_repository.dart'
 
 import 'memory_pipe.dart';
 
-const SyncEndpoint testEndpoint = SyncEndpoint(host: 'memory.peer', port: 42000);
+const SyncEndpoint testEndpoint =
+    SyncEndpoint(host: 'memory.peer', port: 42000);
 
 const String hostDocument =
     '{"exportFormatVersion":6,"baby":{"name":"miam"},"trackingEvents":[]}';
@@ -68,7 +69,8 @@ class DeviceRig {
             ),
         joinerPairings = joinerPairings ??
             FakePairingRepository(
-              identity: LocalDeviceIdentity(deviceId: joinerId, label: 'Joiner'),
+              identity:
+                  LocalDeviceIdentity(deviceId: joinerId, label: 'Joiner'),
             ),
         network = network ?? FakeNetwork() {
     hostRepository = SyncRepositoryImpl(
@@ -270,8 +272,7 @@ String _describeEvent(SyncSessionEvent event) {
 }
 
 /// One pending [SessionEventLog.waitFor]: the event it wants and where to put it.
-typedef _Waiter =
-    ({
-      bool Function(SyncSessionEvent) predicate,
-      Completer<SyncSessionEvent> completer,
-    });
+typedef _Waiter = ({
+  bool Function(SyncSessionEvent) predicate,
+  Completer<SyncSessionEvent> completer,
+});

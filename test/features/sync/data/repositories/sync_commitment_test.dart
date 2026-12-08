@@ -84,7 +84,8 @@ void main() {
       );
 
       final hostSession = await rig.hostRepository.hostPairing();
-      final joinerSession = await rig.joinerRepository.joinPairing(testEndpoint);
+      final joinerSession =
+          await rig.joinerRepository.joinPairing(testEndpoint);
       expect(hostSession, isNotNull);
       expect(joinerSession, isNotNull);
 
@@ -110,7 +111,8 @@ void main() {
         await joinerLog.terminal(),
         isA<SessionFailed>()
             .having((e) => e.reason, 'reason', SyncFailureReason.peerRejected)
-            .having((e) => e.rejection, 'rejection', contains('malformedHello')),
+            .having(
+                (e) => e.rejection, 'rejection', contains('malformedHello')),
       );
 
       expect(rig.hostPairings.savePairingCalls, isEmpty);
@@ -136,7 +138,8 @@ class _HelloNonceSwapper implements SyncPipe {
       await _inner.send(bytes);
       return;
     }
-    final length = (bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3];
+    final length =
+        (bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3];
     if (length + 4 != bytes.length) {
       await _inner.send(bytes);
       return;
@@ -155,7 +158,8 @@ class _HelloNonceSwapper implements SyncPipe {
     }
 
     final edited = Map<String, dynamic>.of(frame)
-      ..['nonce'] = base64Encode(Uint8List.fromList(List<int>.filled(16, 0x77)));
+      ..['nonce'] =
+          base64Encode(Uint8List.fromList(List<int>.filled(16, 0x77)));
     final body = utf8.encode(jsonEncode(edited));
     final out = Uint8List(4 + body.length);
     out

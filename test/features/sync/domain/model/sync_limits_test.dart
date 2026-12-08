@@ -23,8 +23,7 @@ void main() {
     // inside the JSON envelope, plus the AEAD nonce and tag and the length
     // prefix. If this ever fails, `maxFrameBytes` is too small for a legal
     // document — the transport would refuse its own payload.
-    final sealedWorstCase =
-        (SyncLimits.maxDocumentBytes * 4 / 3).ceil() + 64;
+    final sealedWorstCase = (SyncLimits.maxDocumentBytes * 4 / 3).ceil() + 64;
 
     expect(
       SyncLimits.maxFrameBytes,

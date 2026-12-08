@@ -140,22 +140,19 @@ void main() {
 
     expect(
       await hostLog.terminal(),
-      isA<SessionFinished>()
-          .having(
-            (e) => e.outcome,
-            'outcome',
-            SyncSessionOutcome.documentDelivered,
-          ),
+      isA<SessionFinished>().having(
+        (e) => e.outcome,
+        'outcome',
+        SyncSessionOutcome.documentDelivered,
+      ),
     );
     expect(
       await joinerLog.terminal(),
-      isA<SessionFinished>()
-          .having((e) => e.outcome, 'outcome', SyncSessionOutcome.documentDelivered),
+      isA<SessionFinished>().having(
+          (e) => e.outcome, 'outcome', SyncSessionOutcome.documentDelivered),
     );
-    final delivered = joinerLog.events
-        .whereType<SessionPeerDocument>()
-        .single
-        .documentJson;
+    final delivered =
+        joinerLog.events.whereType<SessionPeerDocument>().single.documentJson;
     expect(
       delivered,
       _equivalenceDocument,
@@ -202,14 +199,16 @@ void main() {
 /// purpose — its ops carry row objects — so the comparison is written once,
 /// here, and reads as the contract it is.
 String _summary(MergePlan plan) {
-  final counters = plan.counters.byTable.entries.map(
-    (entry) =>
-        '${entry.key.name}:${entry.value.inserted},${entry.value.updated},'
-        '${entry.value.restored},${entry.value.tombstoned},'
-        '${entry.value.conflictsLocalWins},${entry.value.conflictsFileWins},'
-        '${entry.value.skippedDuplicates},${entry.value.skippedTombstones},'
-        '${entry.value.skippedSatellites}',
-  ).toList()
+  final counters = plan.counters.byTable.entries
+      .map(
+        (entry) =>
+            '${entry.key.name}:${entry.value.inserted},${entry.value.updated},'
+            '${entry.value.restored},${entry.value.tombstoned},'
+            '${entry.value.conflictsLocalWins},${entry.value.conflictsFileWins},'
+            '${entry.value.skippedDuplicates},${entry.value.skippedTombstones},'
+            '${entry.value.skippedSatellites}',
+      )
+      .toList()
     ..sort();
 
   String rowId(Object row) {
@@ -223,15 +222,23 @@ String _summary(MergePlan plan) {
   final ops = <String>[
     ...plan.profileInserts.map((o) => 'pi:${o.row.id}->${o.targetId}'),
     ...plan.profileUpdates.map((o) => 'pu:${o.row.id}@${o.targetLocalId}'),
-    ...plan.eventOps.map((o) => 'ev:${o.outcome.name}:${rowId(o.row)}:${o.targetBabyId}'),
-    ...plan.measurementOps.map((o) => 'me:${o.outcome.name}:${rowId(o.row)}:${o.targetBabyId}'),
-    ...plan.reminderOps.map((o) => 'cr:${o.outcome.name}:${rowId(o.row)}:${o.targetBabyId}'),
-    ...plan.settingsOps.map((o) => 'st:${o.row.babyId}:${o.row.itemId}->${o.finalItemId}'),
-    ...plan.dismissalOps.map((o) => 'di:${o.row.babyId}:${o.row.itemId}->${o.finalItemId}'),
-    ...plan.completionOps.map((o) => 'co:${o.row.babyId}:${o.row.itemId}->${o.finalItemId}'),
+    ...plan.eventOps
+        .map((o) => 'ev:${o.outcome.name}:${rowId(o.row)}:${o.targetBabyId}'),
+    ...plan.measurementOps
+        .map((o) => 'me:${o.outcome.name}:${rowId(o.row)}:${o.targetBabyId}'),
+    ...plan.reminderOps
+        .map((o) => 'cr:${o.outcome.name}:${rowId(o.row)}:${o.targetBabyId}'),
+    ...plan.settingsOps
+        .map((o) => 'st:${o.row.babyId}:${o.row.itemId}->${o.finalItemId}'),
+    ...plan.dismissalOps
+        .map((o) => 'di:${o.row.babyId}:${o.row.itemId}->${o.finalItemId}'),
+    ...plan.completionOps
+        .map((o) => 'co:${o.row.babyId}:${o.row.itemId}->${o.finalItemId}'),
   ]..sort();
 
-  final satellites = plan.customSatelliteUuids.entries.map((e) => '${e.key}:${e.value}').toList()
+  final satellites = plan.customSatelliteUuids.entries
+      .map((e) => '${e.key}:${e.value}')
+      .toList()
     ..sort();
 
   return '[${counters.join('|')}]#${plan.counters.profilesMapped}#'

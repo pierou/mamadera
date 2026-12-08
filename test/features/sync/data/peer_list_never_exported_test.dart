@@ -67,8 +67,8 @@ void main() {
   });
 
   test('the export document has exactly the known sections', () async {
-    final doc = jsonDecode(await exporter.buildExportJson())
-        as Map<String, dynamic>;
+    final doc =
+        jsonDecode(await exporter.buildExportJson()) as Map<String, dynamic>;
 
     expect(doc.keys.toSet(), _expectedSections);
     for (final key in doc.keys) {

@@ -68,7 +68,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('while sync is off, only the consent is reachable', (tester) async {
+  testWidgets('while sync is off, only the consent is reachable',
+      (tester) async {
     final pairings = FakePairingRepository(
       identity: const LocalDeviceIdentity(deviceId: 'device-a', label: 'Host'),
       enabled: false,
@@ -92,7 +93,8 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Activer la synchronisation d\'appareils'), findsOneWidget);
+    expect(
+        find.text('Activer la synchronisation d\'appareils'), findsOneWidget);
 
     // The pairing UI is not merely disabled — it is absent. There is no button
     // to press into a socket.
@@ -106,7 +108,8 @@ void main() {
     expect(discovery.sweepCalls, 0);
   });
 
-  testWidgets('activating reveals the device sections and still listens to nothing',
+  testWidgets(
+      'activating reveals the device sections and still listens to nothing',
       (tester) async {
     final pairings = FakePairingRepository(
       identity: const LocalDeviceIdentity(deviceId: 'device-a', label: 'Host'),
@@ -137,7 +140,8 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Aucun appareil appairé pour l\'instant.'), findsOneWidget);
+    expect(
+        find.text('Aucun appareil appairé pour l\'instant.'), findsOneWidget);
 
     // Activation writes a flag. It does not bind a port, advertise a beacon or
     // sweep the network: the first packet waits for the first button press.
@@ -189,7 +193,8 @@ void main() {
 
     expect(pairings.revokePairingCalls, [peerId]);
     expect(find.text('Téléphone de Papa'), findsNothing);
-    expect(find.text('Aucun appareil appairé pour l\'instant.'), findsOneWidget);
+    expect(
+        find.text('Aucun appareil appairé pour l\'instant.'), findsOneWidget);
   });
 
   testWidgets('the search lists what discovery found, and nothing dialled yet',

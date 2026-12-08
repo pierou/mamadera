@@ -34,10 +34,8 @@ void main() {
 
     test('the length prefix is the body length, big-endian', () {
       final frame = pair().sealer.seal(Uint8List(300));
-      final declared = (frame[0] << 24) |
-          (frame[1] << 16) |
-          (frame[2] << 8) |
-          frame[3];
+      final declared =
+          (frame[0] << 24) | (frame[1] << 16) | (frame[2] << 8) | frame[3];
 
       expect(declared, frame.length - 4);
       expect(declared, greaterThan(300)); // nonce + tag ride inside

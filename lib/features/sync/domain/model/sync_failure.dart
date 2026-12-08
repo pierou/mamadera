@@ -65,5 +65,6 @@ class SyncFailure implements Exception {
   final String? detail;
 
   @override
-  String toString() => 'SyncFailure(${reason.name}${detail == null ? '' : ': $detail'})';
+  String toString() =>
+      'SyncFailure(${reason.name}${detail == null ? '' : ': $detail'})';
 }

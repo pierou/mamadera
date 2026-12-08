@@ -55,9 +55,8 @@ class SyncScreen extends ConsumerWidget {
             ),
           ),
         ),
-        data: (data) => data.enabled
-            ? _EnabledView(status: data)
-            : const _ConsentView(),
+        data: (data) =>
+            data.enabled ? _EnabledView(status: data) : const _ConsentView(),
       ),
     );
   }
@@ -85,7 +84,8 @@ class _ConsentView extends ConsumerWidget {
         Text(
           l.syncConsentTitle,
           textAlign: TextAlign.center,
-          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+          style:
+              theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: AppTheme.spacingLg),
         Text(l.syncConsentLead, style: theme.textTheme.bodyMedium),
@@ -335,7 +335,8 @@ class _FlowCard extends ConsumerWidget {
                       ? l.syncSendingBytes(_humanBytes(sentBytes))
                       : l.syncExchanging),
             ),
-          FlowPeerReady(:final documentJson) => _ReviewPanel(documentJson: documentJson),
+          FlowPeerReady(:final documentJson) =>
+            _ReviewPanel(documentJson: documentJson),
           FlowDone(:final outcome) => _ResultPanel(
               message: outcome == SyncSessionOutcome.paired
                   ? l.syncDonePaired
@@ -391,7 +392,8 @@ class _Busy extends ConsumerWidget {
         Text(label, textAlign: TextAlign.center),
         const SizedBox(height: AppTheme.spacingSm),
         TextButton(
-          onPressed: () => ref.read(syncSessionControllerProvider.notifier).stop(),
+          onPressed: () =>
+              ref.read(syncSessionControllerProvider.notifier).stop(),
           child: Text(l.cancel),
         ),
       ],
@@ -514,9 +516,7 @@ class _ReviewPanel extends ConsumerWidget {
               barrierDismissible: false,
               builder: (_) => ImportDataDialog(peerDocumentJson: documentJson),
             );
-            ref
-                .read(syncSessionControllerProvider.notifier)
-                .acknowledge();
+            ref.read(syncSessionControllerProvider.notifier).acknowledge();
           },
           icon: const Icon(Icons.merge_rounded),
           label: Text(l.syncReviewButton),
@@ -547,7 +547,9 @@ class _ResultPanel extends ConsumerWidget {
     return Column(
       children: [
         Icon(
-          isError ? Icons.error_outline_rounded : Icons.check_circle_outline_rounded,
+          isError
+              ? Icons.error_outline_rounded
+              : Icons.check_circle_outline_rounded,
           color: isError ? theme.colorScheme.error : theme.colorScheme.primary,
         ),
         const SizedBox(height: AppTheme.spacingMd),
