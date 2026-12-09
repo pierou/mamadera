@@ -151,7 +151,10 @@ AES-256-GCM transport feeding the **shipped** merge path — a peer document is 
 `ImportDataDialog` as a file and can never reach the replace mode; pairings in secure storage,
 never in drift or the export (pinned by test); 78 sync tests including the §4 equivalence proof.
 What is left: the §5 emulator pass (two devices), the store-package regeneration at the release
-cut, and the F-Droid MR update. The
+cut, and the F-Droid MR update. **Phase B.5** (the merge trigger — opt-in automatic exchange behind
+a second switch, owner signatures 2026-12-08, plan in `docs/PLAN-sync-auto.md`) amended the mandate
+wording a second time: automatic *exchange* while both phones are in use, never in the background,
+and every merge still waits for the parent. The
 owner's design calls of 2026-12-06: **shared key exchanged at pairing** (ciphertext on the wire),
 **consent screen in Options at activation**. Phase A (manual merge over
 the share sheet) shipped in 1.5.0 and needed no mandate change at all (no network), which is precisely

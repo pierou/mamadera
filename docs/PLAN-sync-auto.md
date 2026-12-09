@@ -1,10 +1,10 @@
 # PLAN — Phase B.5: the merge trigger — opt-in automatic sync
 
-Status: **PROPOSED — decisions open for the owner.** One decision is already made by the owner
-(2026-12-08, recorded as D-AT3: the switch lives in the sync settings, next to the master consent).
-This document is the "merge trigger" session `docs/PLAN-sync-phase-b.md:11` reserved:
-*"the merge trigger and the release placement are not [decided], and are the point of the next
-session."*
+Status: **APPROVED and IMPLEMENTED on `feat/auto-sync` (2026-12-08).** D-AT1, D-AT2, D-AT4
+resolved by owner signature 2026-12-08 (recommendations as written); D-AT3 decided the same day.
+One correction recorded below (fact 1) while verifying the tree for the build — and one more found
+*by* the build: a drift custom statement's watch does not re-run at all unless the dependency set
+is declared (`readsFrom`); the reader declares it and the test pins it.
 
 Opened 2026-12-08, on `develop` @ `b0c3ac1` (post-#109), one day after Phase B merged.
 
@@ -29,10 +29,12 @@ must keep honest:
 
 ## 1. Verified state (read 2026-12-08, do not re-derive)
 
-1. **The session is transport-complete and idempotent.** `SyncSessionOutcome.nothingNew` exists
-   (`sync_providers.dart` `SessionNothingNew`): a session against a peer with nothing to exchange
-   ends cleanly. Over-triggering is safe by construction — the merge is LWW-union, re-running it
-   writes zero rows (`PLAN-sync-phase-a.md` §merge: "idempotent re-run = 0 writes").
+1. **The session is transport-complete and idempotent.** The merge is LWW-union and re-running it
+   writes zero rows (`PLAN-sync-phase-a.md` §merge: "idempotent re-run = 0 writes"), so
+   over-triggering is safe in outcomes. **Correction 2026-12-08 (build session):** `SessionNothingNew`
+   exists in the state machine (`sync_session.dart:87`) but **no code path emits it** — the session
+   always exchanges the whole document. Over-triggering is therefore not cheap: the staleness gate
+   (§D-AT6) must query the database, it cannot lean on the session to say "nothing to do".
 2. **`PeerPairing.lastSyncUtc` is stamped on document arrival, not on merge**
    (`sync_providers.dart:321-324`, deliberate: "whether the parent then merges the document is
    their decision, not part of the transfer"). Any staleness gate built on it must know this.
@@ -61,7 +63,7 @@ must keep honest:
 
 ## 2. Decisions
 
-### D-AT1 — Trigger shape (OPEN — recommendation below)
+### D-AT1 — Trigger shape (RESOLVED — (b)+(c), owner 2026-12-08)
 
 - **(a) Session per insert.** Rejected: a feeding burst is several inserts; each session is an
   mDNS browse + handshake + full-document exchange. Idempotent, but churny and battery-noisy for
@@ -79,7 +81,7 @@ must keep honest:
 (b)+(c) is the recommendation: per-event *feels* like (a) to a parent watching two phones, without
 the per-event cost.
 
-### D-AT2 — Does auto-sync also auto-merge? (OPEN — recommendation below)
+### D-AT2 — Does auto-sync also auto-merge? (RESOLVED — (a), owner 2026-12-08)
 
 - **(a) Transport auto, review manual (RECOMMENDED).** The session runs unattended; the arrived
   document raises the same shipped review dialog the button-triggered flow ends in — when the
@@ -112,7 +114,7 @@ Shape:
 - One switch for the feature, not per peer: Phase B is one pair at a time (§Out), so per-peer auto
   has no referent yet.
 
-### D-AT4 — Failure and quiet policy (OPEN — recommendation below)
+### D-AT4 — Failure and quiet policy (RESOLVED — (a), owner 2026-12-08)
 
 - **(a) Silent (RECOMMENDED).** Auto sessions fail without interruption: no toast, no dialog, no
   badge on failure. The peer tile keeps showing « last synced »; the next arm retries. A parent
@@ -168,7 +170,7 @@ accident in review.
 | presentation | debounce notifier test | burst of inserts ⇒ one attempt; quiet ⇒ one attempt; re-arm |
 | presentation | staleness gate test | no pairing / idle-busy / nothing-newer ⇒ no session; newer rows ⇒ one |
 | presentation | widget test | switch hidden when sync disabled; FR/ES/EN labels render |
-| session | rig test (reuses `memory_pipe.dart` / `session_rig.dart`) | auto-triggered exchange reaches `FlowPeerReady` with the review dialog, nothing written without it |
+| session | rig test (reuses `memory_pipe.dart` / `session_rig.dart`) | auto-triggered exchange reaches the review queue with the document, nothing written without it |
 | privacy | extend `peer_list_never_exported_test.dart` | the new flag never enters the export document |
 | emulator gate | release gate as always | manual entry path: log a feeding on phone A (two AVDs or device+emulator), open phone B, watch it arrive *without touching the sync button*; then kill B before review, reopen, confirm the §D-AT6 behaviour matches what this plan records |
 

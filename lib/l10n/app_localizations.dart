@@ -2239,8 +2239,20 @@ abstract class AppLocalizations {
   /// No description provided for @syncPeerSync.
   ///
   /// In fr, this message translates to:
-  /// **'Synchronizar'**
+  /// **'Synchroniser'**
   String get syncPeerSync;
+
+  /// No description provided for @syncAutoTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchronisation automatique'**
+  String get syncAutoTitle;
+
+  /// No description provided for @syncAutoSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Échange automatique des données tant que les deux téléphones sont en usage, sur le même réseau Wi-Fi. Jamais en arrière-plan ; chaque fusion attend toujours votre confirmation.'**
+  String get syncAutoSubtitle;
 
   /// No description provided for @syncPeerRevoke.
   ///

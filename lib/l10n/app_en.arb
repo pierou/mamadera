@@ -602,6 +602,8 @@
     }
   },
   "syncPeerSync": "Sync",
+  "syncAutoTitle": "Automatic sync",
+  "syncAutoSubtitle": "Exchange data automatically while both phones are in use, on the same Wi-Fi. Never in the background — every merge still waits for your confirmation.",
   "syncPeerRevoke": "Forget this device",
   "syncPeerRevokeTitle": "Forget {label}?",
   "@syncPeerRevokeTitle": {

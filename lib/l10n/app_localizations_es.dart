@@ -1215,6 +1215,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get syncPeerSync => 'Sincronizar';
 
   @override
+  String get syncAutoTitle => 'Sincronización automática';
+
+  @override
+  String get syncAutoSubtitle =>
+      'Intercambia datos automáticamente mientras ambos teléfonos están en uso, en la misma red Wi-Fi. Nunca en segundo plano: cada fusión sigue esperando su confirmación.';
+
+  @override
   String get syncPeerRevoke => 'Olvidar este dispositivo';
 
   @override

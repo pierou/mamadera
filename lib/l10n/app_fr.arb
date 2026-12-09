@@ -601,7 +601,9 @@
       }
     }
   },
-  "syncPeerSync": "Synchronizar",
+  "syncPeerSync": "Synchroniser",
+  "syncAutoTitle": "Synchronisation automatique",
+  "syncAutoSubtitle": "Échange automatique des données tant que les deux téléphones sont en usage, sur le même réseau Wi-Fi. Jamais en arrière-plan ; chaque fusion attend toujours votre confirmation.",
   "syncPeerRevoke": "Oublier cet appareil",
   "syncPeerRevokeTitle": "Oublier {label} ?",
   "@syncPeerRevokeTitle": {

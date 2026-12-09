@@ -398,6 +398,11 @@ state, measured against `3c58037`, now lives in [`docs/PLAN-sync-phase-a.md`](PL
   exchanges a shared key. This is a **deliberate amendment** to the mandate in `AGENTS.md`
   ("no network transport exists anywhere in the app") and needs a consent screen a parent cannot miss, plus
   a re-check of the F-Droid build story.
+* **Phase B.5 — the merge trigger, opt-in automatic exchange** (owner signatures 2026-12-08,
+  plan in `docs/PLAN-sync-auto.md`). A second switch, off by default, beside the master consent:
+  debounced exchange while both phones are in use + catch-up on app open, silent failures, and the
+  review dialog still the only writer. **Not** background sync — no honest implementation exists for
+  this app without a server (Phase C).
 * **Phase C — cloud/Drive/WebDAV. Recommended: no.** It trades the app's entire positioning (offline,
   zero telemetry, F-Droid) for a problem Phase A already solves.
 

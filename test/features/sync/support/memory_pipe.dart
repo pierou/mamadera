@@ -240,10 +240,19 @@ class FakePairingRepository implements PairingRepository {
   FakePairingRepository({
     required LocalDeviceIdentity identity,
     this.enabled = true,
+    this.autoEnabled = false,
   }) : _identity = identity;
 
   /// The consent switch, as [isSyncEnabled] reports it.
   bool enabled;
+
+  /// The automatic-exchange switch, as [isAutoSyncEnabled] reports it
+  /// (Phase B.5, D-AT3). Off by default, like the real store.
+  bool autoEnabled;
+
+  /// Every [markSynced] argument, in order: the « last synced » stamp is a
+  /// test observable, not just screen text.
+  final List<(String, DateTime)> markSyncedCalls = <(String, DateTime)>[];
 
   /// Every [savePairing] argument, in order.
   final List<PeerPairing> savePairingCalls = <PeerPairing>[];
@@ -260,6 +269,14 @@ class FakePairingRepository implements PairingRepository {
   @override
   Future<void> setSyncEnabled({required bool enabled}) async {
     this.enabled = enabled;
+  }
+
+  @override
+  Future<bool> isAutoSyncEnabled() async => autoEnabled;
+
+  @override
+  Future<void> setAutoSyncEnabled({required bool enabled}) async {
+    autoEnabled = enabled;
   }
 
   @override
@@ -302,6 +319,7 @@ class FakePairingRepository implements PairingRepository {
 
   @override
   Future<void> markSynced(String deviceId, DateTime syncedAtUtc) async {
+    markSyncedCalls.add((deviceId, syncedAtUtc));
     for (var i = 0; i < _stored.length; i++) {
       if (_stored[i].deviceId == deviceId) {
         _stored[i] = _stored[i].copyWith(lastSyncUtc: syncedAtUtc);

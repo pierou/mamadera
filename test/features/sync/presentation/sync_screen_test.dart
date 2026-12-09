@@ -221,12 +221,18 @@ void main() {
       network: network,
     );
 
+    final searchButton = find.text('Rechercher sur le réseau');
     await tester.scrollUntilVisible(
-      find.text('Rechercher sur le réseau'),
+      searchButton,
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Rechercher sur le réseau'));
+    // The automatic-sync tile (Phase B.5) sits above this button now, so the
+    // scroll stop can leave it half off-screen; a tap on a half-visible
+    // widget misses its hit test. Guarantee full visibility first.
+    await tester.ensureVisible(searchButton);
+    await tester.pumpAndSettle();
+    await tester.tap(searchButton);
     await tester.pumpAndSettle();
 
     expect(discovery.sweepCalls, 1);
