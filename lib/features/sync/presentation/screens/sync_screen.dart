@@ -12,6 +12,7 @@ import '../../domain/model/sync_failure.dart';
 import '../../domain/model/sync_session.dart';
 import '../../domain/repositories/sync_repository.dart';
 import '../providers/sync_providers.dart';
+import '../widgets/auto_sync_switch_tile.dart';
 
 /// Options → Sync devices: the consent screen, the paired devices, and the whole
 /// pairing and transfer ceremony (B3).
@@ -189,6 +190,10 @@ class _EnabledView extends ConsumerWidget {
         else
           for (final peer in status.peers)
             _PeerTile(peer: peer, busy: _flowIsBusy(flow)),
+        // Phase B.5: the automatic-exchange switch (D-AT3), beside the pairings
+        // it acts on. Own file so this screen stays a list of sections.
+        const AutoSyncSwitchTile(),
+        const SizedBox(height: AppTheme.spacingLg),
         _SectionHeader(
           title: l.syncPairNewTitle,
           description: l.syncPairNewDescription,

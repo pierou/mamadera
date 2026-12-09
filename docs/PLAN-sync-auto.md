@@ -1,8 +1,10 @@
 # PLAN — Phase B.5: the merge trigger — opt-in automatic sync
 
-Status: **APPROVED — decisions D-AT1, D-AT2, D-AT4 resolved by owner signature 2026-12-08
-(recommendations as written); D-AT3 decided the same day.** Implementation is the point of the
-next session. One correction recorded below (fact 1) while verifying the tree for the build.
+Status: **APPROVED and IMPLEMENTED on `feat/auto-sync` (2026-12-08).** D-AT1, D-AT2, D-AT4
+resolved by owner signature 2026-12-08 (recommendations as written); D-AT3 decided the same day.
+One correction recorded below (fact 1) while verifying the tree for the build — and one more found
+*by* the build: a drift custom statement's watch does not re-run at all unless the dependency set
+is declared (`readsFrom`); the reader declares it and the test pins it.
 
 Opened 2026-12-08, on `develop` @ `b0c3ac1` (post-#109), one day after Phase B merged.
 

@@ -14,6 +14,7 @@ import 'core/services/encryption_service.dart';
 import 'core/services/locale_service.dart';
 import 'core/theme.dart';
 import 'features/reminders/presentation/widgets/reminder_lifecycle_sync.dart';
+import 'features/sync/presentation/widgets/auto_sync_lifecycle.dart';
 import 'l10n/app_localizations.dart';
 
 Locale? _resolveLocale(AsyncValue<LocalePreference> localeState) {
@@ -66,10 +67,14 @@ class MyApp extends ConsumerWidget {
     final locale = _resolveLocale(ref.watch(localeProvider));
     final themeMode = _resolveThemeMode(ref);
 
-    // The app's single WidgetsBindingObserver: first-frame + resumed
-    // notification reconciliation (plan §3.1, M5).
+    // The app's lifecycle observers: the reminder reconciliation (plan §3.1,
+    // M5) wraps the tree, and the sync feature's automatic-exchange hooks
+    // (Phase B.5 — catch-up on resume, review dialog for arrived documents)
+    // wrap it inside that. Two observers, two features, no shared state.
     return ReminderLifecycleSyncWidget(
-      child: _buildRouterApp(ref: ref, locale: locale, themeMode: themeMode),
+      child: AutoSyncLifecycleWidget(
+        child: _buildRouterApp(ref: ref, locale: locale, themeMode: themeMode),
+      ),
     );
   }
 

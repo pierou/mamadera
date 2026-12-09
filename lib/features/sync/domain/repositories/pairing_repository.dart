@@ -29,6 +29,19 @@ abstract class PairingRepository {
   /// stops the transport. Revoking is its own, explicit action.
   Future<void> setSyncEnabled({required bool enabled});
 
+  /// Whether the parent has switched on automatic exchange (Phase B.5, plan
+  /// `docs/PLAN-sync-auto.md` D-AT3): sessions the app starts by itself, while
+  /// it is in the foreground, behind the master consent above.
+  ///
+  /// A second switch, never a mode of the first: the master consent is the
+  /// mandate line, and the auto flag is a convenience inside it. Off by
+  /// default, and force-cleared whenever the master consent goes off — a
+  /// switch that keeps state after its feature is off is a switch that lies.
+  Future<bool> isAutoSyncEnabled();
+
+  /// Records the automatic-exchange decision.
+  Future<void> setAutoSyncEnabled({required bool enabled});
+
   /// This device's identity, minted on first use.
   Future<LocalDeviceIdentity> identity();
 

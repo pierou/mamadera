@@ -23,6 +23,7 @@ import '../../domain/model/sync_session.dart';
 import '../../domain/repositories/pairing_repository.dart';
 import '../../domain/repositories/sync_repository.dart';
 import '../../domain/repositories/transport.dart';
+import 'auto_sync_providers.dart';
 
 /// The pairing store: device id, pairing keys, and the sync switch.
 ///
@@ -386,5 +387,10 @@ Future<void> disableAndReset(WidgetRef ref) async {
   final pairings = ref.read(pairingRepositoryProvider);
   await pairings.removeAllPairings();
   await pairings.setSyncEnabled(enabled: false);
-  ref.invalidate(syncStatusProvider);
+  // D-AT3: the auto switch dies with the master consent. A switch that keeps
+  // state after its feature is off is a switch that lies.
+  await pairings.setAutoSyncEnabled(enabled: false);
+  ref
+    ..invalidate(autoSyncEnabledProvider)
+    ..invalidate(syncStatusProvider);
 }

@@ -35,6 +35,7 @@ class PairingRepositoryImpl implements PairingRepository {
   /// the naming keeps them in the same group when a developer lists the keys.
   static const String _pairingsKey = 'mamadera_sync_pairings';
   static const String _enabledKey = 'mamadera_sync_enabled';
+  static const String _autoEnabledKey = 'mamadera_sync_auto_enabled';
   static const String _deviceIdKey = 'mamadera_sync_device_id';
   static const String _deviceLabelKey = 'mamadera_sync_device_label';
 
@@ -60,6 +61,21 @@ class PairingRepositoryImpl implements PairingRepository {
   @override
   Future<void> setSyncEnabled({required bool enabled}) =>
       _storage.write(key: _enabledKey, value: enabled ? 'true' : 'false');
+
+  @override
+  Future<bool> isAutoSyncEnabled() async {
+    try {
+      return await _storage.read(key: _autoEnabledKey) == 'true';
+    } on Object catch (error) {
+      // Same failure mode as the master consent: unreadable reads as off.
+      _logger.d('sync: auto-sync flag unreadable ($error) — treated as off');
+      return false;
+    }
+  }
+
+  @override
+  Future<void> setAutoSyncEnabled({required bool enabled}) =>
+      _storage.write(key: _autoEnabledKey, value: enabled ? 'true' : 'false');
 
   @override
   Future<LocalDeviceIdentity> identity() async {

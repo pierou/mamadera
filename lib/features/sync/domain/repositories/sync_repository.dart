@@ -30,9 +30,13 @@ class SyncEndpoint {
 /// Discovery and the two session kinds.
 ///
 /// Everything here is opt-in twice over: the feature must be enabled
-/// (`PairingRepository.isSyncEnabled`) and a session must have been started by a
-/// tap. There is no listener that outlives a screen, because "off by default and
-/// never automatic" is the wording of the mandate amendment.
+/// (`PairingRepository.isSyncEnabled`) and a session must have been started —
+/// by a tap on the sync screen, or, when the parent has also switched on the
+/// second switch (`PairingRepository.isAutoSyncEnabled`, Phase B.5), by the
+/// app itself while it is in the foreground. There is still no listener that
+/// outlives the app's foreground: "never automatic" became "automatic only
+/// behind a second switch, never in the background" (owner, 2026-12-08, plan
+/// `docs/PLAN-sync-auto.md`).
 abstract class SyncRepository {
   /// One discovery window: advertise ourselves, listen for whoever else is
   /// advertising, and return what answered.
