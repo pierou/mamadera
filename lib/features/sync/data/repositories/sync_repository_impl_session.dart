@@ -223,6 +223,8 @@ class _SocketSyncSession implements SyncSession {
       label: _identity.label,
       nonceBase64: base64Encode(myNonce),
       publicKeyBase64: base64Encode(myKeyPair.publicKey),
+      appVersion: AppConfig.version,
+      buildNumber: AppConfig.buildNumber,
     ));
 
     final revealed = await _receive();

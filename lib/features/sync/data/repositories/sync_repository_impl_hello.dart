@@ -47,6 +47,23 @@ Future<HelloMessage> _verifyPeerHello(
       detail: 'peer protocol ${hello.peerProtocolVersion}',
     );
   }
+  // Build parity: the peer must attest the app version this phone runs. A peer
+  // that cannot attest (an older build predating this field) or attests a
+  // different version is refused here — before any key is derived and before its
+  // self-chosen label is stored — because a different build is a different sync
+  // format, and syncing across it is how schema drift becomes data loss. The
+  // build number is logged but never gated: store pipelines number builds
+  // differently, so two phones on identical code can legitimately report
+  // different ones (Play uses the pubspec number, App Store Connect its own).
+  if (hello.appVersion != AppConfig.version) {
+    await session._sendSafely(
+        const RejectionMessage(reason: RejectionCode.versionMismatch));
+    throw SyncFailure(
+      SyncFailureReason.unsupportedVersion,
+      detail: 'peer app ${hello.appVersion ?? "none"} '
+          'build ${hello.buildNumber ?? "?"}',
+    );
+  }
   // A device id is a UUID, ours included, and it is the identity the pairing is
   // stored under. Accepting an arbitrary string here would let a stranger claim
   // the empty id (which `PeerPairing.fromMap` later drops, so the pairing

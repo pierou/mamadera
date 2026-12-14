@@ -69,6 +69,17 @@ sealed class SyncWireMessage {
             failure,
             maxLength: 132,
           ),
+          // Version attestation. A peer that does not send these (an older build)
+          // leaves them null, and the hello validation refuses a peer that cannot
+          // attest the version it runs. Absent and wrong-typed both read as null:
+          // the validation rejects a null appVersion either way, so the two cases
+          // cannot diverge into different outcomes.
+          appVersion: json['appVersion'] is String
+              ? _string(json['appVersion'], failure, maxLength: 16)
+              : null,
+          buildNumber: json['buildNumber'] is int
+              ? _int(json['buildNumber'], failure)
+              : null,
         ),
       'confirm' => ConfirmMessage(
           macBase64: _string(json['mac'], failure, maxLength: 64),
@@ -133,6 +144,8 @@ class HelloMessage extends SyncWireMessage {
     required this.label,
     required this.nonceBase64,
     required this.publicKeyBase64,
+    this.appVersion,
+    this.buildNumber,
   });
 
   /// What the peer says it speaks. Compared against [SyncWireMessage
@@ -148,6 +161,18 @@ class HelloMessage extends SyncWireMessage {
   /// Ephemeral P-256 public point, uncompressed.
   final String publicKeyBase64;
 
+  /// The app version this sender runs (e.g. '1.5.0'), or null if the sender is an
+  /// older build that does not attest. The hello validation requires it to match
+  /// the receiver's own app version; a peer that cannot attest is refused. Not
+  /// part of the commitment (which binds id, nonce and key only), so editing it
+  /// trips the version check rather than the commitment check.
+  final String? appVersion;
+
+  /// The sender's build number, or null if unattested. Carried for diagnosis
+  /// only — never a parity gate, because store pipelines number builds
+  /// differently (see `AppConfig.buildNumber`).
+  final int? buildNumber;
+
   @override
   Map<String, Object?> toJson() => <String, Object?>{
         'type': 'hello',
@@ -156,6 +181,8 @@ class HelloMessage extends SyncWireMessage {
         'label': label,
         'nonce': nonceBase64,
         'publicKey': publicKeyBase64,
+        'appVersion': appVersion,
+        'buildNumber': buildNumber,
       };
 }
 
