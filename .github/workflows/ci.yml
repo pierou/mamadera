@@ -103,7 +103,14 @@ jobs:
             echo "   Bump AppConfig.version in lib/core/config/app_config.dart to match pubspec.yaml."
             exit 1
           fi
-          echo "✅ Version in sync: $PUB_VERSION"
+          PUB_BUILD=$(awk '/^version:/{print $2; exit}' pubspec.yaml | cut -d'+' -f2)
+          APP_BUILD=$(sed -n "s/.*buildNumber = \([0-9]*\);.*/\1/p" lib/core/config/app_config.dart | head -1)
+          if [ "$PUB_BUILD" != "$APP_BUILD" ]; then
+            echo "❌ Build mismatch: AppConfig.buildNumber='$APP_BUILD' but pubspec.yaml build='$PUB_BUILD'"
+            echo "   Bump AppConfig.buildNumber in lib/core/config/app_config.dart to match pubspec.yaml."
+            exit 1
+          fi
+          echo "✅ Version in sync: $PUB_VERSION (build $PUB_BUILD)"
 
       - name: Analyze (strict)
         run: flutter analyze --fatal-infos --fatal-warnings

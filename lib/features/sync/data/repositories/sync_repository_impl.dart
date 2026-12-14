@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:logger/logger.dart';
 
+import '../../../../core/config/app_config.dart';
 import '../../../../core/services/app_logger.dart';
 import '../../../../core/services/uuid.dart';
 import '../../domain/crypto/ephemeral_agreement.dart';
