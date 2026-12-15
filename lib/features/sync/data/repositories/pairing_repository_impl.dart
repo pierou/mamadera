@@ -134,10 +134,17 @@ class PairingRepositoryImpl implements PairingRepository {
 
   @override
   Future<void> savePairing(PeerPairing pairing) async {
+    // Merge, not replace: a re-pair over the legacy multicast path carries no
+    // endpoint and must not wipe a QR-stored one (QR pairing plan D-8). The
+    // stored endpoint survives unless the incoming pairing brings its own.
+    final existing = await pairingFor(pairing.deviceId);
+    final merged = existing != null && pairing.endpoint == null
+        ? pairing.copyWith(endpoint: existing.endpoint)
+        : pairing;
     final others = (await pairings())
-        .where((existing) => existing.deviceId != pairing.deviceId)
+        .where((other) => other.deviceId != pairing.deviceId)
         .toList();
-    await _writeAll(<PeerPairing>[...others, pairing]);
+    await _writeAll(<PeerPairing>[...others, merged]);
   }
 
   @override
@@ -157,6 +164,8 @@ class PairingRepositoryImpl implements PairingRepository {
   @override
   Future<void> markSynced(String deviceId, DateTime syncedAtUtc) async {
     final all = await pairings();
+    // copyWith carries the endpoint through unchanged: the first successful
+    // sync must not drop a QR-stored endpoint (QR pairing plan D-8).
     final updated = <PeerPairing>[
       for (final pairing in all)
         if (pairing.deviceId == deviceId)

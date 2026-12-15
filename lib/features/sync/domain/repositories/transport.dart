@@ -28,7 +28,9 @@ abstract class SyncPipe {
 
 /// A listening socket that hands out pipes as peers connect.
 abstract class SyncListener {
-  /// The port actually bound (0 means "ask the OS", which is what we do).
+  /// The port actually bound: the stable sync port when that bind succeeded,
+  /// an ephemeral one when it did not. The QR and the beacon both carry this
+  /// number, so the caller never has to guess which happened.
   int get port;
 
   /// Resolves with the next peer's pipe, or errors when the listener closes.
@@ -39,7 +41,8 @@ abstract class SyncListener {
 
 /// Socket-level transport, so the session never touches `dart:io`.
 abstract class SyncTransport {
-  /// Listens on an ephemeral port.
+  /// Listens on the stable sync port, falling back to an ephemeral port when
+  /// that bind fails.
   Future<SyncListener> listen();
 
   /// Connects to a peer. [timeout] bounds the handshake, not the session.

@@ -373,10 +373,15 @@ class _FlowCard extends ConsumerWidget {
         SyncFailureReason.malformedPublicKey => l.syncFailedAuthentication,
         SyncFailureReason.replayRejected => l.syncFailedReplay,
         SyncFailureReason.pairingExpired => l.syncFailedExpired,
+        SyncFailureReason.windowNonceExpired => l.syncFailedExpired,
         SyncFailureReason.unsupportedVersion => l.syncFailedVersion,
         SyncFailureReason.payloadTooLarge => l.syncFailedTooLarge,
         SyncFailureReason.malformedMessage => l.syncFailedMalformed,
         SyncFailureReason.transportFailed => l.syncFailedTransport,
+        // Interim mapping until the QR slice's own copy lands (plan §6): the
+        // transport sentence already asks the parents to check both phones are
+        // on the same Wi-Fi, which is what the endpoint gate means to them.
+        SyncFailureReason.endpointRefused => l.syncFailedTransport,
         SyncFailureReason.rateLimited => l.syncFailedRateLimited,
         SyncFailureReason.cancelled => l.syncFailedCancelled,
       };

@@ -6,6 +6,7 @@ import 'package:logger/logger.dart';
 
 import '../../../../core/services/app_logger.dart';
 import '../../domain/model/sync_failure.dart';
+import '../../domain/model/sync_limits.dart';
 import '../../domain/repositories/transport.dart';
 
 /// `dart:io` sockets, as the only place in the sync feature that knows what a
@@ -16,10 +17,12 @@ import '../../domain/repositories/transport.dart';
 /// * **`tcpNoDelay`** — the handshake is six small request/response messages,
 ///   and Nagle on a request/response protocol is 40 ms of latency per round trip
 ///   spent waiting for an acknowledgement that is already on its way.
-/// * **`anyIPv4`, port 0** — the listener binds an ephemeral port and the number
-///   travels in the discovery beacon. A fixed port would collide with the other
-///   app that picked the same one, and would be a port to open in a firewall
-///   rule for no gain.
+/// * **`anyIPv4`, stable port with ephemeral fallback** — the listener binds
+///   [SyncLimits.syncPort] so a pairing made over QR stays dialable next
+///   session. The QR carries the actually-bound port, so when the stable bind
+///   fails (a collision, or a firewall holding the port) an ephemeral port
+///   keeps the first pairing working: a collision shows up as a different port
+///   number, not a fault (QR pairing plan §2.1).
 final Logger _logger = appLogger();
 
 /// `tcpNoDelay` on both halves of a connection.
@@ -41,18 +44,36 @@ class SocketSyncTransport implements SyncTransport {
 
   @override
   Future<SyncListener> listen() async {
-    final ServerSocket server;
-    try {
-      server =
-          await ServerSocket.bind(InternetAddress.anyIPv4, 0, shared: false);
-    } on Object catch (error) {
-      throw SyncFailure(
-        SyncFailureReason.transportFailed,
-        detail: 'listen: ${error.runtimeType}',
-      );
-    }
+    final server = await _bindListeningSocket();
     _logger.d('sync: listening on ${server.port}');
     return _ServerSocketListener(server);
+  }
+
+  /// Binds the stable sync port, falling back to an ephemeral port when the
+  /// stable bind fails (QR pairing plan D-8): the listener exists only while a
+  /// session is wanted, so a collision costs a different port number in the
+  /// QR, never a failed pairing. The caller reads the actually-bound port from
+  /// the listener either way.
+  Future<ServerSocket> _bindListeningSocket() async {
+    try {
+      return await ServerSocket.bind(
+        InternetAddress.anyIPv4,
+        SyncLimits.syncPort,
+        shared: false,
+      );
+    } on Object catch (error) {
+      _logger.d('sync: stable port ${SyncLimits.syncPort} unavailable '
+          '(${error.runtimeType}) — falling back to ephemeral');
+      try {
+        return await ServerSocket.bind(InternetAddress.anyIPv4, 0,
+            shared: false);
+      } on Object catch (fallbackError) {
+        throw SyncFailure(
+          SyncFailureReason.transportFailed,
+          detail: 'listen: ${fallbackError.runtimeType}',
+        );
+      }
+    }
   }
 
   @override

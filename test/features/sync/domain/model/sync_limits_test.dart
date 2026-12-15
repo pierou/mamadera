@@ -39,4 +39,16 @@ void main() {
     expect(SyncLimits.pairingWindowMinutes, 3);
     expect(SyncLimits.maxPairingAttemptsPerMinute, 8);
   });
+
+  test('the protocol ports are the ones the QR pairing plan names', () {
+    // 42891 is the beacon; 42892 is the stable sync listener (D-8). Both are
+    // unprivileged and unusual — neither is port 5353 (this feature does not
+    // speak DNS-SD), and the listener falls back to ephemeral when 42892 is
+    // taken, so neither number is load-bearing beyond the plan's own copy.
+    expect(SyncLimits.beaconPort, 42891);
+    expect(SyncLimits.syncPort, 42892);
+    expect(SyncLimits.syncPort, isNot(SyncLimits.beaconPort));
+    expect(SyncLimits.syncPort, greaterThan(1024));
+    expect(SyncLimits.syncPort, lessThan(65536));
+  });
 }

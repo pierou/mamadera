@@ -32,6 +32,14 @@ enum SyncFailureReason {
   /// Discovery, connect, read or write failed at the socket level.
   transportFailed,
 
+  /// The scanned or stored endpoint was refused before any connect: not an
+  /// IPv4 literal, not on a private LAN range (RFC1918), this phone's own
+  /// address, or a port outside 1–65535 (QR pairing plan D-5). The screen
+  /// frames it as "not on the same Wi-Fi network" and offers a re-scan —
+  /// never "try again near the other phone": a stale IP is a re-pairing,
+  /// not a retry.
+  endpointRefused,
+
   /// The parent said the pairing codes did not match. Not an error: the
   /// verification worked.
   codeDeclined,
@@ -41,6 +49,11 @@ enum SyncFailureReason {
   /// not "cancelled", and a parent who reads the second message while the phone
   /// sat waiting for three minutes thinks their own hands caused it.
   pairingExpired,
+
+  /// The hello carried a window nonce that is not the host's current window
+  /// (QR pairing plan D-2): a photographed or stale QR. The screen says "that
+  /// code has expired" and offers a re-scan, rather than a silent dead session.
+  windowNonceExpired,
 
   /// Too many pairing attempts in the rolling minute: the session refused to
   /// put another code in front of the parent. Not an attack detection — see

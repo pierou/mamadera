@@ -9,6 +9,7 @@ library;
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mamadera/features/sync/domain/model/sync_failure.dart';
 import 'package:mamadera/features/sync/domain/model/sync_wire_message.dart';
 
 const String _deviceId = '11111111-1111-4111-8111-111111111111';
@@ -65,6 +66,70 @@ void main() {
       final decoded = SyncWireMessage.decode(jsonEncode(bad)) as HelloMessage;
       expect(decoded.appVersion, isNull);
       expect(decoded.buildNumber, isNull);
+    });
+  });
+
+  group('hello window nonce (QR pairing D-2)', () {
+    test('a window nonce round-trips through the wire', () {
+      final hello = HelloMessage(
+        peerProtocolVersion: SyncWireMessage.protocolVersion,
+        deviceId: _deviceId,
+        label: 'Host',
+        nonceBase64: _nonce,
+        publicKeyBase64: _publicKey,
+        appVersion: '1.5.0',
+        buildNumber: 18,
+        windowNonce: 'window-abc123',
+      );
+      final decoded = SyncWireMessage.decode(hello.encode()) as HelloMessage;
+      expect(decoded.windowNonce, 'window-abc123');
+    });
+
+    test('a re-sync hello with no window nonce parses as null', () {
+      // The pairing-mode gate must not break re-sync: a re-sync hello carries
+      // no nonce, and absent must read as null rather than refusing the peer.
+      final hello = HelloMessage(
+        peerProtocolVersion: SyncWireMessage.protocolVersion,
+        deviceId: _deviceId,
+        label: 'Host',
+        nonceBase64: _nonce,
+        publicKeyBase64: _publicKey,
+        appVersion: '1.5.0',
+        buildNumber: 18,
+      );
+      final decoded = SyncWireMessage.decode(hello.encode()) as HelloMessage;
+      expect(decoded.windowNonce, isNull);
+    });
+
+    test('an over-length window nonce is refused, not truncated', () {
+      final bad = <String, Object?>{
+        'type': 'hello',
+        'protocolVersion': SyncWireMessage.protocolVersion,
+        'deviceId': _deviceId,
+        'label': 'Host',
+        'nonce': _nonce,
+        'publicKey': _publicKey,
+        'windowNonce': 'x' * 65,
+      };
+      expect(
+        () => SyncWireMessage.decode(jsonEncode(bad)),
+        throwsA(isA<SyncFailure>().having((failure) => failure.reason, 'reason',
+            SyncFailureReason.malformedMessage)),
+      );
+    });
+
+    test('a wrong-typed window nonce reads as null, not a crash', () {
+      final bad = <String, Object?>{
+        'type': 'hello',
+        'protocolVersion': SyncWireMessage.protocolVersion,
+        'deviceId': _deviceId,
+        'label': 'Host',
+        'nonce': _nonce,
+        'publicKey': _publicKey,
+        'windowNonce': 123, // not a string
+      };
+      final decoded = SyncWireMessage.decode(jsonEncode(bad)) as HelloMessage;
+      expect(decoded.windowNonce, isNull);
     });
   });
 }
