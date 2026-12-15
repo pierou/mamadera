@@ -212,6 +212,7 @@ class _EnabledView extends ConsumerWidget {
 
   bool _flowIsBusy(SyncFlowState flow) =>
       flow is FlowStarting ||
+      flow is FlowListening ||
       flow is FlowWaitingForPeer ||
       flow is FlowNeedsCode ||
       flow is FlowExchanging;
@@ -329,6 +330,9 @@ class _FlowCard extends ConsumerWidget {
               label: hosting ? l.syncWaitingForPeer : l.syncConnecting,
             ),
           FlowWaitingForPeer() => _Busy(label: l.syncWaitingForPeer),
+          // The QR rendering itself is a later slice (D-7); until then the host
+          // listens exactly as it did before the window nonce existed.
+          FlowListening() => _Busy(label: l.syncWaitingForPeer),
           FlowNeedsCode(:final shortCode, :final peerLabel) => _CodePanel(
               shortCode: shortCode,
               peerLabel: peerLabel.isEmpty ? l.syncUnknownDevice : peerLabel,
@@ -642,6 +646,19 @@ class _PeerTile extends ConsumerWidget {
     final host = repository.shouldHost(peer, identity);
     if (host) {
       await controller.startSync(peer: peer, host: true);
+      return;
+    }
+
+    // D-8: dial the stored endpoint when there is one. The multicast sweep stays
+    // only as the fallback for pairings with no endpoint (legacy, made on a
+    // multicast-capable network) — there it is the status quo, untouched.
+    final stored = peer.endpoint;
+    if (stored != null) {
+      await controller.startSync(
+        peer: peer,
+        host: false,
+        endpoint: SyncEndpoint(host: stored.host, port: stored.port),
+      );
       return;
     }
 

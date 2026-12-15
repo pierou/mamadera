@@ -26,6 +26,9 @@ class _SocketSyncSession implements SyncSession {
     required PairingRepository pairings,
     required Random random,
     required PairingThrottle pairingThrottle,
+    String? windowNonce,
+    List<String> hostAddresses = const <String>[],
+    SyncEndpoint? dialEndpoint,
   })  : _identity = identity,
         _mode = mode,
         _host = host,
@@ -36,7 +39,10 @@ class _SocketSyncSession implements SyncSession {
         _buildDocument = buildDocument,
         _pairings = pairings,
         _random = random,
-        _pairingThrottle = pairingThrottle;
+        _pairingThrottle = pairingThrottle,
+        _windowNonce = windowNonce,
+        _hostAddresses = hostAddresses,
+        _dialEndpoint = dialEndpoint;
 
   final LocalDeviceIdentity _identity;
   final _SessionMode _mode;
@@ -53,6 +59,19 @@ class _SocketSyncSession implements SyncSession {
   /// code is put in front of the parent, so a flood cannot turn the comparison
   /// into an endurance test.
   final PairingThrottle _pairingThrottle;
+
+  /// The pairing window's nonce (D-2): the host's own current-window value, or
+  /// the joiner's scanned QR value. Null in sync mode and on the joiner side of
+  /// a legacy pairing, where there is no QR to scan.
+  final String? _windowNonce;
+
+  /// The candidate addresses the host QR carries (D-4); empty off the host
+  /// pairing side.
+  final List<String> _hostAddresses;
+
+  /// The endpoint this joiner dialled (D-8), so the stored pairing can carry the
+  /// peer's address. Null on the host side and in sync mode.
+  final SyncEndpoint? _dialEndpoint;
 
   final StreamController<SyncSessionEvent> _events =
       StreamController<SyncSessionEvent>();
@@ -142,6 +161,8 @@ class _SocketSyncSession implements SyncSession {
     try {
       _emit(SessionStarted(host: _host));
       if (_host) _emit(const SessionWaitingForPeer());
+      final listening = _listeningEvent();
+      if (listening != null) _emit(listening);
 
       _pipe = await _pipeFuture;
       _startReading(_pipe!);
@@ -173,6 +194,28 @@ class _SocketSyncSession implements SyncSession {
     } finally {
       await _dispose();
     }
+  }
+
+  /// The host's QR-window announcement (D-3), or null on every side that is not
+  /// a pairing host: the nonce is pairing-mode-only and the listener exists on
+  /// the host side only.
+  SessionListening? _listeningEvent() {
+    final nonce = _windowNonce;
+    final listener = _listener;
+    if (_mode != _SessionMode.pairing ||
+        !_host ||
+        nonce == null ||
+        listener == null) {
+      return null;
+    }
+    return SessionListening(
+      nonce: nonce,
+      port: listener.port,
+      addresses: _hostAddresses,
+      expiresAtUtc: DateTime.now().toUtc().add(
+        const Duration(minutes: SyncLimits.pairingWindowMinutes),
+      ),
+    );
   }
 
   /// The parent's answer, or `false` the moment the peer rejects.
@@ -225,6 +268,9 @@ class _SocketSyncSession implements SyncSession {
       publicKeyBase64: base64Encode(myKeyPair.publicKey),
       appVersion: AppConfig.version,
       buildNumber: AppConfig.buildNumber,
+      // The window nonce rides the hello (D-2): a joiner echoes the QR's value,
+      // a host sends its own current-window value, and a re-sync sends null.
+      windowNonce: _windowNonce,
     ));
 
     final revealed = await _receive();
@@ -410,10 +456,31 @@ class _SocketSyncSession implements SyncSession {
           : _peerLabel!,
       syncKeyBase64: base64Encode(keys.pairingKey),
       pairedAtUtc: DateTime.now().toUtc(),
+      endpoint: _peerEndpoint(),
     );
     await _pairings.savePairing(stored);
     _logger.d('sync: paired with a device');
     _emit(SessionPaired(pairing: stored));
+  }
+
+  /// Where the peer listens, as this side learned it (D-8).
+  ///
+  /// The host learns the joiner's address locally from the accepted socket's
+  /// remote address — never from anything the peer claims on the wire, so no
+  /// wire field carries it — and pairs it with the stable sync port, where the
+  /// joiner listens when it hosts the next session. The joiner keeps the
+  /// endpoint it dialled, but only when that was the stable port: an ephemeral
+  /// port is meaningless next session, so a fallback-port pairing keeps no
+  /// endpoint and re-syncs through the legacy sweep instead (plan §2.1).
+  PeerEndpoint? _peerEndpoint() {
+    if (_host) {
+      final remoteHost = _pipe?.remoteHost;
+      if (remoteHost == null) return null;
+      return PeerEndpoint(host: remoteHost, port: SyncLimits.syncPort);
+    }
+    final dialled = _dialEndpoint;
+    if (dialled == null || dialled.port != SyncLimits.syncPort) return null;
+    return PeerEndpoint(host: dialled.host, port: dialled.port);
   }
 
   /// The document exchange, both directions, in the same order on both sides.

@@ -214,4 +214,7 @@ class _SocketPipe implements SyncPipe {
   @override
   String get remoteDescription => '${_socket.remoteAddress.address}:'
       '${_socket.remotePort}';
+
+  @override
+  String? get remoteHost => _socket.remoteAddress.address;
 }

@@ -35,6 +35,15 @@ PeerPairing _peer({DateTime? lastSyncUtc}) => PeerPairing(
       lastSyncUtc: lastSyncUtc,
     );
 
+/// A pairing that carries a stored endpoint — the D-8 direct-dial subject.
+PeerPairing _peerWithEndpoint() => PeerPairing(
+      deviceId: 'device-peer',
+      label: 'Kitchen phone',
+      syncKeyBase64: 'not-a-real-key',
+      pairedAtUtc: DateTime.utc(2026, 12, 1),
+      endpoint: const PeerEndpoint(host: '192.168.1.50', port: 42892),
+    );
+
 class _FakeSession implements SyncSession {
   _FakeSession(this._events);
 
@@ -64,15 +73,28 @@ class _FakeSyncRepository implements SyncRepository {
 
   int hostSyncCalls = 0;
   int documentBuilds = 0;
+  int browsePeersCalls = 0;
+  int joinSyncCalls = 0;
+
+  /// The endpoint the last [joinSync] dialled — the D-8 direct-dial assertion.
+  SyncEndpoint? lastJoinSyncEndpoint;
+
+  /// Settable so the joiner-side (dialing) tests can flip the ceremony role.
+  bool hostResult = true;
+
+  /// The peers [browsePeers] lists, for the legacy-sweep fallback test.
+  List<DiscoveredPeer> sweepResult = const <DiscoveredPeer>[];
 
   @override
   Future<List<DiscoveredPeer>> browsePeers({
     Duration window = const Duration(seconds: 6),
-  }) async =>
-      throw UnimplementedError();
+  }) async {
+    browsePeersCalls++;
+    return sweepResult;
+  }
 
   @override
-  bool shouldHost(PeerPairing peer, LocalDeviceIdentity identity) => true;
+  bool shouldHost(PeerPairing peer, LocalDeviceIdentity identity) => hostResult;
 
   @override
   Future<SyncSession?> hostSync(
@@ -89,15 +111,20 @@ class _FakeSyncRepository implements SyncRepository {
   Future<SyncSession?> hostPairing() async => null;
 
   @override
-  Future<SyncSession?> joinPairing(SyncEndpoint endpoint) async => null;
+  Future<SyncSession?> joinPairing(SyncEndpoint endpoint,
+      {String? windowNonce}) async =>
+      null;
 
   @override
   Future<SyncSession?> joinSync(
     PeerPairing peer,
     SyncEndpoint endpoint,
     DocumentBuilder buildDocument,
-  ) async =>
-      null;
+  ) async {
+    joinSyncCalls++;
+    lastJoinSyncEndpoint = endpoint;
+    return null;
+  }
 }
 
 class _FakeExport implements ExportRepository {
@@ -333,6 +360,50 @@ void main() {
     await container.read(autoSyncProvider.notifier).catchUp();
 
     expect(_repositoryCalls(container).hostSyncCalls, 0);
+  });
+
+  test('the joiner dials the stored endpoint and never sweeps (D-8)',
+      () async {
+    await pumpContainer();
+    final repository = _repositoryCalls(container);
+    repository.hostResult = false;
+    pairings.autoEnabled = true;
+    await container
+        .read(pairingRepositoryProvider)
+        .savePairing(_peerWithEndpoint());
+
+    await container.read(autoSyncProvider.notifier).catchUp();
+
+    expect(repository.joinSyncCalls, 1);
+    // SyncEndpoint has no ==, so the dialled endpoint is asserted field by field.
+    expect(repository.lastJoinSyncEndpoint!.host, '192.168.1.50');
+    expect(repository.lastJoinSyncEndpoint!.port, 42892);
+    // The sweep is the fallback for pairings with no endpoint, not a first move.
+    expect(repository.browsePeersCalls, 0);
+  });
+
+  test('a pairing with no endpoint still sweeps (legacy fallback)',
+      () async {
+    await pumpContainer();
+    final repository = _repositoryCalls(container);
+    repository.hostResult = false;
+    repository.sweepResult = <DiscoveredPeer>[
+      DiscoveredPeer(
+        token: 'tok',
+        host: '192.168.1.77',
+        port: 42892,
+        seenAtUtc: DateTime.now().toUtc(),
+      ),
+    ];
+    pairings.autoEnabled = true;
+    await container.read(pairingRepositoryProvider).savePairing(_peer());
+
+    await container.read(autoSyncProvider.notifier).catchUp();
+
+    expect(repository.browsePeersCalls, 1);
+    expect(repository.joinSyncCalls, 1);
+    expect(repository.lastJoinSyncEndpoint!.host, '192.168.1.77');
+    expect(repository.lastJoinSyncEndpoint!.port, 42892);
   });
 }
 

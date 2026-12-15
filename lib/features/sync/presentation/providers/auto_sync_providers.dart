@@ -172,13 +172,21 @@ class AutoSyncController extends Notifier<void> {
     final host = repository.shouldHost(peer, identity);
     SyncEndpoint? endpoint;
     if (!host) {
-      final discovered = await repository.browsePeers();
-      if (discovered.isEmpty) return;
-      final peerAddress = discovered.first;
-      endpoint = SyncEndpoint(
-        host: peerAddress.host,
-        port: peerAddress.port,
-      );
+      // D-8: dial the stored endpoint when there is one; the multicast sweep
+      // stays only as the fallback for pairings with no endpoint (legacy, made
+      // on a multicast-capable network), where it is the status quo untouched.
+      final stored = peer.endpoint;
+      if (stored != null) {
+        endpoint = SyncEndpoint(host: stored.host, port: stored.port);
+      } else {
+        final discovered = await repository.browsePeers();
+        if (discovered.isEmpty) return;
+        final peerAddress = discovered.first;
+        endpoint = SyncEndpoint(
+          host: peerAddress.host,
+          port: peerAddress.port,
+        );
+      }
     }
     final export = await ref.read(exportRepositoryProvider.future);
     final session = host

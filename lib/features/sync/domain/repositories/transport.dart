@@ -24,6 +24,14 @@ abstract class SyncPipe {
   /// Log-only description of the far end. Never shown on screen, and never
   /// derived from anything the peer claims.
   String get remoteDescription;
+
+  /// The far end's IPv4 address, as the accepted socket reported it.
+  ///
+  /// The host side uses this to learn the joiner's address locally at pairing
+  /// completion (QR pairing plan D-8) — never from anything the peer claims on
+  /// the wire, so no wire field carries it. Null when the pipe has no address
+  /// to report.
+  String? get remoteHost;
 }
 
 /// A listening socket that hands out pipes as peers connect.

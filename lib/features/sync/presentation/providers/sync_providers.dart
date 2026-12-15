@@ -113,6 +113,32 @@ class FlowWaitingForPeer extends SyncFlowState {
   const FlowWaitingForPeer();
 }
 
+/// The pairing host is listening with its QR window open (QR pairing plan D-3).
+///
+/// Carries the nonce, the bound port, the candidate addresses and the window
+/// expiry so a later slice can render the QR and the address the parents compare
+/// (D-6). Nothing is connected yet; the QR rendering itself is D-7-gated.
+class FlowListening extends SyncFlowState {
+  const FlowListening({
+    required this.nonce,
+    required this.port,
+    required this.addresses,
+    required this.expiresAtUtc,
+  });
+
+  /// The window nonce the QR carries (D-2).
+  final String nonce;
+
+  /// The port the listener actually bound (D-8).
+  final int port;
+
+  /// Candidate IPv4 addresses for the QR (D-4); empty when none is usable.
+  final List<String> addresses;
+
+  /// When the pairing window closes.
+  final DateTime expiresAtUtc;
+}
+
 /// The six digits are on screen on both phones; nothing is stored until this
 /// parent confirms, and the other parent confirms on their own screen.
 class FlowNeedsCode extends SyncFlowState {
@@ -189,6 +215,7 @@ class SyncSessionController extends Notifier<SyncFlowState> {
   /// True while a session holds the radio and the port.
   bool get isBusy =>
       state is FlowStarting ||
+      state is FlowListening ||
       state is FlowWaitingForPeer ||
       state is FlowNeedsCode ||
       state is FlowExchanging;
@@ -306,6 +333,14 @@ class SyncSessionController extends Notifier<SyncFlowState> {
         break;
       case SessionWaitingForPeer():
         state = const FlowWaitingForPeer();
+      case SessionListening(:final nonce, :final port, :final addresses,
+          :final expiresAtUtc):
+        state = FlowListening(
+          nonce: nonce,
+          port: port,
+          addresses: addresses,
+          expiresAtUtc: expiresAtUtc,
+        );
       case SessionNeedsCodeConfirmation(:final shortCode, :final peerLabel):
         state = FlowNeedsCode(shortCode: shortCode, peerLabel: peerLabel);
       case SessionSendingDocument(:final bytes):

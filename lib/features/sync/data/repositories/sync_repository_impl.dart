@@ -13,6 +13,7 @@ import '../../domain/crypto/ephemeral_agreement.dart';
 import '../../domain/crypto/record_layer.dart';
 import '../../domain/crypto/sync_envelope.dart';
 import '../../domain/crypto/sync_keys.dart';
+import '../../domain/host_address_selection.dart';
 import '../../domain/model/discovered_peer.dart';
 import '../../domain/model/pairing_throttle.dart';
 import '../../domain/model/peer_pairing.dart';
@@ -49,9 +50,11 @@ class SyncRepositoryImpl implements SyncRepository {
     SyncTransport transport = const SocketSyncTransport(),
     Random? random,
     PairingThrottle? pairingThrottle,
+    HostAddressSelector? addressSelector,
   })  : _transport = transport,
         _random = random ?? Random.secure(),
-        _pairingThrottle = pairingThrottle ?? PairingThrottle();
+        _pairingThrottle = pairingThrottle ?? PairingThrottle(),
+        _addressSelector = addressSelector ?? HostAddressSelector();
 
   final PairingRepository pairings;
   final PeerDiscovery discovery;
@@ -62,6 +65,10 @@ class SyncRepositoryImpl implements SyncRepository {
   /// makes a nuisance flood a finite task (see `PairingThrottle`). One per
   /// repository, so it survives session churn inside one app run.
   final PairingThrottle _pairingThrottle;
+
+  /// Which local addresses a pairing QR carries (D-4). Injectable so a test can
+  /// hand it fixture interfaces instead of the real network stack.
+  final HostAddressSelector _addressSelector;
 
   static final Logger _logger = appLogger();
 
@@ -82,6 +89,11 @@ class SyncRepositoryImpl implements SyncRepository {
   @override
   Future<SyncSession?> hostPairing() async {
     if (!await pairings.isSyncEnabled()) return null;
+    // Address selection runs inside the guard and before the bind: a phone with
+    // no usable address still opens its window (the screen says so, D-4), but a
+    // selection that throws must not leave a listener bound with no session to
+    // close it.
+    final hostAddresses = await _selectedAddresses();
     final listener = await _transport.listen();
     final advertised = await discovery.advertise(tcpPort: listener.port);
     return _startSession(
@@ -92,11 +104,14 @@ class SyncRepositoryImpl implements SyncRepository {
       discoveryHandle: advertised,
       pairing: null,
       buildDocument: null,
+      windowNonce: _mintWindowNonce(),
+      hostAddresses: hostAddresses,
     );
   }
 
   @override
-  Future<SyncSession?> joinPairing(SyncEndpoint endpoint) async {
+  Future<SyncSession?> joinPairing(SyncEndpoint endpoint,
+      {String? windowNonce}) async {
     if (!await pairings.isSyncEnabled()) return null;
     return _startSession(
       mode: _SessionMode.pairing,
@@ -106,6 +121,8 @@ class SyncRepositoryImpl implements SyncRepository {
       discoveryHandle: null,
       pairing: null,
       buildDocument: null,
+      windowNonce: windowNonce,
+      dialEndpoint: endpoint,
     );
   }
 
@@ -154,6 +171,9 @@ class SyncRepositoryImpl implements SyncRepository {
     required BeaconStopper? discoveryHandle,
     required PeerPairing? pairing,
     required DocumentBuilder? buildDocument,
+    String? windowNonce,
+    List<String> hostAddresses = const <String>[],
+    SyncEndpoint? dialEndpoint,
   }) async {
     final identity = await pairings.identity();
     final session = _SocketSyncSession(
@@ -168,9 +188,36 @@ class SyncRepositoryImpl implements SyncRepository {
       pairings: pairings,
       random: _random,
       pairingThrottle: _pairingThrottle,
+      windowNonce: windowNonce,
+      hostAddresses: hostAddresses,
+      dialEndpoint: dialEndpoint,
     )..start();
     return session;
   }
+
+  /// Mints a fresh pairing-window nonce (D-2): 16 random bytes, base64url so the
+  /// QR's `t=` query parameter stays URL-safe. 24 characters with padding, well
+  /// under the hello field's 64-character ceiling (`qrNonceMaxLength`).
+  String _mintWindowNonce() => base64Url.encode(
+        List<int>.generate(_windowNonceBytes, (_) => _random.nextInt(256)),
+      );
+
+  /// The candidate addresses a pairing QR would carry (D-4): RFC1918 IPv4
+  /// literals, empty when none is usable. Runs inside the enabled guard, so a
+  /// switched-off phone enumerates nothing.
+  Future<List<String>> _selectedAddresses() async {
+    final selection = await _addressSelector.select();
+    return switch (selection) {
+      SingleAddress(:final candidate) => <String>[candidate.address],
+      AmbiguousAddresses(:final candidates) => <String>[
+          for (final candidate in candidates) candidate.address,
+        ],
+      NoAddress() => const <String>[],
+    };
+  }
+
+  /// Window-nonce size in bytes (D-2).
+  static const int _windowNonceBytes = 16;
 }
 
 /// Which half of the ceremony this is.
