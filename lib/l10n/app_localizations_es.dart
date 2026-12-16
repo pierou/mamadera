@@ -1408,7 +1408,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get syncAuthRevokedHint =>
-      'El otro dispositivo ya no reconoce esta vinculación. Elimínelo aquí o vuélvalo a vincular.';
+      'El otro dispositivo ya no reconoce esta vinculación. Elimínela aquí o vuélvala a vincular.';
 
   @override
   String get syncFailedReplay =>

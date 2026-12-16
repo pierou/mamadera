@@ -238,6 +238,11 @@ class SyncSessionController extends Notifier<SyncFlowState> {
     SyncEndpoint? endpoint,
     String? windowNonce,
   }) {
+    // A pairing is about a device this phone has never met. Clearing the id
+    // here keeps a hello failure in pairing mode from carrying the previous
+    // peer's id into FlowFailed — the screen's revoke action deletes exactly
+    // the id the failure names, so a stale one would delete a healthy pairing.
+    _sessionDeviceId = null;
     return _start(
       host: host,
       create: (repository) => host

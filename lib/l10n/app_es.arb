@@ -694,7 +694,7 @@
   "syncFailedPeerRejected": "El otro teléfono rechazó la vinculación.",
   "syncFailedAuthentication": "La vinculación no se confirmó. No se compartió nada.",
   "syncAuthRemoveAction": "Eliminar esta vinculación",
-  "syncAuthRevokedHint": "El otro dispositivo ya no reconoce esta vinculación. Elimínelo aquí o vuélvalo a vincular.",
+  "syncAuthRevokedHint": "El otro dispositivo ya no reconoce esta vinculación. Elimínela aquí o vuélvala a vincular.",
   "syncFailedReplay": "Esta sesión se detuvo porque un mensaje llegó dos veces. Vuelva a empezar.",
   "syncFailedExpired": "La ventana de vinculación se cerró. Vuelva a empezar en los dos teléfonos.",
   "syncFailedVersion": "El otro teléfono habla otra versión de sincronización. Actualice las dos aplicaciones.",
