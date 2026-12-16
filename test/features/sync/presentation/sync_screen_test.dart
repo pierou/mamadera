@@ -23,6 +23,7 @@ import 'package:mamadera/features/sync/domain/model/peer_pairing.dart';
 import 'package:mamadera/features/sync/presentation/providers/sync_providers.dart';
 import 'package:mamadera/features/sync/presentation/screens/sync_screen.dart';
 import 'package:mamadera/l10n/app_localizations.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../support/memory_pipe.dart';
 
@@ -100,6 +101,12 @@ void main() {
     // to press into a socket.
     expect(find.text('Attendre l\'autre téléphone'), findsNothing);
     expect(find.text('Rechercher sur le réseau'), findsNothing);
+
+    // The QR tile and the camera entry point are absent too (QR pairing plan
+    // D-6): while sync is off there is no pairing window to render and no scan
+    // to start.
+    expect(find.byType(QrImageView), findsNothing);
+    expect(find.text('Scanner le code de l\'autre téléphone'), findsNothing);
 
     // And the transport saw nothing: no bind, no dial, no beacon, no sweep.
     expect(network.listenCalls, 0);

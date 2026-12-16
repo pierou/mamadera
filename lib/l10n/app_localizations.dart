@@ -2326,6 +2326,72 @@ abstract class AppLocalizations {
   /// **'Appairer'**
   String get syncPairWithThisDevice;
 
+  /// No description provided for @syncScanButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scanner le code de l\'autre téléphone'**
+  String get syncScanButton;
+
+  /// No description provided for @syncScanConsentTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accès caméra pour scanner le code'**
+  String get syncScanConsentTitle;
+
+  /// No description provided for @syncScanConsentBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mamadera ouvre votre caméra une fois, pour lire le code de l\'autre téléphone. La photo reste sur ce téléphone : elle est décodée ici, et n\'est jamais enregistrée ni envoyée.'**
+  String get syncScanConsentBody;
+
+  /// No description provided for @syncScanConsentContinue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir la caméra'**
+  String get syncScanConsentContinue;
+
+  /// No description provided for @syncScanCameraDenied.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mamadera n\'a pas pu ouvrir la caméra. Vérifiez l\'accès caméra de Mamadera dans les réglages de votre téléphone, puis scannez à nouveau.'**
+  String get syncScanCameraDenied;
+
+  /// No description provided for @syncScanNotMamadera.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce n\'est pas un code Mamadera.'**
+  String get syncScanNotMamadera;
+
+  /// No description provided for @syncScanRescan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Repasser le code'**
+  String get syncScanRescan;
+
+  /// No description provided for @syncScanCompareAddress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifiez cette adresse avec celle affichée sur l\'écran de l\'autre téléphone avant de continuer — c\'est ainsi que vous savez que vous atteignez le bon appareil.'**
+  String get syncScanCompareAddress;
+
+  /// No description provided for @syncScanConnect.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se connecter à cet appareil'**
+  String get syncScanConnect;
+
+  /// No description provided for @syncQrNoAddress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce téléphone n\'a pas d\'adresse de réseau local à mettre dans le code. Connectez-le à un réseau et relancez l\'appairage.'**
+  String get syncQrNoAddress;
+
+  /// No description provided for @syncQrPickAddress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce téléphone a plusieurs adresses locales. Choisissez celle à laquelle l\'autre téléphone est :'**
+  String get syncQrPickAddress;
+
   /// No description provided for @syncPeerAddress.
   ///
   /// In fr, this message translates to:
@@ -2541,6 +2607,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Trop de tentatives d\'appairage. Attendez une minute, puis recommencez sur les deux téléphones.'**
   String get syncFailedRateLimited;
+
+  /// No description provided for @syncFailedEndpointRefused.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce code n\'est pas sur le même réseau Wi-Fi — repassez le code de l\'autre téléphone.'**
+  String get syncFailedEndpointRefused;
+
+  /// No description provided for @syncFailedWindowNonceExpired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce code a expiré — repassez le code de l\'autre téléphone.'**
+  String get syncFailedWindowNonceExpired;
 
   /// No description provided for @syncCodeUnverifiedName.
   ///

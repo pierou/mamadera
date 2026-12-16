@@ -1266,6 +1266,44 @@ class AppLocalizationsFr extends AppLocalizations {
   String get syncPairWithThisDevice => 'Appairer';
 
   @override
+  String get syncScanButton => 'Scanner le code de l\'autre téléphone';
+
+  @override
+  String get syncScanConsentTitle => 'Accès caméra pour scanner le code';
+
+  @override
+  String get syncScanConsentBody =>
+      'Mamadera ouvre votre caméra une fois, pour lire le code de l\'autre téléphone. La photo reste sur ce téléphone : elle est décodée ici, et n\'est jamais enregistrée ni envoyée.';
+
+  @override
+  String get syncScanConsentContinue => 'Ouvrir la caméra';
+
+  @override
+  String get syncScanCameraDenied =>
+      'Mamadera n\'a pas pu ouvrir la caméra. Vérifiez l\'accès caméra de Mamadera dans les réglages de votre téléphone, puis scannez à nouveau.';
+
+  @override
+  String get syncScanNotMamadera => 'Ce n\'est pas un code Mamadera.';
+
+  @override
+  String get syncScanRescan => 'Repasser le code';
+
+  @override
+  String get syncScanCompareAddress =>
+      'Vérifiez cette adresse avec celle affichée sur l\'écran de l\'autre téléphone avant de continuer — c\'est ainsi que vous savez que vous atteignez le bon appareil.';
+
+  @override
+  String get syncScanConnect => 'Se connecter à cet appareil';
+
+  @override
+  String get syncQrNoAddress =>
+      'Ce téléphone n\'a pas d\'adresse de réseau local à mettre dans le code. Connectez-le à un réseau et relancez l\'appairage.';
+
+  @override
+  String get syncQrPickAddress =>
+      'Ce téléphone a plusieurs adresses locales. Choisissez celle à laquelle l\'autre téléphone est :';
+
+  @override
   String syncPeerAddress(String host, int port) {
     return '$host, port $port';
   }
@@ -1396,6 +1434,14 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get syncFailedRateLimited =>
       'Trop de tentatives d\'appairage. Attendez une minute, puis recommencez sur les deux téléphones.';
+
+  @override
+  String get syncFailedEndpointRefused =>
+      'Ce code n\'est pas sur le même réseau Wi-Fi — repassez le code de l\'autre téléphone.';
+
+  @override
+  String get syncFailedWindowNonceExpired =>
+      'Ce code a expiré — repassez le code de l\'autre téléphone.';
 
   @override
   String syncCodeUnverifiedName(String name) {

@@ -117,6 +117,19 @@ ScannedEndpoint parseQrPayload(String payload) {
   return ScannedEndpoint(host: segments[1], port: port, windowNonce: nonce);
 }
 
+/// Builds the payload a pairing host's QR carries — the exact inverse of
+/// [parseQrPayload], so host and joiner cannot drift apart: the host renders
+/// what this returns, the joiner feeds the scanned string to the parser.
+/// The nonce is the host's current window value (D-2); a photographed QR dies
+/// at the host's hello gate, not here.
+String encodeQrPayload({
+  required String host,
+  required int port,
+  required String windowNonce,
+}) {
+  return '$qrSchemePrefix$qrVersionSegment/$host/$port?t=$windowNonce';
+}
+
 /// The D-5 endpoint gate: refuse before dialing, with a reason the screen can
 /// translate.
 ///

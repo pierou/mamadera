@@ -623,6 +623,17 @@
   "syncPairSearch": "Search the network",
   "syncPairRescan": "Search again",
   "syncPairWithThisDevice": "Pair",
+  "syncScanButton": "Scan the code on the other phone",
+  "syncScanConsentTitle": "Camera access to scan the code",
+  "syncScanConsentBody": "Mamadera opens your camera once, to read the code on the other phone. The picture stays on this phone: it is decoded here, and is never saved or sent anywhere.",
+  "syncScanConsentContinue": "Open the camera",
+  "syncScanCameraDenied": "Mamadera could not open the camera. Check camera access for Mamadera in your phone's settings, then scan again.",
+  "syncScanNotMamadera": "That is not a Mamadera code.",
+  "syncScanRescan": "Scan again",
+  "syncScanCompareAddress": "Check this address against the one shown on the other phone's screen before you continue — that is how you know you are reaching the right device.",
+  "syncScanConnect": "Connect to this device",
+  "syncQrNoAddress": "This phone has no local network address to put in the code. Connect it to a network and start the pairing again.",
+  "syncQrPickAddress": "This phone has more than one local address. Pick the one the other phone is on:",
   "syncPeerAddress": "{host}, port {port}",
   "@syncPeerAddress": {
     "placeholders": {
@@ -690,6 +701,8 @@
   "syncFailedTransport": "The network refused the connection. Check both phones are on the same Wi-Fi.",
   "syncFailedCancelled": "Cancelled.",
   "syncFailedRateLimited": "Too many pairing attempts. Wait a minute, then start again on both phones.",
+  "syncFailedEndpointRefused": "Not on the same Wi-Fi network — re-scan the code on the other phone.",
+  "syncFailedWindowNonceExpired": "That code has expired — re-scan the code on the other phone.",
   "syncCodeUnverifiedName": "The name «{name}» was chosen by that device itself — the code, not the name, is what identifies it.",
   "@syncCodeUnverifiedName": {
     "placeholders": {

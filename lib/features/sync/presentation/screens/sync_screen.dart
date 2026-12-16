@@ -13,6 +13,8 @@ import '../../domain/model/sync_session.dart';
 import '../../domain/repositories/sync_repository.dart';
 import '../providers/sync_providers.dart';
 import '../widgets/auto_sync_switch_tile.dart';
+import '../widgets/pairing_qr_panel.dart';
+import '../widgets/qr_scan_panel.dart';
 
 /// Options → Sync devices: the consent screen, the paired devices, and the whole
 /// pairing and transfer ceremony (B3).
@@ -330,9 +332,9 @@ class _FlowCard extends ConsumerWidget {
               label: hosting ? l.syncWaitingForPeer : l.syncConnecting,
             ),
           FlowWaitingForPeer() => _Busy(label: l.syncWaitingForPeer),
-          // The QR rendering itself is a later slice (D-7); until then the host
-          // listens exactly as it did before the window nonce existed.
-          FlowListening() => _Busy(label: l.syncWaitingForPeer),
+          // The QR and the address beside it (QR pairing plan D-3/D-6): the
+          // window's code, rendered from the state the session carries.
+          FlowListening() => PairingQrPanel(flow: flow),
           FlowNeedsCode(:final shortCode, :final peerLabel) => _CodePanel(
               shortCode: shortCode,
               peerLabel: peerLabel.isEmpty ? l.syncUnknownDevice : peerLabel,
@@ -377,15 +379,12 @@ class _FlowCard extends ConsumerWidget {
         SyncFailureReason.malformedPublicKey => l.syncFailedAuthentication,
         SyncFailureReason.replayRejected => l.syncFailedReplay,
         SyncFailureReason.pairingExpired => l.syncFailedExpired,
-        SyncFailureReason.windowNonceExpired => l.syncFailedExpired,
+        SyncFailureReason.windowNonceExpired => l.syncFailedWindowNonceExpired,
         SyncFailureReason.unsupportedVersion => l.syncFailedVersion,
         SyncFailureReason.payloadTooLarge => l.syncFailedTooLarge,
         SyncFailureReason.malformedMessage => l.syncFailedMalformed,
         SyncFailureReason.transportFailed => l.syncFailedTransport,
-        // Interim mapping until the QR slice's own copy lands (plan §6): the
-        // transport sentence already asks the parents to check both phones are
-        // on the same Wi-Fi, which is what the endpoint gate means to them.
-        SyncFailureReason.endpointRefused => l.syncFailedTransport,
+        SyncFailureReason.endpointRefused => l.syncFailedEndpointRefused,
         SyncFailureReason.rateLimited => l.syncFailedRateLimited,
         SyncFailureReason.cancelled => l.syncFailedCancelled,
       };
@@ -741,6 +740,14 @@ class _PairingActionsState extends ConsumerState<_PairingActions> {
           label: Text(l.syncPairWait),
         ),
         const SizedBox(height: AppTheme.spacingSm),
+        // The joiner's camera entry point (QR pairing plan D-6): consent, one
+        // frame, the parsed address, and an explicit tap before anything dials.
+        FilledButton.tonalIcon(
+          onPressed: busy ? null : () => _showScanSheet(context),
+          icon: const Icon(Icons.qr_code_scanner_rounded),
+          label: Text(l.syncScanButton),
+        ),
+        const SizedBox(height: AppTheme.spacingSm),
         FilledButton.icon(
           onPressed: busy ? null : _search,
           icon: const Icon(Icons.radar_rounded),
@@ -792,5 +799,15 @@ class _PairingActionsState extends ConsumerState<_PairingActions> {
       _searched = true;
       _searching = false;
     });
+  }
+
+  /// The scan flow lives in its own sheet: the screen keeps its size ratchet,
+  /// and the sheet owns the consent → decode → explicit-tap sequence.
+  Future<void> _showScanSheet(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const QrScanPanel(),
+    );
   }
 }

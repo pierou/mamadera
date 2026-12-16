@@ -224,12 +224,19 @@ class SyncSessionController extends Notifier<SyncFlowState> {
   ///
   /// [host] picks which side listens; the ceremony is symmetric and either phone
   /// may start it. [endpoint] is the discovered address to dial when this side is
-  /// the caller.
-  Future<void> startPairing({required bool host, SyncEndpoint? endpoint}) {
+  /// the caller, and [windowNonce] the scanned QR's window nonce (QR pairing
+  /// plan D-2), echoed back in the pairing-mode hello so the host can prove the
+  /// code belongs to its current window. Null on the legacy multicast path.
+  Future<void> startPairing({
+    required bool host,
+    SyncEndpoint? endpoint,
+    String? windowNonce,
+  }) {
     return _start(
       host: host,
-      create: (repository) =>
-          host ? repository.hostPairing() : repository.joinPairing(endpoint!),
+      create: (repository) => host
+          ? repository.hostPairing()
+          : repository.joinPairing(endpoint!, windowNonce: windowNonce),
     );
   }
 

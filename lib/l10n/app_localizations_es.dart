@@ -1263,6 +1263,45 @@ class AppLocalizationsEs extends AppLocalizations {
   String get syncPairWithThisDevice => 'Vincular';
 
   @override
+  String get syncScanButton => 'Escanear el código del otro teléfono';
+
+  @override
+  String get syncScanConsentTitle =>
+      'Acceso a la cámara para escanear el código';
+
+  @override
+  String get syncScanConsentBody =>
+      'Mamadera abre la cámara una vez, para leer el código del otro teléfono. La imagen se queda en este teléfono: se decodifica aquí, y nunca se guarda ni se envía.';
+
+  @override
+  String get syncScanConsentContinue => 'Abrir la cámara';
+
+  @override
+  String get syncScanCameraDenied =>
+      'Mamadera no pudo abrir la cámara. Compruebe el acceso a la cámara de Mamadera en los ajustes de su teléfono y vuelva a escanear.';
+
+  @override
+  String get syncScanNotMamadera => 'Ese no es un código de Mamadera.';
+
+  @override
+  String get syncScanRescan => 'Escanear de nuevo';
+
+  @override
+  String get syncScanCompareAddress =>
+      'Compruebe esta dirección con la que aparece en la pantalla del otro teléfono antes de continuar — así sabrá que llegas al dispositivo correcto.';
+
+  @override
+  String get syncScanConnect => 'Conectarse a este dispositivo';
+
+  @override
+  String get syncQrNoAddress =>
+      'Este teléfono no tiene ninguna dirección de red local que poner en el código. Conéctelo a una red y vuelva a empezar el emparejamiento.';
+
+  @override
+  String get syncQrPickAddress =>
+      'Este teléfono tiene varias direcciones locales. Elija la en la que está el otro teléfono:';
+
+  @override
   String syncPeerAddress(String host, int port) {
     return '$host, puerto $port';
   }
@@ -1394,6 +1433,14 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get syncFailedRateLimited =>
       'Demasiados intentos de vinculación. Espere un minuto y vuelva a empezar en los dos teléfonos.';
+
+  @override
+  String get syncFailedEndpointRefused =>
+      'No está en la misma red Wi-Fi — vuelva a escanear el código del otro teléfono.';
+
+  @override
+  String get syncFailedWindowNonceExpired =>
+      'Ese código ha caducado — vuelva a escanear el código del otro teléfono.';
 
   @override
   String syncCodeUnverifiedName(String name) {
