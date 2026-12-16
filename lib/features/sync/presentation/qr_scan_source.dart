@@ -53,6 +53,12 @@ class CameraScanDenied extends CameraScanResult {
 /// `pickImage` is a one-shot capture — the camera activity ends when the frame
 /// is returned, so there is no camera left open after the decode. A permission
 /// refusal surfaces as a [PlatformException] and becomes [CameraScanDenied].
+///
+/// Everything else that can go wrong with a captured frame — `XFile.readAsBytes()`
+/// on a file that vanished (the IO family), `ui.instantiateImageCodec` on a bad
+/// frame (a StateError) — is a bad capture, not a camera problem: it becomes
+/// [CameraScanCancelled], so the panel stays on the scan button and the parent
+/// can simply retry. A bad frame must never dead-sheet the scan button.
 Future<CameraScanResult> scanPairingQr() async {
   try {
     final file = await ImagePicker().pickImage(source: ImageSource.camera);
@@ -63,6 +69,8 @@ Future<CameraScanResult> scanPairingQr() async {
         : CameraScanPayload(payload: payload);
   } on PlatformException {
     return const CameraScanDenied();
+  } on Object {
+    return const CameraScanCancelled();
   }
 }
 

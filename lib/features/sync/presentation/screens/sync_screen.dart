@@ -11,6 +11,7 @@ import '../../domain/model/peer_pairing.dart';
 import '../../domain/model/sync_failure.dart';
 import '../../domain/model/sync_session.dart';
 import '../../domain/repositories/sync_repository.dart';
+import '../providers/auto_sync_providers.dart';
 import '../providers/sync_providers.dart';
 import '../widgets/auto_sync_switch_tile.dart';
 import '../widgets/pairing_qr_panel.dart';
@@ -150,6 +151,9 @@ class _EnabledView extends ConsumerWidget {
     final l = context.l;
     final theme = Theme.of(context);
     final flow = ref.watch(syncSessionControllerProvider);
+    // §2's surfaced set: peers auto-sync has stopped dialling. The tile shows
+    // « the other device isn't answering » on those, until the parent acts.
+    final blockedPeers = ref.watch(autoSyncProvider);
 
     return ListView(
       padding: const EdgeInsets.all(AppTheme.spacingLg),
@@ -191,7 +195,11 @@ class _EnabledView extends ConsumerWidget {
           )
         else
           for (final peer in status.peers)
-            _PeerTile(peer: peer, busy: _flowIsBusy(flow)),
+            _PeerTile(
+              peer: peer,
+              busy: _flowIsBusy(flow),
+              blockedAt: blockedPeers[peer.deviceId],
+            ),
         // Phase B.5: the automatic-exchange switch (D-AT3), beside the pairings
         // it acts on. Own file so this screen stays a list of sections.
         const AutoSyncSwitchTile(),
@@ -356,9 +364,15 @@ class _FlowCard extends ConsumerWidget {
                       : l.syncDoneMerged),
               isError: false,
             ),
-          FlowFailed(:final reason) => _ResultPanel(
+          FlowFailed(:final reason, :final peerDeviceId) => _ResultPanel(
               message: _failureMessage(l, reason),
               isError: true,
+              // §2's revocation half: the peer's key no longer matches — it
+              // revoked or reset — so the way out is removing the local
+              // pairing, not looping on a dead key.
+              revokablePeerDeviceId: reason == SyncFailureReason.authenticationFailed
+                  ? peerDeviceId
+                  : null,
             ),
           FlowIdle() => const SizedBox.shrink(),
         },
@@ -547,15 +561,25 @@ class _ReviewPanel extends ConsumerWidget {
 
 /// A terminal outcome, in one sentence, with the way back.
 class _ResultPanel extends ConsumerWidget {
-  const _ResultPanel({required this.message, required this.isError});
+  const _ResultPanel({
+    required this.message,
+    required this.isError,
+    this.revokablePeerDeviceId,
+  });
 
   final String message;
   final bool isError;
+
+  /// The pairing this failure is about, when removing it is the way out (§2):
+  /// set only for `authenticationFailed` — the peer revoked or reset, and a
+  /// dead key is not a retry.
+  final String? revokablePeerDeviceId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
     final theme = Theme.of(context);
+    final revokableDeviceId = revokablePeerDeviceId;
 
     return Column(
       children: [
@@ -567,6 +591,16 @@ class _ResultPanel extends ConsumerWidget {
         ),
         const SizedBox(height: AppTheme.spacingMd),
         Text(message, textAlign: TextAlign.center),
+        if (revokableDeviceId != null) ...[
+          const SizedBox(height: AppTheme.spacingSm),
+          OutlinedButton(
+            onPressed: () => _revokePairing(context, ref, revokableDeviceId),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: theme.colorScheme.error,
+            ),
+            child: Text(l.syncAuthRemoveAction),
+          ),
+        ],
         const SizedBox(height: AppTheme.spacingMd),
         TextButton(
           onPressed: () =>
@@ -575,6 +609,45 @@ class _ResultPanel extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  /// §2's revocation half: the other device no longer recognizes this
+  /// pairing, so the local record is removed — with a confirmation first,
+  /// like every revoke. Revocation stays local-only (D-B4); the peer
+  /// discovers it through the failure, not a wire signal.
+  Future<void> _revokePairing(
+    BuildContext context,
+    WidgetRef ref,
+    String deviceId,
+  ) async {
+    final l = context.l;
+    final status = await ref.read(syncStatusProvider.future);
+    if (!context.mounted) return;
+    final peers =
+        status.peers.where((peer) => peer.deviceId == deviceId).toList();
+    final label = peers.isEmpty ? l.syncUnknownDevice : peers.first.label;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l.syncPeerRevokeTitle(label)),
+        content: Text(l.syncAuthRevokedHint),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l.syncPeerRevokeConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await ref.read(pairingRepositoryProvider).revokePairing(deviceId);
+    ref.invalidate(syncStatusProvider);
+    ref.read(syncSessionControllerProvider.notifier).acknowledge();
+    if (context.mounted) showFeedback(context, l.syncPeerRevokeDone);
   }
 }
 
@@ -585,25 +658,53 @@ String _humanBytes(int bytes) =>
     bytes < 1024 ? '$bytes o' : '${(bytes / 1024).ceil()} Ko';
 
 class _PeerTile extends ConsumerWidget {
-  const _PeerTile({required this.peer, required this.busy});
+  const _PeerTile({
+    required this.peer,
+    required this.busy,
+    this.blockedAt,
+  });
 
   final PeerPairing peer;
   final bool busy;
+
+  /// When auto-sync stopped dialling this peer (§2), as the `pairedAtUtc` of
+  /// the record it was blocked against. A re-pair mints a new stamp, which is
+  /// what un-blocks the tile — the comparison happens here so the banner
+  /// clears without waiting for the next auto-sync arm.
+  final DateTime? blockedAt;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
     final theme = Theme.of(context);
+    final blocked = blockedAt != null && blockedAt == peer.pairedAtUtc;
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.devices_rounded),
       title: Text(peer.label),
-      subtitle: Text(
-        peer.lastSyncUtc == null
-            ? l.syncPeerNeverSynced
-            : l.syncPeerLastSynced(_format(context, peer.lastSyncUtc!)),
-        style: theme.textTheme.bodySmall,
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            peer.lastSyncUtc == null
+                ? l.syncPeerNeverSynced
+                : l.syncPeerLastSynced(_format(context, peer.lastSyncUtc!)),
+            style: theme.textTheme.bodySmall,
+          ),
+          // §2: the peer stopped answering; auto-sync stopped dialling it and
+          // the way out is the parent's — re-pair or remove (the button below).
+          if (blocked)
+            Padding(
+              padding: const EdgeInsets.only(top: AppTheme.spacingXs),
+              child: Text(
+                l.syncPeerUnreachable,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ),
+        ],
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

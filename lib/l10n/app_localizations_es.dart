@@ -1240,6 +1240,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get syncPeerRevokeDone => 'Dispositivo olvidado';
 
   @override
+  String get syncPeerUnreachable =>
+      'El otro dispositivo no responde: vuélvalo a vincular o elimínelo.';
+
+  @override
   String get syncPairNewTitle => 'Vincular un dispositivo nuevo';
 
   @override
@@ -1398,6 +1402,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get syncFailedAuthentication =>
       'La vinculación no se confirmó. No se compartió nada.';
+
+  @override
+  String get syncAuthRemoveAction => 'Eliminar esta vinculación';
+
+  @override
+  String get syncAuthRevokedHint =>
+      'El otro dispositivo ya no reconoce esta vinculación. Elimínelo aquí o vuélvalo a vincular.';
 
   @override
   String get syncFailedReplay =>

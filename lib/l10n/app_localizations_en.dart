@@ -1234,6 +1234,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncPeerRevokeDone => 'Device forgotten';
 
   @override
+  String get syncPeerUnreachable =>
+      'The other device isn\'t answering — pair it again or remove it.';
+
+  @override
   String get syncPairNewTitle => 'Pair a new device';
 
   @override
@@ -1388,6 +1392,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncFailedAuthentication =>
       'The pairing was not confirmed. Nothing was shared.';
+
+  @override
+  String get syncAuthRemoveAction => 'Remove this pairing';
+
+  @override
+  String get syncAuthRevokedHint =>
+      'The other device no longer recognizes this pairing. Remove it here, or pair it again.';
 
   @override
   String get syncFailedReplay =>

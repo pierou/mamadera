@@ -2284,6 +2284,12 @@ abstract class AppLocalizations {
   /// **'Appareil oublié'**
   String get syncPeerRevokeDone;
 
+  /// No description provided for @syncPeerUnreachable.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'autre appareil ne répond pas — appairez-le à nouveau ou supprimez-le.'**
+  String get syncPeerUnreachable;
+
   /// No description provided for @syncPairNewTitle.
   ///
   /// In fr, this message translates to:
@@ -2553,6 +2559,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'L\'appairage n\'a pas été confirmé. Rien n\'a été partagé.'**
   String get syncFailedAuthentication;
+
+  /// No description provided for @syncAuthRemoveAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer cet appairage'**
+  String get syncAuthRemoveAction;
+
+  /// No description provided for @syncAuthRevokedHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'autre appareil ne reconnaît plus cet appairage. Supprimez-le ici, ou appairez-le à nouveau.'**
+  String get syncAuthRevokedHint;
 
   /// No description provided for @syncFailedReplay.
   ///

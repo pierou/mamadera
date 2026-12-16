@@ -174,10 +174,16 @@ class FlowDone extends SyncFlowState {
 
 /// The session stopped, with the reason the session reported.
 class FlowFailed extends SyncFlowState {
-  const FlowFailed({required this.reason, this.detail});
+  const FlowFailed({required this.reason, this.detail, this.peerDeviceId});
 
   final SyncFailureReason reason;
   final String? detail;
+
+  /// The pairing this session was about, when there is one (a re-sync with a
+  /// known device). §2's revocation half needs it: `authenticationFailed`
+  /// means the peer's key no longer matches, and the screen offers to remove
+  /// *this* pairing — not whichever one happens to be listed.
+  final String? peerDeviceId;
 }
 
 /// Drives one session at a time.
@@ -327,9 +333,10 @@ class SyncSessionController extends Notifier<SyncFlowState> {
       // A port that would not bind, a peer that vanished between discovery and
       // dialling. The parent gets the interrupted-transfer message, because from
       // here the instruction is the same: try again near the other phone.
-      state = const FlowFailed(
+      state = FlowFailed(
         reason: SyncFailureReason.transportFailed,
         detail: 'start',
+        peerDeviceId: _sessionDeviceId,
       );
     }
   }
@@ -383,7 +390,8 @@ class SyncSessionController extends Notifier<SyncFlowState> {
           state = FlowDone(outcome: outcome);
         }
       case SessionFailed(:final reason, :final rejection):
-        state = FlowFailed(reason: reason, detail: rejection);
+        state =
+            FlowFailed(reason: reason, detail: rejection, peerDeviceId: _sessionDeviceId);
     }
   }
 

@@ -1243,6 +1243,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get syncPeerRevokeDone => 'Appareil oublié';
 
   @override
+  String get syncPeerUnreachable =>
+      'L\'autre appareil ne répond pas — appairez-le à nouveau ou supprimez-le.';
+
+  @override
   String get syncPairNewTitle => 'Appairer un nouvel appareil';
 
   @override
@@ -1399,6 +1403,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get syncFailedAuthentication =>
       'L\'appairage n\'a pas été confirmé. Rien n\'a été partagé.';
+
+  @override
+  String get syncAuthRemoveAction => 'Supprimer cet appairage';
+
+  @override
+  String get syncAuthRevokedHint =>
+      'L\'autre appareil ne reconnaît plus cet appairage. Supprimez-le ici, ou appairez-le à nouveau.';
 
   @override
   String get syncFailedReplay =>
