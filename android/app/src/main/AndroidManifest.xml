@@ -21,6 +21,14 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <!-- QR pairing joiner (PLAN-sync-qr-pairing D-7): the camera is used for
+         exactly one scan — read the code on the other phone, decode it here,
+         close the camera. The app's first *dangerous* permission: the consent
+         flow explains it before the first camera use, and the scan entry point
+         is unreachable while sync is off. required=false: a phone without a
+         camera keeps everything else, it just cannot scan. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <!-- Wi-Fi is how sync works, and its absence is a reason to hide the feature —
          not a reason to refuse the app on a tablet that has no radio. -->
     <uses-feature android:name="android.hardware.wifi" android:required="false"/>

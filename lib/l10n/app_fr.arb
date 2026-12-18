@@ -616,6 +616,7 @@
   "syncPeerRevokeBody": "Les deux téléphones ne pourront plus se synchroniser. Rien n'est effacé ici ni là-bas — seulement la clé qui vous permettait de communiquer.",
   "syncPeerRevokeConfirm": "Oublier",
   "syncPeerRevokeDone": "Appareil oublié",
+  "syncPeerUnreachable": "L'autre appareil ne répond pas — appairez-le à nouveau ou supprimez-le.",
   "syncPairNewTitle": "Appairer un nouvel appareil",
   "syncPairNewDescription": "Les deux téléphones doivent être sur cet écran, sur le même Wi-Fi.",
   "syncPairInstruction": "Sur l'autre téléphone, choisissez l'inverse de ce que vous choisissez ici : l'un attend, l'autre cherche.",
@@ -623,6 +624,17 @@
   "syncPairSearch": "Rechercher sur le réseau",
   "syncPairRescan": "Rechercher à nouveau",
   "syncPairWithThisDevice": "Appairer",
+  "syncScanButton": "Scanner le code de l'autre téléphone",
+  "syncScanConsentTitle": "Accès caméra pour scanner le code",
+  "syncScanConsentBody": "Mamadera ouvre votre caméra une fois, pour lire le code de l'autre téléphone. La photo reste sur ce téléphone : elle est décodée ici, et n'est jamais enregistrée ni envoyée.",
+  "syncScanConsentContinue": "Ouvrir la caméra",
+  "syncScanCameraDenied": "Mamadera n'a pas pu ouvrir la caméra. Vérifiez l'accès caméra de Mamadera dans les réglages de votre téléphone, puis scannez à nouveau.",
+  "syncScanNotMamadera": "Ce n'est pas un code Mamadera.",
+  "syncScanRescan": "Repasser le code",
+  "syncScanCompareAddress": "Vérifiez cette adresse avec celle affichée sur l'écran de l'autre téléphone avant de continuer — c'est ainsi que vous savez que vous atteignez le bon appareil.",
+  "syncScanConnect": "Se connecter à cet appareil",
+  "syncQrNoAddress": "Ce téléphone n'a pas d'adresse de réseau local à mettre dans le code. Connectez-le à un réseau et relancez l'appairage.",
+  "syncQrPickAddress": "Ce téléphone a plusieurs adresses locales. Choisissez celle à laquelle l'autre téléphone est :",
   "syncPeerAddress": "{host}, port {port}",
   "@syncPeerAddress": {
     "placeholders": {
@@ -681,6 +693,8 @@
   "syncFailedCodeDeclined": "Vous avez annulé l'appairage sur ce téléphone.",
   "syncFailedPeerRejected": "L'autre téléphone a refusé l'appairage.",
   "syncFailedAuthentication": "L'appairage n'a pas été confirmé. Rien n'a été partagé.",
+  "syncAuthRemoveAction": "Supprimer cet appairage",
+  "syncAuthRevokedHint": "L'autre appareil ne reconnaît plus cet appairage. Supprimez-le ici, ou appairez-le à nouveau.",
   "syncFailedReplay": "Cette session s'est arrêtée : un message est arrivé deux fois. Recommencez.",
   "syncFailedExpired": "La fenêtre d'appairage s'est refermée. Recommencez sur les deux téléphones.",
   "syncFailedVersion": "L'autre téléphone ne parle pas la même version de synchronisation. Mettez les deux applications à jour.",
@@ -690,6 +704,8 @@
   "syncFailedTransport": "Le réseau a refusé la connexion. Vérifiez que les deux téléphones sont sur le même Wi-Fi.",
   "syncFailedCancelled": "Annulé.",
   "syncFailedRateLimited": "Trop de tentatives d'appairage. Attendez une minute, puis recommencez sur les deux téléphones.",
+  "syncFailedEndpointRefused": "Ce code n'est pas sur le même réseau Wi-Fi — repassez le code de l'autre téléphone.",
+  "syncFailedWindowNonceExpired": "Ce code a expiré — repassez le code de l'autre téléphone.",
   "syncCodeUnverifiedName": "Le nom « {name} » a été choisi par cet appareil lui-même — le code, et non le nom, l'identifie.",
   "@syncCodeUnverifiedName": {
     "placeholders": {

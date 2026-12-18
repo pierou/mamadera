@@ -1234,6 +1234,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncPeerRevokeDone => 'Device forgotten';
 
   @override
+  String get syncPeerUnreachable =>
+      'The other device isn\'t answering — pair it again or remove it.';
+
+  @override
   String get syncPairNewTitle => 'Pair a new device';
 
   @override
@@ -1255,6 +1259,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncPairWithThisDevice => 'Pair';
+
+  @override
+  String get syncScanButton => 'Scan the code on the other phone';
+
+  @override
+  String get syncScanConsentTitle => 'Camera access to scan the code';
+
+  @override
+  String get syncScanConsentBody =>
+      'Mamadera opens your camera once, to read the code on the other phone. The picture stays on this phone: it is decoded here, and is never saved or sent anywhere.';
+
+  @override
+  String get syncScanConsentContinue => 'Open the camera';
+
+  @override
+  String get syncScanCameraDenied =>
+      'Mamadera could not open the camera. Check camera access for Mamadera in your phone\'s settings, then scan again.';
+
+  @override
+  String get syncScanNotMamadera => 'That is not a Mamadera code.';
+
+  @override
+  String get syncScanRescan => 'Scan again';
+
+  @override
+  String get syncScanCompareAddress =>
+      'Check this address against the one shown on the other phone\'s screen before you continue — that is how you know you are reaching the right device.';
+
+  @override
+  String get syncScanConnect => 'Connect to this device';
+
+  @override
+  String get syncQrNoAddress =>
+      'This phone has no local network address to put in the code. Connect it to a network and start the pairing again.';
+
+  @override
+  String get syncQrPickAddress =>
+      'This phone has more than one local address. Pick the one the other phone is on:';
 
   @override
   String syncPeerAddress(String host, int port) {
@@ -1352,6 +1394,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The pairing was not confirmed. Nothing was shared.';
 
   @override
+  String get syncAuthRemoveAction => 'Remove this pairing';
+
+  @override
+  String get syncAuthRevokedHint =>
+      'The other device no longer recognizes this pairing. Remove it here, or pair it again.';
+
+  @override
   String get syncFailedReplay =>
       'This session stopped because a message arrived twice. Start again.';
 
@@ -1385,6 +1434,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncFailedRateLimited =>
       'Too many pairing attempts. Wait a minute, then start again on both phones.';
+
+  @override
+  String get syncFailedEndpointRefused =>
+      'Not on the same Wi-Fi network — re-scan the code on the other phone.';
+
+  @override
+  String get syncFailedWindowNonceExpired =>
+      'That code has expired — re-scan the code on the other phone.';
 
   @override
   String syncCodeUnverifiedName(String name) {

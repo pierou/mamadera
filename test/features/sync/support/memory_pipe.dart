@@ -16,6 +16,12 @@ import 'package:mamadera/features/sync/domain/model/sync_failure.dart';
 import 'package:mamadera/features/sync/domain/repositories/pairing_repository.dart';
 import 'package:mamadera/features/sync/domain/repositories/transport.dart';
 
+/// Fixture remote addresses the memory pair reports as each other's remote host.
+/// Real sync stores IPv4 literals; these stand in for them so a test can assert
+/// the host learned the joiner's address locally (D-8) without a network stack.
+const String memoryHostAddress = '10.0.0.1';
+const String memoryJoinerAddress = '10.0.0.2';
+
 /// Two [SyncPipe]s wired to each other.
 ///
 /// `send()` on one end arrives on the other end's `inbound` stream as one
@@ -32,6 +38,11 @@ class MemoryPipePair {
     final b = MemoryPipe._unlinked();
     a._linkTo(b);
     b._linkTo(a);
+    // The host end (a) sees the joiner as its peer, and the joiner end (b) sees
+    // the host as its peer, so a test can assert the host learned the joiner's
+    // address locally (D-8).
+    a._remoteHost = memoryJoinerAddress;
+    b._remoteHost = memoryHostAddress;
     return MemoryPipePair._(a, b);
   }
 
@@ -49,6 +60,10 @@ class MemoryPipe implements SyncPipe {
   late final MemoryPipe _peer;
   final StreamController<Uint8List> _inbound = StreamController<Uint8List>();
   bool _closed = false;
+
+  /// The peer's address as this end sees it, set by [MemoryPipePair.create] so
+  /// a test can assert the host learned the joiner's address locally (D-8).
+  String? _remoteHost;
 
   void _linkTo(MemoryPipe peer) {
     _peer = peer;
@@ -88,6 +103,9 @@ class MemoryPipe implements SyncPipe {
 
   @override
   String get remoteDescription => 'memory-pipe';
+
+  @override
+  String? get remoteHost => _remoteHost;
 }
 
 /// A [SyncTransport] that hands out [MemoryPipePair] ends instead of sockets.
@@ -358,6 +376,9 @@ class ByteAtATimePipe implements SyncPipe {
 
   @override
   String get remoteDescription => _inner.remoteDescription;
+
+  @override
+  String? get remoteHost => _inner.remoteHost;
 }
 
 /// A [SyncPipe] that flips one byte in every sealed frame on its way out.
@@ -404,4 +425,7 @@ class CorruptingPipe implements SyncPipe {
 
   @override
   String get remoteDescription => _inner.remoteDescription;
+
+  @override
+  String? get remoteHost => _inner.remoteHost;
 }

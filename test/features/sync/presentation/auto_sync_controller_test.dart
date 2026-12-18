@@ -35,6 +35,15 @@ PeerPairing _peer({DateTime? lastSyncUtc}) => PeerPairing(
       lastSyncUtc: lastSyncUtc,
     );
 
+/// A pairing that carries a stored endpoint — the D-8 direct-dial subject.
+PeerPairing _peerWithEndpoint({String host = '192.168.1.50'}) => PeerPairing(
+      deviceId: 'device-peer',
+      label: 'Kitchen phone',
+      syncKeyBase64: 'not-a-real-key',
+      pairedAtUtc: DateTime.utc(2026, 12, 1),
+      endpoint: PeerEndpoint(host: host, port: 42892),
+    );
+
 class _FakeSession implements SyncSession {
   _FakeSession(this._events);
 
@@ -64,15 +73,33 @@ class _FakeSyncRepository implements SyncRepository {
 
   int hostSyncCalls = 0;
   int documentBuilds = 0;
+  int browsePeersCalls = 0;
+  int joinSyncCalls = 0;
+
+  /// The endpoint the last [joinSync] dialled — the D-8 direct-dial assertion.
+  SyncEndpoint? lastJoinSyncEndpoint;
+
+  /// Settable so the §2 failure-counter tests can make the joiner's dial fail:
+  /// when non-null, [joinSync] returns a session carrying these events
+  /// instead of null — `SessionFailed(transportFailed)` is the dead endpoint.
+  List<SyncSessionEvent>? joinSyncScript;
+
+  /// Settable so the joiner-side (dialing) tests can flip the ceremony role.
+  bool hostResult = true;
+
+  /// The peers [browsePeers] lists, for the legacy-sweep fallback test.
+  List<DiscoveredPeer> sweepResult = const <DiscoveredPeer>[];
 
   @override
   Future<List<DiscoveredPeer>> browsePeers({
     Duration window = const Duration(seconds: 6),
-  }) async =>
-      throw UnimplementedError();
+  }) async {
+    browsePeersCalls++;
+    return sweepResult;
+  }
 
   @override
-  bool shouldHost(PeerPairing peer, LocalDeviceIdentity identity) => true;
+  bool shouldHost(PeerPairing peer, LocalDeviceIdentity identity) => hostResult;
 
   @override
   Future<SyncSession?> hostSync(
@@ -89,15 +116,21 @@ class _FakeSyncRepository implements SyncRepository {
   Future<SyncSession?> hostPairing() async => null;
 
   @override
-  Future<SyncSession?> joinPairing(SyncEndpoint endpoint) async => null;
+  Future<SyncSession?> joinPairing(SyncEndpoint endpoint,
+          {String? windowNonce}) async =>
+      null;
 
   @override
   Future<SyncSession?> joinSync(
     PeerPairing peer,
     SyncEndpoint endpoint,
     DocumentBuilder buildDocument,
-  ) async =>
-      null;
+  ) async {
+    joinSyncCalls++;
+    lastJoinSyncEndpoint = endpoint;
+    final script = joinSyncScript;
+    return script == null ? null : _FakeSession(Stream.fromIterable(script));
+  }
 }
 
 class _FakeExport implements ExportRepository {
@@ -333,6 +366,160 @@ void main() {
     await container.read(autoSyncProvider.notifier).catchUp();
 
     expect(_repositoryCalls(container).hostSyncCalls, 0);
+  });
+
+  test('the joiner dials the stored endpoint and never sweeps (D-8)', () async {
+    await pumpContainer();
+    final repository = _repositoryCalls(container);
+    repository.hostResult = false;
+    pairings.autoEnabled = true;
+    await container
+        .read(pairingRepositoryProvider)
+        .savePairing(_peerWithEndpoint());
+
+    await container.read(autoSyncProvider.notifier).catchUp();
+
+    expect(repository.joinSyncCalls, 1);
+    // SyncEndpoint has no ==, so the dialled endpoint is asserted field by field.
+    expect(repository.lastJoinSyncEndpoint!.host, '192.168.1.50');
+    expect(repository.lastJoinSyncEndpoint!.port, 42892);
+    // The sweep is the fallback for pairings with no endpoint, not a first move.
+    expect(repository.browsePeersCalls, 0);
+  });
+
+  test('repeated dial failures stop arming the peer and surface it (§2)',
+      () async {
+    await pumpContainer();
+    final repository = _repositoryCalls(container);
+    repository.hostResult = false;
+    repository.joinSyncScript = const <SyncSessionEvent>[
+      SessionFailed(reason: SyncFailureReason.transportFailed),
+    ];
+    pairings.autoEnabled = true;
+    await container
+        .read(pairingRepositoryProvider)
+        .savePairing(_peerWithEndpoint());
+
+    final controller = container.read(autoSyncProvider.notifier);
+    for (var attempt = 0;
+        attempt < AutoSyncController.maxConsecutiveDialFailures;
+        attempt++) {
+      await controller.catchUp();
+    }
+
+    // The bound is the dial count: one join per arm, no more after the bound.
+    expect(repository.joinSyncCalls,
+        AutoSyncController.maxConsecutiveDialFailures);
+    // And the pairing is surfaced: the screen reads the blocked set from the
+    // controller's state, stamped with the record it was blocked against.
+    expect(
+      container.read(autoSyncProvider),
+      <String, DateTime>{'device-peer': DateTime.utc(2026, 12, 1)},
+    );
+
+    // One more arm: still no dial — it stops until the user acts.
+    await controller.catchUp();
+    expect(repository.joinSyncCalls,
+        AutoSyncController.maxConsecutiveDialFailures);
+  });
+
+  test('a successful dial clears the failure count (§2)', () async {
+    // A future boundary: the successful sync below stamps « last synced » with
+    // now, and the stale gate must still say « there is new data » for the
+    // attempt after it — the counter reset is the subject, not the staleness.
+    await pumpContainer(
+      reader: _FakeReader(newest: DateTime.now().add(const Duration(days: 1))),
+    );
+    final repository = _repositoryCalls(container);
+    repository.hostResult = false;
+    repository.joinSyncScript = const <SyncSessionEvent>[
+      SessionFailed(reason: SyncFailureReason.transportFailed),
+    ];
+    pairings.autoEnabled = true;
+    await container
+        .read(pairingRepositoryProvider)
+        .savePairing(_peerWithEndpoint());
+    final controller = container.read(autoSyncProvider.notifier);
+
+    // Two failures: under the bound, nothing surfaced yet.
+    await controller.catchUp();
+    await controller.catchUp();
+    expect(container.read(autoSyncProvider), isEmpty);
+
+    // The peer answers: the count starts over, so a flaky phone is not dead.
+    repository.joinSyncScript = arrivedScript();
+    await controller.catchUp();
+    expect(repository.joinSyncCalls, 3);
+    expect(pairings.markSyncedCalls, hasLength(1));
+    expect(container.read(autoSyncProvider), isEmpty);
+
+    // One failure after that is still not the bound: the count restarted at
+    // zero, not at two — if it had kept the two, this one would surface.
+    repository.joinSyncScript = const <SyncSessionEvent>[
+      SessionFailed(reason: SyncFailureReason.transportFailed),
+    ];
+    await controller.catchUp();
+    expect(repository.joinSyncCalls, 4);
+    expect(container.read(autoSyncProvider), isEmpty);
+  });
+
+  test('a re-pair starts the failure count over (§2)', () async {
+    await pumpContainer();
+    final repository = _repositoryCalls(container);
+    repository.hostResult = false;
+    repository.joinSyncScript = const <SyncSessionEvent>[
+      SessionFailed(reason: SyncFailureReason.transportFailed),
+    ];
+    pairings.autoEnabled = true;
+    await container
+        .read(pairingRepositoryProvider)
+        .savePairing(_peerWithEndpoint());
+    final controller = container.read(autoSyncProvider.notifier);
+    for (var attempt = 0;
+        attempt < AutoSyncController.maxConsecutiveDialFailures;
+        attempt++) {
+      await controller.catchUp();
+    }
+    expect(container.read(autoSyncProvider), contains('device-peer'));
+
+    // The parent re-pairs: a new record (new pairedAtUtc), a new endpoint —
+    // that is the user acting, so the peer is armed again.
+    await container.read(pairingRepositoryProvider).savePairing(PeerPairing(
+          deviceId: 'device-peer',
+          label: 'Kitchen phone',
+          syncKeyBase64: 'not-a-real-key',
+          pairedAtUtc: DateTime.utc(2026, 12, 2),
+          endpoint: const PeerEndpoint(host: '192.168.1.99', port: 42892),
+        ));
+
+    await controller.catchUp();
+    expect(repository.joinSyncCalls,
+        AutoSyncController.maxConsecutiveDialFailures + 1);
+    expect(repository.lastJoinSyncEndpoint!.host, '192.168.1.99');
+    expect(container.read(autoSyncProvider), isEmpty);
+  });
+
+  test('a pairing with no endpoint still sweeps (legacy fallback)', () async {
+    await pumpContainer();
+    final repository = _repositoryCalls(container);
+    repository.hostResult = false;
+    repository.sweepResult = <DiscoveredPeer>[
+      DiscoveredPeer(
+        token: 'tok',
+        host: '192.168.1.77',
+        port: 42892,
+        seenAtUtc: DateTime.now().toUtc(),
+      ),
+    ];
+    pairings.autoEnabled = true;
+    await container.read(pairingRepositoryProvider).savePairing(_peer());
+
+    await container.read(autoSyncProvider.notifier).catchUp();
+
+    expect(repository.browsePeersCalls, 1);
+    expect(repository.joinSyncCalls, 1);
+    expect(repository.lastJoinSyncEndpoint!.host, '192.168.1.77');
+    expect(repository.lastJoinSyncEndpoint!.port, 42892);
   });
 }
 

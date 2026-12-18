@@ -24,6 +24,35 @@ class SessionWaitingForPeer extends SyncSessionEvent {
   const SessionWaitingForPeer();
 }
 
+/// The pairing host is listening with its QR window open (QR pairing plan D-3).
+///
+/// Carries everything the QR will encode — the window nonce, the port actually
+/// bound, the candidate addresses and when the window closes — so the screen can
+/// render the code and the address the parents compare (D-6). This slice only
+/// emits and carries it; the QR rendering itself is a later slice (D-7).
+class SessionListening extends SyncSessionEvent {
+  const SessionListening({
+    required this.nonce,
+    required this.port,
+    required this.addresses,
+    required this.expiresAtUtc,
+  });
+
+  /// The host's current window nonce — the QR's `t=` parameter (D-2). The host
+  /// verifies a joiner's hello against this value.
+  final String nonce;
+
+  /// The port the listener actually bound: the stable sync port, or the
+  /// ephemeral fallback (D-8). The QR carries this number either way.
+  final int port;
+
+  /// Candidate IPv4 addresses for the QR (D-4); empty when none is usable.
+  final List<String> addresses;
+
+  /// When the pairing window closes.
+  final DateTime expiresAtUtc;
+}
+
 /// A device connected and the handshake is done. [shortCode] is the six digits
 /// this side computed; the parent's job is to see the same digits next to it.
 class SessionNeedsCodeConfirmation extends SyncSessionEvent {

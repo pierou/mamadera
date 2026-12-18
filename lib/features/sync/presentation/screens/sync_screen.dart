@@ -6,13 +6,15 @@ import '../../../../core/theme.dart';
 import '../../../../core/widgets/show_feedback.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../import/presentation/widgets/import_data_dialog.dart';
-import '../../domain/model/discovered_peer.dart';
-import '../../domain/model/peer_pairing.dart';
 import '../../domain/model/sync_failure.dart';
 import '../../domain/model/sync_session.dart';
-import '../../domain/repositories/sync_repository.dart';
+import '../providers/auto_sync_providers.dart';
 import '../providers/sync_providers.dart';
 import '../widgets/auto_sync_switch_tile.dart';
+import '../widgets/pairing_actions.dart';
+import '../widgets/pairing_qr_panel.dart';
+import '../widgets/sync_consent_view.dart';
+import '../widgets/sync_peer_tile.dart';
 
 /// Options → Sync devices: the consent screen, the paired devices, and the whole
 /// pairing and transfer ceremony (B3).
@@ -57,82 +59,8 @@ class SyncScreen extends ConsumerWidget {
           ),
         ),
         data: (data) =>
-            data.enabled ? _EnabledView(status: data) : const _ConsentView(),
+            data.enabled ? _EnabledView(status: data) : const SyncConsentView(),
       ),
-    );
-  }
-}
-
-/// The consent screen: what the feature is about to make possible, in words, before
-/// the first packet of anything.
-class _ConsentView extends ConsumerWidget {
-  const _ConsentView();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l;
-    final theme = Theme.of(context);
-
-    return ListView(
-      padding: const EdgeInsets.all(AppTheme.spacingLg),
-      children: [
-        Icon(
-          Icons.phone_android_rounded,
-          size: 48,
-          color: theme.colorScheme.primary,
-        ),
-        const SizedBox(height: AppTheme.spacingMd),
-        Text(
-          l.syncConsentTitle,
-          textAlign: TextAlign.center,
-          style:
-              theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: AppTheme.spacingLg),
-        Text(l.syncConsentLead, style: theme.textTheme.bodyMedium),
-        const SizedBox(height: AppTheme.spacingLg),
-        for (final point in <(IconData, String)>[
-          (Icons.wifi_rounded, l.syncConsentPointNetwork),
-          (Icons.lock_rounded, l.syncConsentPointEncrypted),
-          (Icons.touch_app_rounded, l.syncConsentPointManual),
-          (Icons.help_rounded, l.syncConsentPointCode),
-          (Icons.merge_rounded, l.syncConsentPointReview),
-        ])
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppTheme.spacingMd),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(point.$1, size: 20, color: theme.colorScheme.primary),
-                const SizedBox(width: AppTheme.spacingMd),
-                Expanded(
-                  child: Text(point.$2, style: theme.textTheme.bodyMedium),
-                ),
-              ],
-            ),
-          ),
-        const SizedBox(height: AppTheme.spacingSm),
-        Text(
-          l.syncConsentPointOff,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: AppTheme.spacingXl),
-        FilledButton.icon(
-          onPressed: () async {
-            await enableSync(ref);
-            if (context.mounted) showFeedback(context, l.syncEnabledToast);
-          },
-          icon: const Icon(Icons.play_arrow_rounded),
-          label: Text(l.syncConsentEnable),
-        ),
-        const SizedBox(height: AppTheme.spacingSm),
-        TextButton(
-          onPressed: () => Navigator.of(context).maybePop(),
-          child: Text(l.cancel),
-        ),
-      ],
     );
   }
 }
@@ -148,6 +76,9 @@ class _EnabledView extends ConsumerWidget {
     final l = context.l;
     final theme = Theme.of(context);
     final flow = ref.watch(syncSessionControllerProvider);
+    // §2's surfaced set: peers auto-sync has stopped dialling. The tile shows
+    // « the other device isn't answering » on those, until the parent acts.
+    final blockedPeers = ref.watch(autoSyncProvider);
 
     return ListView(
       padding: const EdgeInsets.all(AppTheme.spacingLg),
@@ -189,7 +120,11 @@ class _EnabledView extends ConsumerWidget {
           )
         else
           for (final peer in status.peers)
-            _PeerTile(peer: peer, busy: _flowIsBusy(flow)),
+            SyncPeerTile(
+              peer: peer,
+              busy: _flowIsBusy(flow),
+              blockedAt: blockedPeers[peer.deviceId],
+            ),
         // Phase B.5: the automatic-exchange switch (D-AT3), beside the pairings
         // it acts on. Own file so this screen stays a list of sections.
         const AutoSyncSwitchTile(),
@@ -198,7 +133,7 @@ class _EnabledView extends ConsumerWidget {
           title: l.syncPairNewTitle,
           description: l.syncPairNewDescription,
         ),
-        _PairingActions(busy: _flowIsBusy(flow)),
+        PairingActions(busy: _flowIsBusy(flow)),
         const SizedBox(height: AppTheme.spacingXxl),
         TextButton.icon(
           onPressed: () => _turnOff(context, ref),
@@ -212,6 +147,7 @@ class _EnabledView extends ConsumerWidget {
 
   bool _flowIsBusy(SyncFlowState flow) =>
       flow is FlowStarting ||
+      flow is FlowListening ||
       flow is FlowWaitingForPeer ||
       flow is FlowNeedsCode ||
       flow is FlowExchanging;
@@ -329,6 +265,9 @@ class _FlowCard extends ConsumerWidget {
               label: hosting ? l.syncWaitingForPeer : l.syncConnecting,
             ),
           FlowWaitingForPeer() => _Busy(label: l.syncWaitingForPeer),
+          // The QR and the address beside it (QR pairing plan D-3/D-6): the
+          // window's code, rendered from the state the session carries.
+          FlowListening() => PairingQrPanel(flow: flow),
           FlowNeedsCode(:final shortCode, :final peerLabel) => _CodePanel(
               shortCode: shortCode,
               peerLabel: peerLabel.isEmpty ? l.syncUnknownDevice : peerLabel,
@@ -350,9 +289,16 @@ class _FlowCard extends ConsumerWidget {
                       : l.syncDoneMerged),
               isError: false,
             ),
-          FlowFailed(:final reason) => _ResultPanel(
+          FlowFailed(:final reason, :final peerDeviceId) => _ResultPanel(
               message: _failureMessage(l, reason),
               isError: true,
+              // §2's revocation half: the peer's key no longer matches — it
+              // revoked or reset — so the way out is removing the local
+              // pairing, not looping on a dead key.
+              revokablePeerDeviceId:
+                  reason == SyncFailureReason.authenticationFailed
+                      ? peerDeviceId
+                      : null,
             ),
           FlowIdle() => const SizedBox.shrink(),
         },
@@ -373,10 +319,12 @@ class _FlowCard extends ConsumerWidget {
         SyncFailureReason.malformedPublicKey => l.syncFailedAuthentication,
         SyncFailureReason.replayRejected => l.syncFailedReplay,
         SyncFailureReason.pairingExpired => l.syncFailedExpired,
+        SyncFailureReason.windowNonceExpired => l.syncFailedWindowNonceExpired,
         SyncFailureReason.unsupportedVersion => l.syncFailedVersion,
         SyncFailureReason.payloadTooLarge => l.syncFailedTooLarge,
         SyncFailureReason.malformedMessage => l.syncFailedMalformed,
         SyncFailureReason.transportFailed => l.syncFailedTransport,
+        SyncFailureReason.endpointRefused => l.syncFailedEndpointRefused,
         SyncFailureReason.rateLimited => l.syncFailedRateLimited,
         SyncFailureReason.cancelled => l.syncFailedCancelled,
       };
@@ -539,15 +487,25 @@ class _ReviewPanel extends ConsumerWidget {
 
 /// A terminal outcome, in one sentence, with the way back.
 class _ResultPanel extends ConsumerWidget {
-  const _ResultPanel({required this.message, required this.isError});
+  const _ResultPanel({
+    required this.message,
+    required this.isError,
+    this.revokablePeerDeviceId,
+  });
 
   final String message;
   final bool isError;
+
+  /// The pairing this failure is about, when removing it is the way out (§2):
+  /// set only for `authenticationFailed` — the peer revoked or reset, and a
+  /// dead key is not a retry.
+  final String? revokablePeerDeviceId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l;
     final theme = Theme.of(context);
+    final revokableDeviceId = revokablePeerDeviceId;
 
     return Column(
       children: [
@@ -559,6 +517,16 @@ class _ResultPanel extends ConsumerWidget {
         ),
         const SizedBox(height: AppTheme.spacingMd),
         Text(message, textAlign: TextAlign.center),
+        if (revokableDeviceId != null) ...[
+          const SizedBox(height: AppTheme.spacingSm),
+          OutlinedButton(
+            onPressed: () => _revokePairing(context, ref, revokableDeviceId),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: theme.colorScheme.error,
+            ),
+            child: Text(l.syncAuthRemoveAction),
+          ),
+        ],
         const SizedBox(height: AppTheme.spacingMd),
         TextButton(
           onPressed: () =>
@@ -568,98 +536,27 @@ class _ResultPanel extends ConsumerWidget {
       ],
     );
   }
-}
 
-/// One paired device: its name, when it last came through, and the two things a
-/// parent can do with it.
-/// Kilobytes, because « sending 148392 » is not a sentence a parent can read.
-String _humanBytes(int bytes) =>
-    bytes < 1024 ? '$bytes o' : '${(bytes / 1024).ceil()} Ko';
-
-class _PeerTile extends ConsumerWidget {
-  const _PeerTile({required this.peer, required this.busy});
-
-  final PeerPairing peer;
-  final bool busy;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  /// §2's revocation half: the other device no longer recognizes this
+  /// pairing, so the local record is removed — with a confirmation first,
+  /// like every revoke. Revocation stays local-only (D-B4); the peer
+  /// discovers it through the failure, not a wire signal.
+  Future<void> _revokePairing(
+    BuildContext context,
+    WidgetRef ref,
+    String deviceId,
+  ) async {
     final l = context.l;
-    final theme = Theme.of(context);
-
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.devices_rounded),
-      title: Text(peer.label),
-      subtitle: Text(
-        peer.lastSyncUtc == null
-            ? l.syncPeerNeverSynced
-            : l.syncPeerLastSynced(_format(context, peer.lastSyncUtc!)),
-        style: theme.textTheme.bodySmall,
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: l.syncPeerRevoke,
-            icon: const Icon(Icons.delete_outline_rounded),
-            onPressed: busy ? null : () => _revoke(context, ref),
-          ),
-          FilledButton.tonal(
-            onPressed: busy ? null : () => _sync(context, ref),
-            child: Text(l.syncPeerSync),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Day/month/year and 24-hour time, built here rather than through
-  /// `DateLocalization`: that helper exists for event rows, and a pairing stamp
-  /// does not warrant coupling this screen to it.
-  static String _format(BuildContext context, DateTime utc) {
-    final local = utc.toLocal();
-    String two(int value) => value.toString().padLeft(2, '0');
-    final date = '${two(local.day)}/${two(local.month)}/${local.year}';
-    final time = '${two(local.hour)}:${two(local.minute)}';
-    return context.l.syncTimestamp(date, time);
-  }
-
-  Future<void> _sync(BuildContext context, WidgetRef ref) async {
-    final l = context.l;
-    final pairings = ref.read(pairingRepositoryProvider);
-    final identity = await pairings.identity();
-    final repository = ref.read(syncRepositoryProvider);
-    final controller = ref.read(syncSessionControllerProvider.notifier);
-
-    // Which side listens is decided from the two device ids, so both phones compute
-    // the same answer and neither waits for the other in vain.
-    final host = repository.shouldHost(peer, identity);
-    if (host) {
-      await controller.startSync(peer: peer, host: true);
-      return;
-    }
-
-    final endpoints = await controller.browse();
-    if (endpoints.isEmpty) {
-      if (context.mounted) showError(context, l.syncNoPeersFound);
-      return;
-    }
-    final endpoint = endpoints.first;
-    await controller.startSync(
-      peer: peer,
-      host: false,
-      endpoint: SyncEndpoint(host: endpoint.host, port: endpoint.port),
-    );
-  }
-
-  Future<void> _revoke(BuildContext context, WidgetRef ref) async {
-    final l = context.l;
+    final status = await ref.read(syncStatusProvider.future);
+    if (!context.mounted) return;
+    final peers =
+        status.peers.where((peer) => peer.deviceId == deviceId).toList();
+    final label = peers.isEmpty ? l.syncUnknownDevice : peers.first.label;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(l.syncPeerRevokeTitle(peer.label)),
-        content: Text(l.syncPeerRevokeBody),
+        title: Text(l.syncPeerRevokeTitle(label)),
+        content: Text(l.syncAuthRevokedHint),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -673,102 +570,14 @@ class _PeerTile extends ConsumerWidget {
       ),
     );
     if (confirmed != true) return;
-    await ref.read(pairingRepositoryProvider).revokePairing(peer.deviceId);
+    await ref.read(pairingRepositoryProvider).revokePairing(deviceId);
     ref.invalidate(syncStatusProvider);
+    ref.read(syncSessionControllerProvider.notifier).acknowledge();
     if (context.mounted) showFeedback(context, l.syncPeerRevokeDone);
   }
 }
 
-/// The two ways to start a pairing, and — once the parent is the caller — the list
-/// of phones the discovery window found.
-class _PairingActions extends ConsumerStatefulWidget {
-  const _PairingActions({required this.busy});
-
-  final bool busy;
-
-  @override
-  ConsumerState<_PairingActions> createState() => _PairingActionsState();
-}
-
-class _PairingActionsState extends ConsumerState<_PairingActions> {
-  bool _searching = false;
-  List<DiscoveredPeer> _found = const <DiscoveredPeer>[];
-  bool _searched = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l;
-    final theme = Theme.of(context);
-    final busy = widget.busy || _searching;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l.syncPairInstruction,
-          style: theme.textTheme.bodyMedium,
-        ),
-        const SizedBox(height: AppTheme.spacingMd),
-        OutlinedButton.icon(
-          onPressed: busy
-              ? null
-              : () => ref
-                  .read(syncSessionControllerProvider.notifier)
-                  .startPairing(host: true),
-          icon: const Icon(Icons.hourglass_empty_rounded),
-          label: Text(l.syncPairWait),
-        ),
-        const SizedBox(height: AppTheme.spacingSm),
-        FilledButton.icon(
-          onPressed: busy ? null : _search,
-          icon: const Icon(Icons.radar_rounded),
-          label: Text(_searched ? l.syncPairRescan : l.syncPairSearch),
-        ),
-        if (_searched && _found.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: AppTheme.spacingMd),
-            child: Text(
-              l.syncNoPeersFound,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        for (final peer in _found)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.wifi_rounded),
-            title: Text(peer.host),
-            subtitle: Text(
-              l.syncPeerAddress(peer.host, peer.port),
-              style: theme.textTheme.bodySmall,
-            ),
-            trailing: FilledButton.tonal(
-              onPressed: busy
-                  ? null
-                  : () => ref
-                      .read(syncSessionControllerProvider.notifier)
-                      .startPairing(
-                        host: false,
-                        endpoint:
-                            SyncEndpoint(host: peer.host, port: peer.port),
-                      ),
-              child: Text(l.syncPairWithThisDevice),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Future<void> _search() async {
-    setState(() => _searching = true);
-    final found =
-        await ref.read(syncSessionControllerProvider.notifier).browse();
-    if (!mounted) return;
-    setState(() {
-      _found = found;
-      _searched = true;
-      _searching = false;
-    });
-  }
-}
+/// parent can do with it.
+/// Kilobytes, because « sending 148392 » is not a sentence a parent can read.
+String _humanBytes(int bytes) =>
+    bytes < 1024 ? '$bytes o' : '${(bytes / 1024).ceil()} Ko';

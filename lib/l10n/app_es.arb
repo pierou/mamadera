@@ -616,6 +616,7 @@
   "syncPeerRevokeBody": "Los dos teléfonos ya no podrán sincronizarse. No se borra nada aquí ni allí, solo la clave que les permitía comunicarse.",
   "syncPeerRevokeConfirm": "Olvidar",
   "syncPeerRevokeDone": "Dispositivo olvidado",
+  "syncPeerUnreachable": "El otro dispositivo no responde: vuélvalo a vincular o elimínelo.",
   "syncPairNewTitle": "Vincular un dispositivo nuevo",
   "syncPairNewDescription": "Los dos teléfonos necesitan Mamadera abierto en esta pantalla, en el mismo Wi-Fi.",
   "syncPairInstruction": "En el otro teléfono, elija lo contrario de lo que elija aquí: uno espera, el otro busca.",
@@ -623,6 +624,17 @@
   "syncPairSearch": "Buscar en la red",
   "syncPairRescan": "Buscar otra vez",
   "syncPairWithThisDevice": "Vincular",
+  "syncScanButton": "Escanear el código del otro teléfono",
+  "syncScanConsentTitle": "Acceso a la cámara para escanear el código",
+  "syncScanConsentBody": "Mamadera abre la cámara una vez, para leer el código del otro teléfono. La imagen se queda en este teléfono: se decodifica aquí, y nunca se guarda ni se envía.",
+  "syncScanConsentContinue": "Abrir la cámara",
+  "syncScanCameraDenied": "Mamadera no pudo abrir la cámara. Compruebe el acceso a la cámara de Mamadera en los ajustes de su teléfono y vuelva a escanear.",
+  "syncScanNotMamadera": "Ese no es un código de Mamadera.",
+  "syncScanRescan": "Escanear de nuevo",
+  "syncScanCompareAddress": "Compruebe esta dirección con la que aparece en la pantalla del otro teléfono antes de continuar — así sabrá que llegas al dispositivo correcto.",
+  "syncScanConnect": "Conectarse a este dispositivo",
+  "syncQrNoAddress": "Este teléfono no tiene ninguna dirección de red local que poner en el código. Conéctelo a una red y vuelva a empezar el emparejamiento.",
+  "syncQrPickAddress": "Este teléfono tiene varias direcciones locales. Elija la en la que está el otro teléfono:",
   "syncPeerAddress": "{host}, puerto {port}",
   "@syncPeerAddress": {
     "placeholders": {
@@ -681,6 +693,8 @@
   "syncFailedCodeDeclined": "Canceló la vinculación en este teléfono.",
   "syncFailedPeerRejected": "El otro teléfono rechazó la vinculación.",
   "syncFailedAuthentication": "La vinculación no se confirmó. No se compartió nada.",
+  "syncAuthRemoveAction": "Eliminar esta vinculación",
+  "syncAuthRevokedHint": "El otro dispositivo ya no reconoce esta vinculación. Elimínela aquí o vuélvala a vincular.",
   "syncFailedReplay": "Esta sesión se detuvo porque un mensaje llegó dos veces. Vuelva a empezar.",
   "syncFailedExpired": "La ventana de vinculación se cerró. Vuelva a empezar en los dos teléfonos.",
   "syncFailedVersion": "El otro teléfono habla otra versión de sincronización. Actualice las dos aplicaciones.",
@@ -690,6 +704,8 @@
   "syncFailedTransport": "La red rechazó la conexión. Compruebe que los dos teléfonos están en el mismo Wi-Fi.",
   "syncFailedCancelled": "Cancelado.",
   "syncFailedRateLimited": "Demasiados intentos de vinculación. Espere un minuto y vuelva a empezar en los dos teléfonos.",
+  "syncFailedEndpointRefused": "No está en la misma red Wi-Fi — vuelva a escanear el código del otro teléfono.",
+  "syncFailedWindowNonceExpired": "Ese código ha caducado — vuelva a escanear el código del otro teléfono.",
   "syncCodeUnverifiedName": "El nombre «{name}» lo eligió el propio dispositivo — el código, no el nombre, es lo que lo identifica.",
   "@syncCodeUnverifiedName": {
     "placeholders": {

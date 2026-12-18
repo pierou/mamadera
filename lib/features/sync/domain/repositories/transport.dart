@@ -24,11 +24,21 @@ abstract class SyncPipe {
   /// Log-only description of the far end. Never shown on screen, and never
   /// derived from anything the peer claims.
   String get remoteDescription;
+
+  /// The far end's IPv4 address, as the accepted socket reported it.
+  ///
+  /// The host side uses this to learn the joiner's address locally at pairing
+  /// completion (QR pairing plan D-8) — never from anything the peer claims on
+  /// the wire, so no wire field carries it. Null when the pipe has no address
+  /// to report.
+  String? get remoteHost;
 }
 
 /// A listening socket that hands out pipes as peers connect.
 abstract class SyncListener {
-  /// The port actually bound (0 means "ask the OS", which is what we do).
+  /// The port actually bound: the stable sync port when that bind succeeded,
+  /// an ephemeral one when it did not. The QR and the beacon both carry this
+  /// number, so the caller never has to guess which happened.
   int get port;
 
   /// Resolves with the next peer's pipe, or errors when the listener closes.
@@ -39,7 +49,8 @@ abstract class SyncListener {
 
 /// Socket-level transport, so the session never touches `dart:io`.
 abstract class SyncTransport {
-  /// Listens on an ephemeral port.
+  /// Listens on the stable sync port, falling back to an ephemeral port when
+  /// that bind fails.
   Future<SyncListener> listen();
 
   /// Connects to a peer. [timeout] bounds the handshake, not the session.

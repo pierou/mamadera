@@ -54,7 +54,14 @@ abstract class SyncRepository {
   Future<SyncSession?> hostPairing();
 
   /// Connects to [endpoint] and pairs with whatever answers.
-  Future<SyncSession?> joinPairing(SyncEndpoint endpoint);
+  ///
+  /// [windowNonce] is the QR's window nonce (QR pairing plan D-2), echoed back
+  /// in the pairing-mode hello so the host can prove the code belongs to its
+  /// current window. Null for a pairing made over the legacy multicast path,
+  /// which carries no QR — the host's gate is pairing-mode-scoped and lets a
+  /// nonce-less hello through.
+  Future<SyncSession?> joinPairing(SyncEndpoint endpoint,
+      {String? windowNonce});
 
   /// The listening half of a sync with an already-paired device.
   ///

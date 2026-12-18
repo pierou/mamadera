@@ -177,4 +177,7 @@ class _HelloAppVersionTamper implements SyncPipe {
 
   @override
   String get remoteDescription => _inner.remoteDescription;
+
+  @override
+  String? get remoteHost => _inner.remoteHost;
 }

@@ -87,5 +87,24 @@ Future<HelloMessage> _verifyPeerHello(
       detail: 'same device id',
     );
   }
+  // The D-2 window-nonce gate: pairing mode only, host side only. A joiner that
+  // scanned a QR echoes the host's current-window nonce; a mismatch means the
+  // code came from a stale or foreign window and dies here, instead of a silent
+  // dead session. A null nonce passes: the legacy multicast pairing carries no
+  // QR, and re-sync hellos carry none — the gate is pairing-mode-scoped, never
+  // unconditional, so an unconditional check would break exactly the path the
+  // stable port exists for.
+  if (session._mode == _SessionMode.pairing && session._host) {
+    final presented = hello.windowNonce;
+    if (presented != null && presented != session._windowNonce) {
+      await session._sendSafely(
+        const RejectionMessage(reason: RejectionCode.unspecified),
+      );
+      throw const SyncFailure(
+        SyncFailureReason.windowNonceExpired,
+        detail: 'stale or foreign window nonce',
+      );
+    }
+  }
   return hello;
 }

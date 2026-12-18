@@ -113,6 +113,32 @@ class FlowWaitingForPeer extends SyncFlowState {
   const FlowWaitingForPeer();
 }
 
+/// The pairing host is listening with its QR window open (QR pairing plan D-3).
+///
+/// Carries the nonce, the bound port, the candidate addresses and the window
+/// expiry so a later slice can render the QR and the address the parents compare
+/// (D-6). Nothing is connected yet; the QR rendering itself is D-7-gated.
+class FlowListening extends SyncFlowState {
+  const FlowListening({
+    required this.nonce,
+    required this.port,
+    required this.addresses,
+    required this.expiresAtUtc,
+  });
+
+  /// The window nonce the QR carries (D-2).
+  final String nonce;
+
+  /// The port the listener actually bound (D-8).
+  final int port;
+
+  /// Candidate IPv4 addresses for the QR (D-4); empty when none is usable.
+  final List<String> addresses;
+
+  /// When the pairing window closes.
+  final DateTime expiresAtUtc;
+}
+
 /// The six digits are on screen on both phones; nothing is stored until this
 /// parent confirms, and the other parent confirms on their own screen.
 class FlowNeedsCode extends SyncFlowState {
@@ -148,10 +174,16 @@ class FlowDone extends SyncFlowState {
 
 /// The session stopped, with the reason the session reported.
 class FlowFailed extends SyncFlowState {
-  const FlowFailed({required this.reason, this.detail});
+  const FlowFailed({required this.reason, this.detail, this.peerDeviceId});
 
   final SyncFailureReason reason;
   final String? detail;
+
+  /// The pairing this session was about, when there is one (a re-sync with a
+  /// known device). §2's revocation half needs it: `authenticationFailed`
+  /// means the peer's key no longer matches, and the screen offers to remove
+  /// *this* pairing — not whichever one happens to be listed.
+  final String? peerDeviceId;
 }
 
 /// Drives one session at a time.
@@ -189,6 +221,7 @@ class SyncSessionController extends Notifier<SyncFlowState> {
   /// True while a session holds the radio and the port.
   bool get isBusy =>
       state is FlowStarting ||
+      state is FlowListening ||
       state is FlowWaitingForPeer ||
       state is FlowNeedsCode ||
       state is FlowExchanging;
@@ -197,12 +230,24 @@ class SyncSessionController extends Notifier<SyncFlowState> {
   ///
   /// [host] picks which side listens; the ceremony is symmetric and either phone
   /// may start it. [endpoint] is the discovered address to dial when this side is
-  /// the caller.
-  Future<void> startPairing({required bool host, SyncEndpoint? endpoint}) {
+  /// the caller, and [windowNonce] the scanned QR's window nonce (QR pairing
+  /// plan D-2), echoed back in the pairing-mode hello so the host can prove the
+  /// code belongs to its current window. Null on the legacy multicast path.
+  Future<void> startPairing({
+    required bool host,
+    SyncEndpoint? endpoint,
+    String? windowNonce,
+  }) {
+    // A pairing is about a device this phone has never met. Clearing the id
+    // here keeps a hello failure in pairing mode from carrying the previous
+    // peer's id into FlowFailed — the screen's revoke action deletes exactly
+    // the id the failure names, so a stale one would delete a healthy pairing.
+    _sessionDeviceId = null;
     return _start(
       host: host,
-      create: (repository) =>
-          host ? repository.hostPairing() : repository.joinPairing(endpoint!),
+      create: (repository) => host
+          ? repository.hostPairing()
+          : repository.joinPairing(endpoint!, windowNonce: windowNonce),
     );
   }
 
@@ -293,9 +338,10 @@ class SyncSessionController extends Notifier<SyncFlowState> {
       // A port that would not bind, a peer that vanished between discovery and
       // dialling. The parent gets the interrupted-transfer message, because from
       // here the instruction is the same: try again near the other phone.
-      state = const FlowFailed(
+      state = FlowFailed(
         reason: SyncFailureReason.transportFailed,
         detail: 'start',
+        peerDeviceId: _sessionDeviceId,
       );
     }
   }
@@ -306,6 +352,18 @@ class SyncSessionController extends Notifier<SyncFlowState> {
         break;
       case SessionWaitingForPeer():
         state = const FlowWaitingForPeer();
+      case SessionListening(
+          :final nonce,
+          :final port,
+          :final addresses,
+          :final expiresAtUtc
+        ):
+        state = FlowListening(
+          nonce: nonce,
+          port: port,
+          addresses: addresses,
+          expiresAtUtc: expiresAtUtc,
+        );
       case SessionNeedsCodeConfirmation(:final shortCode, :final peerLabel):
         state = FlowNeedsCode(shortCode: shortCode, peerLabel: peerLabel);
       case SessionSendingDocument(:final bytes):
@@ -341,7 +399,8 @@ class SyncSessionController extends Notifier<SyncFlowState> {
           state = FlowDone(outcome: outcome);
         }
       case SessionFailed(:final reason, :final rejection):
-        state = FlowFailed(reason: reason, detail: rejection);
+        state = FlowFailed(
+            reason: reason, detail: rejection, peerDeviceId: _sessionDeviceId);
     }
   }
 

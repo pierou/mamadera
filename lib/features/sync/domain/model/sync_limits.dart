@@ -31,11 +31,22 @@ abstract final class SyncLimits {
 
   /// UDP port of the discovery beacon.
   ///
-  /// The only fixed port in the protocol. The TCP listener next to it is
-  /// ephemeral and its number travels inside the beacon, so nothing here needs
-  /// a registry assignment — and nothing here is port 5353, because this feature
-  /// does not speak DNS-SD (see D-B6/D-B10 in `docs/PLAN-sync-phase-b.md`).
+  /// One of the two fixed ports in the protocol — the other is [syncPort], the
+  /// TCP listener next to it. Both are unprivileged and unusual, so nothing
+  /// here needs a registry assignment — and nothing here is port 5353, because
+  /// this feature does not speak DNS-SD (see D-B6/D-B10 in
+  /// `docs/PLAN-sync-phase-b.md`).
   static const int beaconPort = 42891;
+
+  /// The stable TCP port the sync listener binds (QR pairing plan D-8).
+  ///
+  /// Next door to the beacon's 42891. The listener exists only while a session
+  /// is wanted, so a neighbour picking the same port is vanishingly unlikely —
+  /// and the transport falls back to an ephemeral port when the bind fails, so
+  /// a collision costs a different port number in the QR, never a failed
+  /// pairing. The QR carries the actually-bound port either way, so pairing
+  /// over QR works on the stable port and on the fallback alike.
+  static const int syncPort = 42892;
 
   /// Multicast group the beacon is sent to.
   ///

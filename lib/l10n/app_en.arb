@@ -616,6 +616,7 @@
   "syncPeerRevokeBody": "The two phones will no longer be able to sync. Nothing is deleted here or there — only the key that let you talk.",
   "syncPeerRevokeConfirm": "Forget",
   "syncPeerRevokeDone": "Device forgotten",
+  "syncPeerUnreachable": "The other device isn't answering — pair it again or remove it.",
   "syncPairNewTitle": "Pair a new device",
   "syncPairNewDescription": "Both phones need Mamadera open on this screen, on the same Wi-Fi.",
   "syncPairInstruction": "On the other phone, choose the opposite of what you choose here: one phone waits, the other searches.",
@@ -623,6 +624,17 @@
   "syncPairSearch": "Search the network",
   "syncPairRescan": "Search again",
   "syncPairWithThisDevice": "Pair",
+  "syncScanButton": "Scan the code on the other phone",
+  "syncScanConsentTitle": "Camera access to scan the code",
+  "syncScanConsentBody": "Mamadera opens your camera once, to read the code on the other phone. The picture stays on this phone: it is decoded here, and is never saved or sent anywhere.",
+  "syncScanConsentContinue": "Open the camera",
+  "syncScanCameraDenied": "Mamadera could not open the camera. Check camera access for Mamadera in your phone's settings, then scan again.",
+  "syncScanNotMamadera": "That is not a Mamadera code.",
+  "syncScanRescan": "Scan again",
+  "syncScanCompareAddress": "Check this address against the one shown on the other phone's screen before you continue — that is how you know you are reaching the right device.",
+  "syncScanConnect": "Connect to this device",
+  "syncQrNoAddress": "This phone has no local network address to put in the code. Connect it to a network and start the pairing again.",
+  "syncQrPickAddress": "This phone has more than one local address. Pick the one the other phone is on:",
   "syncPeerAddress": "{host}, port {port}",
   "@syncPeerAddress": {
     "placeholders": {
@@ -681,6 +693,8 @@
   "syncFailedCodeDeclined": "You cancelled the pairing on this phone.",
   "syncFailedPeerRejected": "The other phone refused the pairing.",
   "syncFailedAuthentication": "The pairing was not confirmed. Nothing was shared.",
+  "syncAuthRemoveAction": "Remove this pairing",
+  "syncAuthRevokedHint": "The other device no longer recognizes this pairing. Remove it here, or pair it again.",
   "syncFailedReplay": "This session stopped because a message arrived twice. Start again.",
   "syncFailedExpired": "The pairing window closed. Start again on both phones.",
   "syncFailedVersion": "The other phone speaks a different sync version. Update both apps.",
@@ -690,6 +704,8 @@
   "syncFailedTransport": "The network refused the connection. Check both phones are on the same Wi-Fi.",
   "syncFailedCancelled": "Cancelled.",
   "syncFailedRateLimited": "Too many pairing attempts. Wait a minute, then start again on both phones.",
+  "syncFailedEndpointRefused": "Not on the same Wi-Fi network — re-scan the code on the other phone.",
+  "syncFailedWindowNonceExpired": "That code has expired — re-scan the code on the other phone.",
   "syncCodeUnverifiedName": "The name «{name}» was chosen by that device itself — the code, not the name, is what identifies it.",
   "@syncCodeUnverifiedName": {
     "placeholders": {

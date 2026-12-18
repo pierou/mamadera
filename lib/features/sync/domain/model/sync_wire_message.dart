@@ -80,6 +80,13 @@ sealed class SyncWireMessage {
           buildNumber: json['buildNumber'] is int
               ? _int(json['buildNumber'], failure)
               : null,
+          // Pairing-window nonce (QR pairing plan D-2). Absent reads as null —
+          // a re-sync hello carries none and must pass the pairing-mode gate;
+          // an over-length value is refused by the same ceiling rule as every
+          // other string here.
+          windowNonce: json['windowNonce'] is String
+              ? _string(json['windowNonce'], failure, maxLength: 64)
+              : null,
         ),
       'confirm' => ConfirmMessage(
           macBase64: _string(json['mac'], failure, maxLength: 64),
@@ -146,6 +153,7 @@ class HelloMessage extends SyncWireMessage {
     required this.publicKeyBase64,
     this.appVersion,
     this.buildNumber,
+    this.windowNonce,
   });
 
   /// What the peer says it speaks. Compared against [SyncWireMessage
@@ -173,6 +181,18 @@ class HelloMessage extends SyncWireMessage {
   /// differently (see `AppConfig.buildNumber`).
   final int? buildNumber;
 
+  /// The pairing window's nonce, sent by the joiner in pairing mode only
+  /// (QR pairing plan D-2).
+  ///
+  /// The host checks it against its current window's value, so a photographed
+  /// or stale QR dies with "that code has expired" instead of a silent dead
+  /// session. A re-sync hello carries none — null — and must pass: the gate is
+  /// pairing-mode-scoped, so an unconditional check would break exactly the
+  /// path the stable port exists for. Not part of the commitment (which binds
+  /// id, nonce and key only), so editing it trips the window check rather than
+  /// the commitment check.
+  final String? windowNonce;
+
   @override
   Map<String, Object?> toJson() => <String, Object?>{
         'type': 'hello',
@@ -183,6 +203,7 @@ class HelloMessage extends SyncWireMessage {
         'publicKey': publicKeyBase64,
         'appVersion': appVersion,
         'buildNumber': buildNumber,
+        'windowNonce': windowNonce,
       };
 }
 

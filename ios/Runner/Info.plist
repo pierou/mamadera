@@ -11,6 +11,11 @@
 		     ask and we could not answer. -->
 		<key>NSLocalNetworkUsageDescription</key>
 		<string>Mamadera uses the local network only to send your baby's records to a device you paired with, when you tap Sync. Nothing goes to the internet.</string>
+		<!-- QR pairing joiner (PLAN-sync-qr-pairing D-7): the camera is opened
+		     once, to scan the code on the other phone. The picture stays on this
+		     phone: it is decoded here, never saved or sent. -->
+		<key>NSCameraUsageDescription</key>
+		<string>Mamadera uses the camera only to scan the pairing code on the other phone. The picture stays on this phone: it is decoded here, and never saved or sent.</string>
 		<key>CADisableMinimumFrameDurationOnPhone</key>
 		<true/>
 		<key>CFBundleDevelopmentRegion</key>

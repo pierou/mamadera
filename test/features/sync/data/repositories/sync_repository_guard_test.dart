@@ -66,6 +66,21 @@ void main() {
       expect(discovery.advertiseCalls, 0);
     });
 
+    test('the QR scan path connects nothing while sync is switched off',
+        () async {
+      // The joiner's scan flow (QR pairing plan D-6) ends in joinPairing with
+      // the scanned window nonce — the new entry point the QR slice added. It
+      // is unreachable while the feature is off, and even if it were reached,
+      // the counters must stay at zero.
+      final session =
+          await repository.joinPairing(_endpoint, windowNonce: 'window-nonce');
+
+      expect(session, isNull);
+      expect(network.connectCalls, 0);
+      expect(network.listenCalls, 0);
+      expect(discovery.advertiseCalls, 0);
+    });
+
     test('hostSync opens no listener while sync is switched off', () async {
       final session = await repository.hostSync(
         _pairing('device-peer'),

@@ -20,15 +20,31 @@ import 'package:mamadera/data/local/app_db.dart';
 import 'package:mamadera/features/sync/data/repositories/sync_repository_impl.dart';
 import 'package:mamadera/features/sync/domain/model/discovered_peer.dart';
 import 'package:mamadera/features/sync/domain/model/peer_pairing.dart';
+import 'package:mamadera/features/sync/domain/model/sync_failure.dart';
 import 'package:mamadera/features/sync/presentation/providers/sync_providers.dart';
 import 'package:mamadera/features/sync/presentation/screens/sync_screen.dart';
 import 'package:mamadera/l10n/app_localizations.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../support/memory_pipe.dart';
 
 /// An in-memory database so the screen's provider graph has something real
 /// behind it, as the dialog tests do.
 late AppDatabase _database;
+
+/// A manual controller parked on §2's `authenticationFailed`, carrying the
+/// pairing the session was about — the state the screen's revoke action reads.
+class _AuthFailedController extends SyncSessionController {
+  _AuthFailedController(this.peerId);
+
+  final String peerId;
+
+  @override
+  SyncFlowState build() => FlowFailed(
+        reason: SyncFailureReason.authenticationFailed,
+        peerDeviceId: peerId,
+      );
+}
 
 void main() {
   setUp(() {
@@ -100,6 +116,12 @@ void main() {
     // to press into a socket.
     expect(find.text('Attendre l\'autre téléphone'), findsNothing);
     expect(find.text('Rechercher sur le réseau'), findsNothing);
+
+    // The QR tile and the camera entry point are absent too (QR pairing plan
+    // D-6): while sync is off there is no pairing window to render and no scan
+    // to start.
+    expect(find.byType(QrImageView), findsNothing);
+    expect(find.text('Scanner le code de l\'autre téléphone'), findsNothing);
 
     // And the transport saw nothing: no bind, no dial, no beacon, no sweep.
     expect(network.listenCalls, 0);
@@ -195,6 +217,79 @@ void main() {
     expect(find.text('Téléphone de Papa'), findsNothing);
     expect(
         find.text('Aucun appareil appairé pour l\'instant.'), findsOneWidget);
+  });
+
+  testWidgets(
+      'authenticationFailed on a re-sync offers to remove the pairing (§2)',
+      (tester) async {
+    const peerId = '33333333-3333-4333-8333-333333333333';
+    final pairings = FakePairingRepository(
+      identity: const LocalDeviceIdentity(deviceId: 'device-a', label: 'Host'),
+    );
+    await pairings.savePairing(
+      PeerPairing(
+        deviceId: peerId,
+        label: 'Téléphone de Papa',
+        syncKeyBase64: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+        pairedAtUtc: DateTime.utc(2026, 12, 6),
+      ),
+    );
+    final discovery = FakeDiscovery();
+    final network = FakeNetwork();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWith((ref) async => _database),
+          pairingRepositoryProvider.overrideWith((ref) => pairings),
+          peerDiscoveryProvider.overrideWith((ref) => discovery),
+          syncRepositoryProvider.overrideWith(
+            (ref) => SyncRepositoryImpl(
+              pairings: pairings,
+              discovery: discovery,
+              transport: network,
+              random: Random(7),
+            ),
+          ),
+          // The manual controller parked on the §2 failure: the peer's key no
+          // longer matches — it revoked or reset.
+          syncSessionControllerProvider.overrideWith(
+            () => _AuthFailedController(peerId),
+          ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('fr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const SyncScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The static sentence alone is no longer the whole answer: the way out is
+    // offered beside it, and it names the right pairing (§2's revocation half).
+    expect(
+      find.text('L\'appairage n\'a pas été confirmé. Rien n\'a été partagé.'),
+      findsOneWidget,
+    );
+    expect(find.text('Supprimer cet appairage'), findsOneWidget);
+
+    // Removing asks first — like every revoke, not a misclick away.
+    await tester.tap(find.text('Supprimer cet appairage'));
+    await tester.pumpAndSettle();
+    expect(find.text('Oublier Téléphone de Papa ?'), findsOneWidget);
+    expect(
+        find.textContaining('ne reconnaît plus cet appairage'), findsOneWidget);
+    expect(pairings.revokePairingCalls, isEmpty);
+
+    await tester.tap(find.text('Oublier').last);
+    await tester.pumpAndSettle();
+
+    expect(pairings.revokePairingCalls, [peerId]);
+    expect(find.text('Téléphone de Papa'), findsNothing);
+    // The outcome panel is done once the parent has acted on it.
+    expect(find.text('Supprimer cet appairage'), findsNothing);
   });
 
   testWidgets('the search lists what discovery found, and nothing dialled yet',
