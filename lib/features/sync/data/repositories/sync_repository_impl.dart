@@ -28,6 +28,7 @@ import '../transport/socket_transport.dart';
 
 part 'sync_repository_impl_session.dart';
 part 'sync_repository_impl_hello.dart';
+part 'sync_repository_impl_frames.dart';
 
 /// Discovery and sockets, wired to the pairing store.
 ///

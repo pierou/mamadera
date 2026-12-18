@@ -117,6 +117,7 @@ class _SocketSyncSession implements SyncSession {
   Completer<_PendingFrame>? _frameWaiter;
   Timer? _frameWatchdog;
   StreamSubscription<Uint8List>? _inboundSubscription;
+  final FrameAssembler _assembler = FrameAssembler();
 
   @override
   Stream<SyncSessionEvent> get events => _events.stream;
@@ -165,7 +166,7 @@ class _SocketSyncSession implements SyncSession {
       if (listening != null) _emit(listening);
 
       _pipe = await _pipeFuture;
-      _startReading(_pipe!);
+      _startReading(this, _pipe!);
 
       final keys = await _handshake();
       _keys = keys;
@@ -252,7 +253,7 @@ class _SocketSyncSession implements SyncSession {
       ),
     );
 
-    final commitment = await _receive();
+    final commitment = await _receive(this);
     if (commitment is! CommitMessage) {
       throw const SyncFailure(
         SyncFailureReason.malformedMessage,
@@ -273,7 +274,7 @@ class _SocketSyncSession implements SyncSession {
       windowNonce: _windowNonce,
     ));
 
-    final revealed = await _receive();
+    final revealed = await _receive(this);
     final hello = await _verifyPeerHello(this, revealed,
         committedBase64: commitment.commitmentBase64);
 
@@ -356,7 +357,7 @@ class _SocketSyncSession implements SyncSession {
     }
 
     await _send(ConfirmMessage(macBase64: base64Encode(keys.confirmMac())));
-    final confirm = await _receive();
+    final confirm = await _receive(this);
     if (confirm is! ConfirmMessage ||
         !keys.verifyPeerMac(base64Decode(confirm.macBase64))) {
       await _sendSafely(
@@ -438,7 +439,7 @@ class _SocketSyncSession implements SyncSession {
       deviceId: _identity.deviceId,
       label: _identity.label,
     ));
-    final meta = await _receive();
+    final meta = await _receive(this);
     if (meta is MetaMessage) _peerLabel = meta.label;
     if (meta is! MetaMessage) {
       throw const SyncFailure(
@@ -516,7 +517,7 @@ class _SocketSyncSession implements SyncSession {
       ).encode(),
     ));
 
-    final offer = await _receive();
+    final offer = await _receive(this);
     if (offer is! SyncOfferMessage) {
       throw const SyncFailure(
         SyncFailureReason.malformedMessage,
@@ -530,7 +531,7 @@ class _SocketSyncSession implements SyncSession {
       );
     }
 
-    final incoming = await _receive();
+    final incoming = await _receive(this);
     if (incoming is! SyncDocumentMessage) {
       throw const SyncFailure(
         SyncFailureReason.malformedMessage,
@@ -555,159 +556,6 @@ class _SocketSyncSession implements SyncSession {
   }
 
   // ── Frames ───────────────────────────────────────────────────────────
-
-  void _startReading(SyncPipe pipe) {
-    _inboundSubscription = pipe.inbound.listen(
-      _onChunk,
-      onError: (Object error) {
-        _wake(
-          SyncFailure(
-            SyncFailureReason.transportFailed,
-            detail: 'read ${error.runtimeType}',
-          ),
-        );
-      },
-      onDone: () => _wake(
-        const SyncFailure(
-          SyncFailureReason.transportFailed,
-          detail: 'peer closed',
-        ),
-      ),
-      cancelOnError: false,
-    );
-  }
-
-  final FrameAssembler _assembler = FrameAssembler();
-
-  void _onChunk(Uint8List chunk) {
-    final List<Uint8List> bodies;
-    try {
-      bodies = _assembler.add(chunk);
-    } on SyncFailure catch (failure) {
-      _wake(failure);
-      return;
-    }
-    for (final body in bodies) {
-      _arrivalCount++;
-      final sealed = _arrivalCount > _preConfirmFrames;
-      _pendingBodies.add(_PendingFrame(body: body, sealed: sealed));
-      // Only cleartext frames can carry a rejection: after the confirm exchange
-      // there is no such thing as an unauthenticated "no" any more.
-      if (!sealed) _noticeRejection(body);
-      // The queue is bounded because, before the confirm exchange, its producer
-      // has proved nothing: a stranger must not be able to grow this phone's
-      // memory while the parent reads a code. A real session never exceeds a
-      // handful.
-      if (_pendingBodies.length > _maxPendingFrames) {
-        _wake(const SyncFailure(
-          SyncFailureReason.payloadTooLarge,
-          detail: 'too many buffered frames',
-        ));
-        return;
-      }
-    }
-    _wake(null);
-  }
-
-  /// The next message, waiting for one if nothing is buffered.
-  ///
-  /// Pre-confirmation frames are the cleartext ones the handshake needs in
-  /// order to exist; from the record layer onwards every frame has been opened
-  /// by [RecordOpener] before it reaches [_pendingBodies] (see [_onChunk]). A
-  /// peer's `reject` is turned into a failure here rather than returned as a
-  /// message the caller would then have to remember to check for.
-  Future<SyncWireMessage> _receive() async {
-    final sticky = _stickyFailure;
-    if (sticky != null) throw sticky;
-    if (_pendingBodies.isNotEmpty) return _decode(_pendingBodies.removeAt(0));
-
-    final waiter = Completer<_PendingFrame>();
-    _frameWaiter = waiter;
-    // An explicit Timer, not `Future.timeout`: the timer a timeout installs is
-    // not reachable, so a session the parent walked away from would keep
-    // counting its 45 seconds after the socket was already closed.
-    final watchdog = Timer(SyncLimits.frameTimeout, () {
-      if (!waiter.isCompleted) {
-        waiter.completeError(
-          const SyncFailure(
-            SyncFailureReason.transportFailed,
-            detail: 'frame timeout',
-          ),
-        );
-      }
-    });
-    _frameWatchdog = watchdog;
-    try {
-      return _decode(await waiter.future);
-    } finally {
-      watchdog.cancel();
-      _frameWatchdog = null;
-      _frameWaiter = null;
-    }
-  }
-
-  /// Records a peer rejection that landed while the code decision was open.
-  ///
-  /// A parse attempt, not a second state machine: pre-confirmation frames are
-  /// cleartext by necessity (there is no key yet), so this costs a `jsonDecode`
-  /// of a frame that was going to be decoded anyway.
-  void _noticeRejection(Uint8List body) {
-    if (_peerReject.isCompleted) return;
-    try {
-      final message = SyncWireMessage.decode(utf8.decode(body));
-      if (message is RejectionMessage && !_peerReject.isCompleted) {
-        _peerReject.complete(message.reason);
-      }
-    } on Object {
-      // Not a message we can read: whatever it is, `_decode` will say so when
-      // the state machine gets to it. A rejection peek never decides anything.
-    }
-  }
-
-  SyncWireMessage _decode(_PendingFrame frame) {
-    final Uint8List plaintext;
-    if (frame.sealed) {
-      final opener = _opener;
-      if (opener == null) {
-        // Unreachable in a correct session: a sealed frame is only buffered
-        // after the opener exists, and it is only opened after that frame's
-        // predecessors have been processed.
-        throw const SyncFailure(
-          SyncFailureReason.malformedMessage,
-          detail: 'sealed frame before the record layer',
-        );
-      }
-      plaintext = opener.open(frame.body);
-    } else {
-      plaintext = frame.body;
-    }
-    final message = SyncWireMessage.decode(utf8.decode(plaintext));
-    if (message is RejectionMessage) {
-      throw SyncFailure(
-        SyncFailureReason.peerRejected,
-        detail: message.reason.wireName,
-      );
-    }
-    return message;
-  }
-
-  /// Wakes a waiting [_receive], either with the next buffered frame or with the
-  /// reason there will not be one. A failure that arrives with nobody waiting is
-  /// **kept**, not dropped: the next [_receive] throws it, so a frame injected
-  /// between two reads is as fatal as one injected during a read.
-  void _wake(SyncFailure? failure) {
-    if (failure != null) {
-      _stickyFailure ??= failure;
-      final waiter = _frameWaiter;
-      if (waiter == null || waiter.isCompleted) return;
-      waiter.completeError(failure);
-      return;
-    }
-    final waiter = _frameWaiter;
-    if (waiter == null || waiter.isCompleted) return;
-    if (_pendingBodies.isEmpty) return;
-    waiter.complete(_pendingBodies.removeAt(0));
-  }
 
   Future<void> _send(SyncWireMessage message) async {
     final payload = Uint8List.fromList(utf8.encode(message.encode()));
@@ -801,13 +649,4 @@ class _SocketSyncSession implements SyncSession {
   static const int _maxPendingFrames = 16;
 
   static final Logger _logger = appLogger();
-}
-
-/// One received frame, with the cleartext/sealed classification fixed when it
-/// arrived, not when it is read.
-class _PendingFrame {
-  const _PendingFrame({required this.body, required this.sealed});
-
-  final Uint8List body;
-  final bool sealed;
 }
