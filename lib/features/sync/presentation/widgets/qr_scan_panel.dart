@@ -73,84 +73,84 @@ class _QrScanPanelState extends ConsumerState<QrScanPanel> {
       padding: const EdgeInsets.all(AppTheme.spacingXl),
       child: switch (_stage) {
         ScanStageIdle() => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FilledButton.icon(
-                  onPressed: _scan,
-                  icon: const Icon(Icons.qr_code_scanner_rounded),
-                  label: Text(l.syncScanButton),
-                ),
-              ],
-            ),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton.icon(
+                onPressed: _scan,
+                icon: const Icon(Icons.qr_code_scanner_rounded),
+                label: Text(l.syncScanButton),
+              ),
+            ],
+          ),
         ScanStageDenied() => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l.syncScanCameraDenied,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium,
-                ),
-                const SizedBox(height: AppTheme.spacingMd),
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(l.close),
-                ),
-              ],
-            ),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l.syncScanCameraDenied,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium,
+              ),
+              const SizedBox(height: AppTheme.spacingMd),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l.close),
+              ),
+            ],
+          ),
         ScanStageRejected(:final reason) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  _rejectionMessage(l, reason),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium,
-                ),
-                const SizedBox(height: AppTheme.spacingMd),
-                FilledButton.icon(
-                  onPressed: _scan,
-                  icon: const Icon(Icons.qr_code_scanner_rounded),
-                  label: Text(l.syncScanRescan),
-                ),
-                const SizedBox(height: AppTheme.spacingSm),
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(l.cancel),
-                ),
-              ],
-            ),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                _rejectionMessage(l, reason),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium,
+              ),
+              const SizedBox(height: AppTheme.spacingMd),
+              FilledButton.icon(
+                onPressed: _scan,
+                icon: const Icon(Icons.qr_code_scanner_rounded),
+                label: Text(l.syncScanRescan),
+              ),
+              const SizedBox(height: AppTheme.spacingSm),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l.cancel),
+              ),
+            ],
+          ),
         ScanStageScanned(:final endpoint) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // The parsed address, in the same large text the host shows —
-                // the parents compare the two before the tap (D-6).
-                Text(
-                  endpoint.host,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // The parsed address, in the same large text the host shows —
+              // the parents compare the two before the tap (D-6).
+              Text(
+                endpoint.host,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
-                const SizedBox(height: AppTheme.spacingSm),
-                Text(
-                  l.syncScanCompareAddress,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+              ),
+              const SizedBox(height: AppTheme.spacingSm),
+              Text(
+                l.syncScanCompareAddress,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(height: AppTheme.spacingLg),
-                FilledButton(
-                  onPressed: _join,
-                  child: Text(l.syncScanConnect),
-                ),
-                const SizedBox(height: AppTheme.spacingSm),
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(l.cancel),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: AppTheme.spacingLg),
+              FilledButton(
+                onPressed: _join,
+                child: Text(l.syncScanConnect),
+              ),
+              const SizedBox(height: AppTheme.spacingSm),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l.cancel),
+              ),
+            ],
+          ),
       },
     );
   }
@@ -214,7 +214,8 @@ class _QrScanPanelState extends ConsumerState<QrScanPanel> {
   /// One sentence per refusal the parser can raise. The parse-time reasons are
   /// the three the parser throws; the rest of the enum maps to the sentences
   /// that already exist, so the switch stays exhaustive.
-  static String _rejectionMessage(AppLocalizations l, SyncFailureReason reason) =>
+  static String _rejectionMessage(
+          AppLocalizations l, SyncFailureReason reason) =>
       switch (reason) {
         SyncFailureReason.malformedMessage => l.syncScanNotMamadera,
         SyncFailureReason.endpointRefused => l.syncFailedEndpointRefused,

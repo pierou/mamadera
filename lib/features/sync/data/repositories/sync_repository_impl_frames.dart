@@ -52,10 +52,12 @@ void _onChunk(_SocketSyncSession session, Uint8List chunk) {
     // memory while the parent reads a code. A real session never exceeds a
     // handful.
     if (session._pendingBodies.length > _SocketSyncSession._maxPendingFrames) {
-      _wake(session, const SyncFailure(
-        SyncFailureReason.payloadTooLarge,
-        detail: 'too many buffered frames',
-      ));
+      _wake(
+          session,
+          const SyncFailure(
+            SyncFailureReason.payloadTooLarge,
+            detail: 'too many buffered frames',
+          ));
       return;
     }
   }

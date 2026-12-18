@@ -117,7 +117,7 @@ class _FakeSyncRepository implements SyncRepository {
 
   @override
   Future<SyncSession?> joinPairing(SyncEndpoint endpoint,
-      {String? windowNonce}) async =>
+          {String? windowNonce}) async =>
       null;
 
   @override
@@ -368,8 +368,7 @@ void main() {
     expect(_repositoryCalls(container).hostSyncCalls, 0);
   });
 
-  test('the joiner dials the stored endpoint and never sweeps (D-8)',
-      () async {
+  test('the joiner dials the stored endpoint and never sweeps (D-8)', () async {
     await pumpContainer();
     final repository = _repositoryCalls(container);
     repository.hostResult = false;
@@ -409,7 +408,8 @@ void main() {
     }
 
     // The bound is the dial count: one join per arm, no more after the bound.
-    expect(repository.joinSyncCalls, AutoSyncController.maxConsecutiveDialFailures);
+    expect(repository.joinSyncCalls,
+        AutoSyncController.maxConsecutiveDialFailures);
     // And the pairing is surfaced: the screen reads the blocked set from the
     // controller's state, stamped with the record it was blocked against.
     expect(
@@ -419,7 +419,8 @@ void main() {
 
     // One more arm: still no dial — it stops until the user acts.
     await controller.catchUp();
-    expect(repository.joinSyncCalls, AutoSyncController.maxConsecutiveDialFailures);
+    expect(repository.joinSyncCalls,
+        AutoSyncController.maxConsecutiveDialFailures);
   });
 
   test('a successful dial clears the failure count (§2)', () async {
@@ -492,13 +493,13 @@ void main() {
         ));
 
     await controller.catchUp();
-    expect(repository.joinSyncCalls, AutoSyncController.maxConsecutiveDialFailures + 1);
+    expect(repository.joinSyncCalls,
+        AutoSyncController.maxConsecutiveDialFailures + 1);
     expect(repository.lastJoinSyncEndpoint!.host, '192.168.1.99');
     expect(container.read(autoSyncProvider), isEmpty);
   });
 
-  test('a pairing with no endpoint still sweeps (legacy fallback)',
-      () async {
+  test('a pairing with no endpoint still sweeps (legacy fallback)', () async {
     await pumpContainer();
     final repository = _repositoryCalls(container);
     repository.hostResult = false;

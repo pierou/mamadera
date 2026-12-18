@@ -49,8 +49,7 @@ void main() {
         ),
       );
       final side = _sideOf(qrImage);
-      final decoded =
-          decodeQrFramePixels(_rasterize(qrImage), side, side);
+      final decoded = decodeQrFramePixels(_rasterize(qrImage), side, side);
       expect(decoded, payload);
 
       final endpoint = parseQrPayload(decoded!);

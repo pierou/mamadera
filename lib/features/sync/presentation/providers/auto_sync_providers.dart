@@ -93,7 +93,8 @@ class AutoSyncController extends Notifier<Map<String, DateTime>> {
   /// failed against, count)`. The record stamp is what makes a re-pair the
   /// parent acting — a new pairing mints a new `pairedAtUtc`, so the count
   /// starts over against the new record instead of blocking it forever.
-  final Map<String, (DateTime, int)> _joinFailures = <String, (DateTime, int)>{};
+  final Map<String, (DateTime, int)> _joinFailures =
+      <String, (DateTime, int)>{};
 
   @override
   Map<String, DateTime> build() {
@@ -119,9 +120,8 @@ class AutoSyncController extends Notifier<Map<String, DateTime>> {
 
   void _noteJoinFailure(PeerPairing peer) {
     final failure = _joinFailures[peer.deviceId];
-    final count = failure != null && failure.$1 == peer.pairedAtUtc
-        ? failure.$2 + 1
-        : 1;
+    final count =
+        failure != null && failure.$1 == peer.pairedAtUtc ? failure.$2 + 1 : 1;
     _joinFailures[peer.deviceId] = (peer.pairedAtUtc, count);
     _publishBlocked();
   }
@@ -315,7 +315,7 @@ class AutoSyncController extends Notifier<Map<String, DateTime>> {
 /// Keep-alive: the change subscription must outlive screens. The lifecycle
 /// widget in `main.dart` starts it at first frame; nothing disposes it until
 /// the app does. The state is the §2 surfaced set the sync screen watches.
-final autoSyncProvider = NotifierProvider<AutoSyncController,
-    Map<String, DateTime>>(
+final autoSyncProvider =
+    NotifierProvider<AutoSyncController, Map<String, DateTime>>(
   AutoSyncController.new,
 );

@@ -58,7 +58,8 @@ class _FakeSyncRepository implements SyncRepository {
   @override
   Future<List<DiscoveredPeer>> browsePeers({
     Duration window = const Duration(seconds: 6),
-  }) async => const <DiscoveredPeer>[];
+  }) async =>
+      const <DiscoveredPeer>[];
 
   @override
   Future<SyncSession?> hostPairing() async => _FailingSession(
@@ -79,7 +80,8 @@ class _FakeSyncRepository implements SyncRepository {
   Future<SyncSession?> hostSync(
     PeerPairing peer,
     DocumentBuilder buildDocument,
-  ) async => _FailingSession(
+  ) async =>
+      _FailingSession(
         Stream.fromIterable(<SyncSessionEvent>[
           SessionFailed(
             reason: SyncFailureReason.authenticationFailed,
@@ -93,7 +95,8 @@ class _FakeSyncRepository implements SyncRepository {
     PeerPairing peer,
     SyncEndpoint endpoint,
     DocumentBuilder buildDocument,
-  ) async => hostSync(peer, buildDocument);
+  ) async =>
+      hostSync(peer, buildDocument);
 
   @override
   bool shouldHost(PeerPairing peer, LocalDeviceIdentity identity) => true;
@@ -108,7 +111,8 @@ class _FakeExport implements ExportRepository {
 }
 
 void main() {
-  test('a pairing started after a failed re-sync cannot revoke the previous peer',
+  test(
+      'a pairing started after a failed re-sync cannot revoke the previous peer',
       () async {
     final container = ProviderContainer(
       overrides: [

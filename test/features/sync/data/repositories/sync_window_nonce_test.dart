@@ -148,12 +148,12 @@ void main() {
           InternetAddressType? type,
           bool? includeLoopback,
           bool? includeLinkLocal,
-        }) async => <NetworkInterface>[
+        }) async =>
+            <NetworkInterface>[
           _FakeInterface(
             'en0',
             <InternetAddress>[
-              InternetAddress('192.168.1.10',
-                  type: InternetAddressType.IPv4),
+              InternetAddress('192.168.1.10', type: InternetAddressType.IPv4),
             ],
           ),
         ],

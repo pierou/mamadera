@@ -60,8 +60,7 @@ void main() {
 
   test('a platform exception is still a camera denial', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_imagePickerChannel,
-            (MethodCall call) async {
+        .setMockMethodCallHandler(_imagePickerChannel, (MethodCall call) async {
       throw PlatformException(code: 'camera', message: 'refused');
     });
 

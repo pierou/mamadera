@@ -352,8 +352,12 @@ class SyncSessionController extends Notifier<SyncFlowState> {
         break;
       case SessionWaitingForPeer():
         state = const FlowWaitingForPeer();
-      case SessionListening(:final nonce, :final port, :final addresses,
-          :final expiresAtUtc):
+      case SessionListening(
+          :final nonce,
+          :final port,
+          :final addresses,
+          :final expiresAtUtc
+        ):
         state = FlowListening(
           nonce: nonce,
           port: port,
@@ -395,8 +399,8 @@ class SyncSessionController extends Notifier<SyncFlowState> {
           state = FlowDone(outcome: outcome);
         }
       case SessionFailed(:final reason, :final rejection):
-        state =
-            FlowFailed(reason: reason, detail: rejection, peerDeviceId: _sessionDeviceId);
+        state = FlowFailed(
+            reason: reason, detail: rejection, peerDeviceId: _sessionDeviceId);
     }
   }
 

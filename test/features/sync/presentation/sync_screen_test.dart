@@ -279,8 +279,8 @@ void main() {
     await tester.tap(find.text('Supprimer cet appairage'));
     await tester.pumpAndSettle();
     expect(find.text('Oublier Téléphone de Papa ?'), findsOneWidget);
-    expect(find.textContaining('ne reconnaît plus cet appairage'),
-        findsOneWidget);
+    expect(
+        find.textContaining('ne reconnaît plus cet appairage'), findsOneWidget);
     expect(pairings.revokePairingCalls, isEmpty);
 
     await tester.tap(find.text('Oublier').last);

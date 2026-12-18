@@ -33,7 +33,8 @@ void main() {
       expect(hostStored.endpoint!.port, SyncLimits.syncPort);
     });
 
-    test('both records carry the endpoint when the joiner dialled the stable port',
+    test(
+        'both records carry the endpoint when the joiner dialled the stable port',
         () async {
       final rig = DeviceRig(hostId: hostUuid, joinerId: joinerUuid);
       final hostSession = await rig.hostRepository.hostPairing();

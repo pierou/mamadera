@@ -114,7 +114,8 @@ void main() {
   group('host: the QR window', () {
     testWidgets('renders the code and the address beside it', (tester) async {
       final pairings = FakePairingRepository(
-        identity: const LocalDeviceIdentity(deviceId: 'device-a', label: 'Host'),
+        identity:
+            const LocalDeviceIdentity(deviceId: 'device-a', label: 'Host'),
       );
       final discovery = FakeDiscovery();
       final network = FakeNetwork();
@@ -147,7 +148,8 @@ void main() {
     testWidgets('several candidates mean a picker, never a guess',
         (tester) async {
       final pairings = FakePairingRepository(
-        identity: const LocalDeviceIdentity(deviceId: 'device-a', label: 'Host'),
+        identity:
+            const LocalDeviceIdentity(deviceId: 'device-a', label: 'Host'),
       );
       final discovery = FakeDiscovery();
       final network = FakeNetwork();
@@ -186,7 +188,8 @@ void main() {
     testWidgets('no usable address: the phone says so, never claims a network',
         (tester) async {
       final pairings = FakePairingRepository(
-        identity: const LocalDeviceIdentity(deviceId: 'device-a', label: 'Host'),
+        identity:
+            const LocalDeviceIdentity(deviceId: 'device-a', label: 'Host'),
       );
       final discovery = FakeDiscovery();
       final network = FakeNetwork();
@@ -214,7 +217,8 @@ void main() {
     testWidgets('scan → consent → parsed address → tap dials with the nonce',
         (tester) async {
       final pairings = FakePairingRepository(
-        identity: const LocalDeviceIdentity(deviceId: 'device-a', label: 'Host'),
+        identity:
+            const LocalDeviceIdentity(deviceId: 'device-a', label: 'Host'),
       );
       final discovery = FakeDiscovery();
       final network = FakeNetwork();
@@ -224,8 +228,7 @@ void main() {
         pairings: pairings,
         discovery: discovery,
         network: network,
-        scan: () async =>
-            const CameraScanPayload(payload: _scannedPayload),
+        scan: () async => const CameraScanPayload(payload: _scannedPayload),
       );
 
       // The entry point opens the scan sheet; the sheet's own button (same
@@ -260,7 +263,8 @@ void main() {
     testWidgets('the denied camera path says so and offers no dial',
         (tester) async {
       final pairings = FakePairingRepository(
-        identity: const LocalDeviceIdentity(deviceId: 'device-a', label: 'Host'),
+        identity:
+            const LocalDeviceIdentity(deviceId: 'device-a', label: 'Host'),
       );
       final discovery = FakeDiscovery();
       final network = FakeNetwork();
@@ -292,7 +296,8 @@ void main() {
     testWidgets('a foreign code is refused as "not a Mamadera code"',
         (tester) async {
       final pairings = FakePairingRepository(
-        identity: const LocalDeviceIdentity(deviceId: 'device-a', label: 'Host'),
+        identity:
+            const LocalDeviceIdentity(deviceId: 'device-a', label: 'Host'),
       );
       final discovery = FakeDiscovery();
       final network = FakeNetwork();
@@ -348,8 +353,7 @@ NetworkInterface _interface(String name, List<String> addresses) =>
           .toList(),
     );
 
-HostInterfaceLister _listInterfacesWith(List<NetworkInterface> interfaces) =>
-    ({
+HostInterfaceLister _listInterfacesWith(List<NetworkInterface> interfaces) => ({
       InternetAddressType type = InternetAddressType.any,
       bool includeLoopback = false,
       bool includeLinkLocal = false,

@@ -214,8 +214,8 @@ class _SocketSyncSession implements SyncSession {
       port: listener.port,
       addresses: _hostAddresses,
       expiresAtUtc: DateTime.now().toUtc().add(
-        const Duration(minutes: SyncLimits.pairingWindowMinutes),
-      ),
+            const Duration(minutes: SyncLimits.pairingWindowMinutes),
+          ),
     );
   }
 

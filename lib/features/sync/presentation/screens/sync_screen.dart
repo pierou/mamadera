@@ -295,9 +295,10 @@ class _FlowCard extends ConsumerWidget {
               // §2's revocation half: the peer's key no longer matches — it
               // revoked or reset — so the way out is removing the local
               // pairing, not looping on a dead key.
-              revokablePeerDeviceId: reason == SyncFailureReason.authenticationFailed
-                  ? peerDeviceId
-                  : null,
+              revokablePeerDeviceId:
+                  reason == SyncFailureReason.authenticationFailed
+                      ? peerDeviceId
+                      : null,
             ),
           FlowIdle() => const SizedBox.shrink(),
         },
