@@ -17,7 +17,7 @@ class AppConfig {
   /// number builds differently (Play installs the pubspec number, App Store
   /// Connect assigns its own), so two phones on identical code can legitimately
   /// report different build numbers. The parity gate is [version].
-  static const int buildNumber = 18;
+  static const int buildNumber = 19;
 
   /// Contact email for bug reports and feature requests.
   static const String contactEmail = 'support@pvj.io';
